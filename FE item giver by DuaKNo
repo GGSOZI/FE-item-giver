@@ -215,16 +215,267 @@ end
 end
 return nil
 end
+-- primary catalog search: Roblox's own AvatarEditorService:SearchCatalog (no HTTP needed). the HTTP search below is only the backup
+MK.AES = nil
+do
+local ok, svc = pcall(function()
+local s = game:GetService("AvatarEditorService")
+return cloneref and cloneref(s) or s
+end)
+if ok then
+MK.AES = svc
+end
+end
+MK.svcPages, MK.svcCache, MK.svcCount, MK.svcLast = {}, {}, 0, 0
+MK.svcSortNames = { [0] = "Relevance", [3] = "RecentlyCreated", [4] = "PriceLowToHigh", [5] = "PriceHighToLow" }
+-- asset type id -> Enum.AvatarAssetType name
+MK.svcTypeNames = {
+[2] = "TeeShirt", [11] = "Shirt", [12] = "Pants", [17] = "Head", [18] = "Face",
+[27] = "Torso", [28] = "RightArm", [29] = "LeftArm", [30] = "LeftLeg", [31] = "RightLeg",
+[8] = "HatAccessory", [41] = "HairAccessory", [42] = "FaceAccessory", [43] = "NeckAccessory",
+[44] = "ShoulderAccessory", [45] = "FrontAccessory", [46] = "BackAccessory", [47] = "WaistAccessory",
+[57] = "EarAccessory", [58] = "EyeAccessory",
+[64] = "TShirtAccessory", [65] = "ShirtAccessory", [66] = "PantsAccessory", [67] = "JacketAccessory",
+[68] = "SweaterAccessory", [69] = "ShortsAccessory", [70] = "LeftShoeAccessory", [71] = "RightShoeAccessory", [72] = "DressSkirtAccessory",
+[48] = "ClimbAnimation", [49] = "DeathAnimation", [50] = "FallAnimation", [51] = "IdleAnimation",
+[52] = "JumpAnimation", [53] = "RunAnimation", [54] = "SwimAnimation", [55] = "WalkAnimation", [78] = "MoodAnimation",
+[61] = "EmoteAnimation", [79] = "DynamicHead",
+}
+MK.svcAccessoryIds = { 8, 41, 42, 43, 44, 45, 46, 47, 57, 58, 64, 65, 66, 67, 68, 69, 70, 71, 72 }
+-- returns the enum list for the category, or false when the category cannot be expressed to the service (then HTTP is used)
+function MK.svcAssetTypes(cat)
+local out = {}
+local seen = {}
+local function add(item)
+if item and not seen[item] then
+seen[item] = true
+table.insert(out, item)
+end
+end
+if cat.types then
+local ids = {}
+for id in pairs(cat.types) do
+table.insert(ids, id)
+end
+table.sort(ids)
+for _, id in ipairs(ids) do
+local name = MK.svcTypeNames[id]
+if name then
+local ok, v = pcall(function()
+return Enum.AvatarAssetType[name]
+end)
+if ok and v then
+add(v)
+end
+end
+end
+-- a category with types the enum does not know (Gear) cannot be filtered by the service
+if #out == 0 then
+return false
+end
+return out
+elseif cat.cat == 11 then
+-- every wearable accessory type the enum has, whatever Roblox named them
+local ok, items = pcall(function()
+return Enum.AvatarAssetType:GetEnumItems()
+end)
+if ok and items then
+for _, item in ipairs(items) do
+if string.sub(item.Name, -9) == "Accessory" then
+add(item)
+end
+end
+end
+if #out == 0 then
+return false
+end
+return out
+end
+return nil
+end
+function MK.svcConvert(page, single)
+local out = {}
+if type(page) ~= "table" then
+return out
+end
+for _, it in ipairs(page) do
+local id = it.Id or it.id
+if id then
+local itemType = it.ItemType or it.itemType
+if typeof(itemType) == "EnumItem" then
+itemType = itemType.Name
+end
+table.insert(out, {
+id = id,
+name = it.Name or it.name or ("ID " .. string.format("%.0f", id)),
+price = it.Price or it.price,
+lowestPrice = it.LowestPrice or it.lowestPrice,
+itemType = itemType,
+assetType = itemType ~= "Bundle" and single or nil,
+creatorName = it.CreatorName or it.creatorName,
+})
+end
+end
+return out
+end
+-- returns items, nextCursor on success, or nil when the service cannot answer (the caller then tries HTTP)
+function MK.serviceSearch(keyword, cursor, cat, mode, sortType, priceSort)
+local aes = MK.AES
+if not aes then
+return nil
+end
+-- next page of a search that was already started
+if cursor and string.sub(cursor, 1, 4) == "svc:" then
+local cached = MK.svcCache[cursor]
+if cached then
+return cached.data, cached.cursor
+end
+local entry = MK.svcPages[cursor]
+if not entry then
+return nil
+end
+local page = entry.pages
+local ok = pcall(function()
+page:AdvanceToNextPageAsync()
+end)
+if not ok then
+return nil
+end
+local okPage, current = pcall(function()
+return page:GetCurrentPage()
+end)
+if not okPage then
+return nil
+end
+local nextToken = nil
+local finished = false
+pcall(function()
+finished = page.IsFinished
+end)
+if not finished then
+MK.svcCount += 1
+nextToken = "svc:" .. MK.svcCount
+MK.svcPages[nextToken] = { pages = page, single = entry.single }
+end
+local data = MK.svcConvert(current, entry.single)
+MK.svcCache[cursor] = { data = data, cursor = nextToken }
+return data, nextToken
+end
+if cursor then
+return nil
+end
+local assetTypes, single = nil, nil
+local bundleOnly = cat.itemType == "Bundle"
+if mode ~= "loose" and not bundleOnly then
+assetTypes = MK.svcAssetTypes(cat)
+if assetTypes == false then
+return nil
+end
+if cat.types and not assetTypes and (cat.cat or cat.sub) then
+return nil
+end
+if assetTypes and #assetTypes == 1 then
+for id in pairs(cat.types or {}) do
+single = id
+end
+end
+end
+local params
+local okParams = pcall(function()
+params = CatalogSearchParams.new()
+end)
+if not okParams or not params then
+return nil
+end
+local okSet = pcall(function()
+params.SearchKeyword = keyword
+params.SortType = Enum.CatalogSortType[MK.svcSortNames[sortType] or "Relevance"]
+params.IncludeOffSale = (MK.offSale and not priceSort) and true or false
+params.Limit = 60
+if assetTypes and #assetTypes > 0 then
+params.AssetTypes = assetTypes
+end
+if bundleOnly then
+local bundles = {}
+for _, name in ipairs({ "BodyParts", "Animations" }) do
+local okB, v = pcall(function()
+return Enum.BundleType[name]
+end)
+if okB and v then
+table.insert(bundles, v)
+end
+end
+if #bundles > 0 then
+params.BundleTypes = bundles
+end
+end
+local creator = cat.extra and string.match(cat.extra, "CreatorName=([^&]+)")
+if creator then
+params.CreatorName = creator
+end
+end)
+if not okSet then
+return nil
+end
+-- the service is rate limited too: keep calls spaced out
+local slot = math.max(os.clock(), MK.svcLast + 0.45)
+MK.svcLast = slot
+if slot > os.clock() then
+task.wait(slot - os.clock())
+end
+local pages
+local okSearch = pcall(function()
+pages = aes:SearchCatalog(params)
+end)
+if not okSearch or not pages then
+return nil
+end
+local okPage, current = pcall(function()
+return pages:GetCurrentPage()
+end)
+if not okPage then
+return nil
+end
+local nextToken = nil
+local finished = false
+pcall(function()
+finished = pages.IsFinished
+end)
+if not finished then
+MK.svcCount += 1
+nextToken = "svc:" .. MK.svcCount
+MK.svcPages[nextToken] = { pages = pages, single = single }
+end
+return MK.svcConvert(current, single), nextToken
+end
 local function searchCatalog(keyword, cursor, cat, mode)
 cat = cat or {}
+local sortType = cat.sort or MK.SORTS[MK.sortIndex][2]
+local priceSort = sortType == 4 or sortType == 5
+do
+local svcKey = "svcfirst|" .. tostring(keyword) .. "|" .. tostring(cat.name) .. "|" .. tostring(cat.cat) .. "|" .. tostring(cat.extra) .. "|" .. tostring(sortType) .. "|" .. tostring(mode) .. "|" .. tostring(MK.offSale)
+if not cursor and pageCache[svcKey] then
+return pageCache[svcKey].data, pageCache[svcKey].cursor
+end
+local sItems, sCursor = MK.serviceSearch(keyword, cursor, cat, mode, sortType, priceSort)
+if sItems then
+if not cursor and (#sItems > 0 or sCursor) then
+pageCache[svcKey] = { data = sItems, cursor = sCursor }
+end
+if #sItems > 0 or sCursor or cursor then
+return sItems, sCursor
+end
+-- the service answered with nothing: let the HTTP search have a try before giving up
+elseif cursor and string.sub(cursor, 1, 4) == "svc:" then
+return nil
+end
+end
 -- the sub-category ids are read once at start; if that call was rate limited, read them again before searching
 if cat.sub and next(ENUMS.sub) == nil and (MK.enumTries or 0) < 3 then
 MK.enumTries = (MK.enumTries or 0) + 1
 MK.readEnum("/v1/subcategories", ENUMS.sub)
 MK.readEnum("/v1/categories", ENUMS.cat)
 end
-local sortType = cat.sort or MK.SORTS[MK.sortIndex][2]
-local priceSort = sortType == 4 or sortType == 5
 -- off-sale items have no price, so they are left out of the price sorts
 local query = "/v1/search/items/details?Limit=60&SortType=" .. sortType .. "&IncludeNotForSale=" .. ((MK.offSale and not priceSort) and "true" or "false")
 if mode ~= "loose" then
