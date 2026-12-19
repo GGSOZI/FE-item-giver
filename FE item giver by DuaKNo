@@ -1,0 +1,2999 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
+local Workspace = game:GetService("Workspace")
+local function announce()
+local icon = ""
+for _ = 1, 3 do
+local ok, id = pcall(function()
+return Players:GetUserIdFromNameAsync("DuaKNo")
+end)
+if ok and id then
+icon = string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150", id)
+break
+end
+task.wait(0.5)
+end
+local notes = {
+{ Title = "FE Item giver", Text = "By DuaKNo" },
+{ Title = "Follow on Instagram", Text = "me_duakno", Icon = icon ~= "" and icon or nil },
+{ Title = "Join our Discord server", Text = "discord.gg/empgqd5qpq" },
+}
+for _, note in ipairs(notes) do
+note.Duration = 6
+local sent = false
+for _ = 1, 10 do
+if pcall(StarterGui.SetCore, StarterGui, "SendNotification", note) then
+sent = true
+break
+end
+task.wait(0.5)
+end
+task.wait(0.4)
+end
+end
+task.spawn(announce)
+-- official Roblox items that have particle / fire / sparkle / smoke effects (built-in list, IDs are looked up by name)
+local PARTICLE_TEXT = "8-Bit Controller Backpack|8-Bit Extra Life|8-Bit HP Bar|8-Bit Roblox Coin|8-Bit Royal Crown|8-Bit Tabby Cat|90's Mix Tape|Ace High Cardback|Ace's Up Cardback|Afternoon Cuppa Hat|Amy Backpack Buddy|Ancient Mummy Mask|Autumn Bonsai Hat|Autumn Leaf Blower Backpack|Back-becue Grill|Ball Pitcher Backpack|Barn Owl Perch Hat|Battered & Fried Backpack|Bean Bag Buddy|Beef Patty|Big Bad Wolf Mask|Binary Banded Boss White Hat|Binary Bunny Ears of Eggcellence|Bird Fountain|Black Widow Back Web|Blade of Frozen Fury|Blaring Blue Electric Guitar|Blazeburner|Blazeburner - Wings|Blazing Cutoff Vest|Blue Back-Strapped Snowboard|Blue Banded Boss White Hat|Blue Flame Robo Samurai|Blue Inferno Skull|Bluesteel Horns of Pwnage|Bobux Bag|Bobux Blaster|Boss White Hat|Brighteyes' Bloxy Cola Hat|Brighteyes' Witches Brew Hat|Brilliant Phoenix|Bubbler Headphones|Cap O' Noodles|Carnival Headdress|Carnivorous Plant Hood|Chef Hat Flambé|Cinnamon Star Cookie|Clarineting Squidward|Classic Vending Machine Backpack|Clutch Missile Launcher|Colibri the Colorful|Color Splash Cannon|Colorful Boom Box|Corncob Carryall|Cowboy Rockstar|Crown of Robux Royalty|Crown of Winter’s Frost|Cuddling Cuttlefish Hat|Cup of Gahwa|Cursed Flames|CyberAssist MechaRaptor|Daemonshank|Dancing Ghost Hat|Dark Guardian Angel|Davy Bazooka|Davy Bazooka - Bazooka|Dead Jalisco Dancer Hat|Delinquent Demon|Dessert Plate Hat|Disgruntled Sheet Ghost|Diwali Food Hat|Doggy Backpack - Mining Simulator 2|Dominus Desperationis|Doomsekkar|Downhill Snowman Hat|Drill Helmet|Druid's Enchanted Staff|Drumstick Helmet|Egg of Destiny|Electric Bumper Car|Elemental Crystal Golem|Elemental Crystal Golem - Shoulder Rock|Enchanted Mushroom Cap|Epic Golden Keytar Axe|Evil Clown Mask|Extreme Snowboarder|Fall Fairy|Fall Foliage Antlers|Father Time Noob Hat|Feathery Carnival Costume|Festive Head Lights|Festive Pinata Back Buddy|Fiery Fox Shoulder Pal|Fiery Frosty|Fiery Horns of the Netherworld|Fiery Marshmallow Head|Fighter Kite|Fireworks in France Hat|Flaming Hot Chip Head|Flaming Mohawk|Flaming Rose Back Accessory|Flying Mini Monster Truck|Flytrap Collar|Fragrant Skunk Friend|Frankenstein's Monster Mask|Freaky Fly Face|Friendly Flying Saucer|Frill-seeker Lizard|Frosted Mini Tree|Frozen Horns of the Frigid Planes|Game Trailer Video Contest Winner|Genesis Dragonoid|Ghosdeeri|Ghost Back Lantern|Ghostly Corgi Hat|Gingerbread Headgear|Gingerbread Pal|Gold Sparkle Time Banded Boss White Hat|Golden 2024 Fedora|Golden Admission Ticket|Golden Bulb|Golden Cursed Flames|Golden Mooncake Buddy|Golden Sparkling Wings|Goldlika: Oof|Groovy Hair|Guiding Star|Hallow's Valk|Headtop Lamp|Hedge Witch's Hat|Hiccup’s (Improved) Helmet|Holi Hai Head|Holiday Kabuto Helmet (blue)|Holiday Kabuto Helmet (red)|Hot Holiday Pie Hat|Hovering UFO|Hungry Orca|Ice Climber|Ice Cold Shaved Ice|Ice Fire Ram Skull Helm|Infernal Undead Immortal Sword|Infinite Hunter’s Crown|Infinite Hunter’s Wings|Jack of All Spades Cardback|Jellyfish Surfing Patrick|Joker's Wild Cardback|Joyful Elephant|Jumbo Jetlag|Kidomaru the Cursed Blade|Kijo the Vengeful Samurai - Back Banner|King of Spades Cardback|Kleos Erebus|Kleos Phoebus|Knuckles Backpack Buddy|Koi Flag|Korblox Deathwalker|Korblox Grand Marshal|Ladybug Beetleback|Lohri Festival Kite|Lost Souls Headrow|Lovestruck Archery Set|Luchador Champion|Lunar New Year Dragon|Magical Hand Drum|Mama Kiwi|Manly Bee Hat|Mardi Gras Steampunk Mask|Mega Minion Dave Backpack|Mega Minion Gus Backpack|Mega Minion Jerry Backpack|Mega Minion Mel Backpack|Mega Minion Tim Backpack|Mischievous Mini-Vampire Hat|Mobile Battle Station|Mr. Bling Bling Hat|Murder Mystery 2 - Knife Crown|Mushirio Nightwatchman|Mushirio Nightwatchman Hat|Natsu Matsuri Backpack|Nectar Napper Wasp Head|New Year's Eve Clock Backpack|Obstructing Octopus Facemask|Ol’ Pickle Head|Overstuffed Tennis Bag|Owl Perch Backpack|Paper Turkey Pal|Paranormal Party Starter|Parrot Fishface|Party Mix CD|Pasta Pot Backpack|Pay Phone|Plasma Wings|Poisoned Horns of the Toxic Wasteland|Pom Pom Beanie Penguin Head|Pot of Gold Backpack|Puffy Puffer Fish|Pumpkin Spice Latte Hat|Purple Banded Boss White Hat|Quadri-Skull Aura|Queen of Spades Cardback|Radiant Fanous Lantern|Rainbow SpongeBob|Raven Hunter Hood - Tower Defense Simulator|Rbadam's Smokestack Top Hat|Red Banded Boss White Hat|Red Wings of Eternity|Retro Arcade Game|Retro Tape Player Waist Accessory|Retro TV|Roller Coaster Car|Roller Coaster Track|Severed Monster Hand Hat|Shadow Flap Bat Cap|Shiny Shades|Ship It!|ShredTech Guitar|Silver Bulb|Singed Scientist Hair|Snoozer Cruiser|Snow Glove Hat|Snow Queen's Necklace|Snowboard Snowman|Soccer Ball Head|Solar System Aura|Sombrero Skull|Sonic Backpack Buddy|Sparkle Time Classic Pumpkin|Sparkling Angel Wings|Splish Splashing Log Flume|Spooky Pumpkin Head|Spring Fairy|Spring Flower Crown|St Patrick's Day Fairy|Staff of Robux Royalty|Steaming Corn Dog|Striking Grim Reaper|Sunflower Petal Cap|Supersonic Jet Booster|Supersonic Seagull Hat|Sweat-er Weather Headband|Tails Backpack Buddy|Telamon's Chicken Suit|The Dusekkar|The Infinite Egg|The Takoyaki Master|Thorny Pumpkin Head|Thoroughly-Tested Hat|Tie-dye Backpack|Timeless Valkyrie - Helm|Too Cool Fire Fox|Transient Harmonica|Trash Panda Pumpkin Hat|Travel N00b|Tree of Wisdom|Trial of Development|Turkey Capotain|Ud'zal|Unfortunate Gingerbread Man|Valiant Top Hat of Testing|Valiant Valkyrie of Testing|Vampire Bat Back Buddy|Vampire Count Mask|Vault Explorer's Crown|Vault Explorer’s Wings|Vault Raider Jetpack|Verdant Crown|Vibrant Festival Drum|Warm Pretzel Back Snacker|Watermelon Slices|Winged Demon Teddy Back Buddy|Wings of Eternal Moonlight|Wings of the Archangel|Winter Essentials|Winter Fairy|Zombie Suga|2022 New Year's Celebration Hat|2022 New Year's Clock Pal|2022 New Year's Confetti Popper Hat|2022 New Year's Countdown Hat|2024 Balloon Bunch|2024 Fireworks Glasses|2024 Giant Aerial Firework|2024 Masquerade Mask|2024 Pyrotechnic Noob Hat|2024 Sparkler Headband|2024 Surprise Fireworks Hat|2024 Twinkling Top Hat"
+local function buildItemSearcher()
+local MK = {}
+local UserInputService = game:GetService("UserInputService")
+local HttpService = game:GetService("HttpService")
+MK.ReplicatedStorage = game:GetService("ReplicatedStorage")
+local me = Players.LocalPlayer
+local genv = getgenv and getgenv() or _G
+if genv.ItemSearcherCleanup then
+pcall(genv.ItemSearcherCleanup)
+end
+local BG = Color3.fromRGB(10, 10, 10)
+local BAR = Color3.fromRGB(28, 28, 28)
+local CELL = Color3.fromRGB(34, 34, 34)
+local WHITE = Color3.new(1, 1, 1)
+local BLACK = Color3.new(0, 0, 0)
+local GREY = Color3.fromRGB(160, 160, 160)
+MK.requestFn = (syn and syn.request) or (http and http.request) or http_request or request
+local setHidden = sethiddenproperty or set_hidden_property
+MK.setSimRadius = setsimulationradius
+MK.isOwner = isnetworkowner
+local links = {}
+local function track(conn)
+table.insert(links, conn)
+return conn
+end
+local hosts = { "https://catalog.roblox.com", "https://catalog.roproxy.com" }
+local pageCache = {}
+MK.offSale = true
+local function httpGet(url)
+if MK.requestFn then
+local ok, res = pcall(MK.requestFn, { Url = url, Method = "GET" })
+if ok and res and res.Body and (res.StatusCode == nil or res.StatusCode == 200) then
+return res.Body
+end
+end
+local ok, body = pcall(game.HttpGet, game, url)
+return ok and body or nil
+end
+local function isBundle(item)
+return item.itemType == "Bundle" or item.itemType == 2
+end
+-- Roblox catalog enum names -> ids are read live, so Bundles / Emotes etc. follow whatever Roblox uses today
+local ENUMS = { sub = {}, cat = {} }
+function MK.readEnum(path, into)
+for i = 1, #hosts do
+local body = httpGet(hosts[i] .. path)
+if body then
+local ok, data = pcall(HttpService.JSONDecode, HttpService, body)
+if ok and type(data) == "table" then
+if type(data[1]) == "table" then
+for _, entry in ipairs(data) do
+local name = entry.name or entry.Name
+local id = entry.id or entry.Id or entry.subcategoryId or entry.categoryId
+if name and id then
+into[string.lower(tostring(name))] = id
+end
+end
+else
+for name, id in pairs(data) do
+if type(id) == "number" then
+into[string.lower(tostring(name))] = id
+end
+end
+end
+return
+end
+end
+end
+end
+task.spawn(function()
+MK.readEnum("/v1/subcategories", ENUMS.sub)
+MK.readEnum("/v1/categories", ENUMS.cat)
+end)
+local function subId(names)
+if not names then
+return nil
+end
+for _, name in ipairs(names) do
+local id = ENUMS.sub[string.lower(name)]
+if id then
+return id
+end
+end
+return nil
+end
+local function searchCatalog(keyword, cursor, cat, mode)
+cat = cat or {}
+local query = "/v1/search/items/details?Limit=30&SortType=" .. (cat.sort or 0) .. "&IncludeNotForSale=" .. (MK.offSale and "true" or "false")
+if mode ~= "loose" then
+if cat.cat then
+query = query .. "&Category=" .. cat.cat
+end
+local sub = subId(cat.sub)
+if sub then
+query = query .. "&Subcategory=" .. sub
+end
+end
+if cat.extra then
+query = query .. cat.extra
+end
+if keyword ~= "" then
+query = query .. "&Keyword=" .. HttpService:UrlEncode(keyword)
+end
+if cursor then
+query = query .. "&Cursor=" .. HttpService:UrlEncode(cursor)
+end
+if pageCache[query] then
+return pageCache[query].data, pageCache[query].cursor
+end
+for i = 1, #hosts do
+local host = hosts[i]
+local body = httpGet(host .. query)
+if body then
+local ok, data = pcall(HttpService.JSONDecode, HttpService, body)
+if ok and type(data) == "table" and type(data.data) == "table" then
+table.remove(hosts, i)
+table.insert(hosts, 1, host)
+local nextCursor = type(data.nextPageCursor) == "string" and data.nextPageCursor or nil
+pageCache[query] = { data = data.data, cursor = nextCursor }
+return data.data, nextCursor
+end
+end
+end
+return nil
+end
+local function make(class, props, parent)
+local obj = Instance.new(class)
+for key, value in pairs(props) do
+obj[key] = value
+end
+obj.Parent = parent
+return obj
+end
+local function round(obj, r)
+make("UICorner", { CornerRadius = UDim.new(0, r or 6) }, obj)
+end
+local function button(parent, text, pos, size, light)
+local b = make("TextButton", {
+Position = pos, Size = size, Text = text,
+BackgroundColor3 = light and WHITE or CELL,
+TextColor3 = light and BLACK or WHITE,
+Font = Enum.Font.GothamBold, TextSize = 11, BorderSizePixel = 0,
+TextTruncate = Enum.TextTruncate.AtEnd,
+}, parent)
+round(b)
+return b
+end
+local guiParent
+pcall(function()
+guiParent = gethui and gethui()
+end)
+guiParent = guiParent or me:WaitForChild("PlayerGui")
+local old = guiParent:FindFirstChild("ItemSearcher")
+if old then
+old:Destroy()
+end
+local fireCommand
+local cmdTemplate = ""
+local W, H, SIDE = 420, 360, 84
+local gui = make("ScreenGui", { Name = "ItemSearcher", ResetOnSpawn = false, DisplayOrder = 999, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, guiParent)
+local main = make("Frame", { Size = UDim2.fromOffset(W, H), Position = UDim2.new(1, -(W + 10), 0, 16), BackgroundColor3 = BG, BorderSizePixel = 0, Active = true, ClipsDescendants = true }, gui)
+round(main, 12)
+make("UIStroke", { Color = WHITE, Transparency = 0.7 }, main)
+local uiScale = make("UIScale", { Scale = 1 }, main)
+local fullSize = UDim2.fromOffset(W, H)
+local header = make("Frame", { Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = BAR, BorderSizePixel = 0, Active = true }, main)
+local title = make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -250, 1, 0), Text = "[UP] Just a Baseplate item giver", TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, header)
+local minBtn = button(header, "-", UDim2.new(1, -34, 0, 5), UDim2.fromOffset(28, 26))
+MK.zoomIn = button(header, "A+", UDim2.new(1, -66, 0, 5), UDim2.fromOffset(28, 26))
+MK.zoomOut = button(header, "A-", UDim2.new(1, -98, 0, 5), UDim2.fromOffset(28, 26))
+MK.resetBtn = button(header, "Reset", UDim2.new(1, -152, 0, 5), UDim2.fromOffset(48, 26))
+MK.clearHatsBtn = button(header, "Clear hats", UDim2.new(1, -232, 0, 5), UDim2.fromOffset(76, 26), true)
+MK.sidebar = make("Frame", { Position = UDim2.fromOffset(0, 36), Size = UDim2.new(0, SIDE, 1, -36), BackgroundColor3 = Color3.fromRGB(18, 18, 18), BorderSizePixel = 0 }, main)
+local body = make("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(SIDE, 36), Size = UDim2.new(1, -SIDE, 1, -36) }, main)
+local resizeGrip = make("TextButton", { Text = "//", Size = UDim2.fromOffset(22, 22), Position = UDim2.new(1, -24, 1, -24), BackgroundColor3 = CELL, BackgroundTransparency = 0.2, TextColor3 = GREY, Font = Enum.Font.GothamBold, TextSize = 11, BorderSizePixel = 0, ZIndex = 20 }, main)
+round(resizeGrip, 6)
+local TABS = { { "items", "Items" }, { "saved", "Saved" }, { "mine", "Mine" }, { "moves", "Hat moves" }, { "held", "Held" }, { "settings", "Settings" } }
+local tabButtons = {}
+for index, info in ipairs(TABS) do
+tabButtons[info[1]] = button(MK.sidebar, info[2], UDim2.fromOffset(6, 8 + (index - 1) * 36), UDim2.new(1, -12, 0, 30))
+end
+local function page(name)
+return make("Frame", { Name = name, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, -26), Visible = false }, body)
+end
+local itemsPage, savedPage, movesPage, heldPage, settingsPage = page("Items"), page("Saved"), page("Moves"), page("Held"), page("Settings")
+itemsPage.Visible = true
+local status = make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 8, 1, -24), Size = UDim2.new(1, -150, 0, 22), Text = "", TextColor3 = GREY, Font = Enum.Font.Gotham, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, body)
+local function cellPos(slotNumber, per, y)
+return UDim2.new((slotNumber - 1) / per, 6, 0, y), UDim2.new(1 / per, -9, 0, 26)
+end
+local function caption(parent, text, y, height)
+return make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(8, y), Size = UDim2.new(1, -16, 0, height or 18), Text = text, TextColor3 = GREY, Font = Enum.Font.GothamBold, TextSize = 11, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top }, parent)
+end
+-- a box you tap and TYPE a number into. returns the box and a setter
+local function numberBox(parent, label, value, slotNumber, y, minValue, maxValue, apply, per)
+local pos, size = cellPos(slotNumber, per or 3, y)
+local box = make("TextBox", {
+Position = pos, Size = size, Text = label .. " " .. tostring(value),
+PlaceholderText = label, PlaceholderColor3 = GREY,
+BackgroundColor3 = CELL, TextColor3 = WHITE,
+Font = Enum.Font.GothamBold, TextSize = 11, BorderSizePixel = 0,
+ClearTextOnFocus = true,
+}, parent)
+round(box)
+local current = value
+local function set(v)
+current = v
+box.Text = label .. " " .. tostring(math.floor(v * 100 + 0.5) / 100)
+end
+box.FocusLost:Connect(function()
+local text = string.match(box.Text, "%-?%d*%.?%d+")
+local typed = text and tonumber(text)
+if typed then
+current = math.clamp(typed, minValue, maxValue)
+apply(current)
+end
+box.Text = label .. " " .. tostring(math.floor(current * 100 + 0.5) / 100)
+end)
+return box, set
+end
+-- ===== helpers: hold-to-repeat and - / value / + stepper =====
+function MK.bindRepeat(btn, fn)
+local pressId = 0
+btn.InputBegan:Connect(function(input)
+if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+return
+end
+pressId += 1
+local mine = pressId
+local down = true
+local conn
+conn = input.Changed:Connect(function()
+if input.UserInputState == Enum.UserInputState.End or input.UserInputState == Enum.UserInputState.Cancel then
+down = false
+conn:Disconnect()
+end
+end)
+fn()
+task.spawn(function()
+task.wait(0.4)
+local guardCount = 0
+while down and mine == pressId and btn.Parent and guardCount < 400 do
+fn()
+guardCount += 1
+task.wait(0.07)
+end
+end)
+end)
+end
+function MK.stepper(parent, label, value, pos, size, minValue, maxValue, getStep, apply, labelW)
+labelW = labelW or 44
+local row = make("Frame", { Position = pos, Size = size, BackgroundTransparency = 1 }, parent)
+make("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(0, labelW, 1, 0), Text = label, TextColor3 = GREY, Font = Enum.Font.GothamBold, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left }, row)
+local minus = button(row, "-", UDim2.new(0, labelW + 2, 0, 0), UDim2.new(0, 26, 1, 0))
+local plus = button(row, "+", UDim2.new(1, -28, 0, 0), UDim2.new(0, 26, 1, 0))
+local box = make("TextBox", { Position = UDim2.new(0, labelW + 30, 0, 0), Size = UDim2.new(1, -(labelW + 60), 1, 0), BackgroundColor3 = CELL, TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 12, BorderSizePixel = 0, ClearTextOnFocus = true, Text = "" }, row)
+round(box)
+local current = value
+local function show(v)
+current = v
+box.Text = tostring(math.floor(v * 100 + 0.5) / 100)
+end
+show(value)
+local function change(direction)
+local v = math.floor((current + direction * getStep()) * 1000 + 0.5) / 1000
+v = math.clamp(v, minValue, maxValue)
+show(v)
+apply(v)
+end
+MK.bindRepeat(minus, function()
+change(-1)
+end)
+MK.bindRepeat(plus, function()
+change(1)
+end)
+box.FocusLost:Connect(function()
+local text = string.match(box.Text, "%-?%d*%.?%d+")
+local typed = text and tonumber(text)
+if typed then
+current = math.clamp(typed, minValue, maxValue)
+apply(current)
+end
+show(current)
+end)
+return show
+end
+-- ===== saved folders (stored in the executor workspace) =====
+local saved = { folders = {}, open = {}, file = "duakno_saved.json" }
+pcall(function()
+if isfile and isfile(saved.file) then
+saved.folders = HttpService:JSONDecode(readfile(saved.file))
+end
+end)
+if type(saved.folders) ~= "table" or #saved.folders == 0 then
+saved.folders = { { name = "Favorites", items = {} } }
+end
+function saved.write()
+if writefile then
+pcall(function()
+writefile(saved.file, HttpService:JSONEncode(saved.folders))
+end)
+end
+end
+function saved.folder(name)
+for _, folder in ipairs(saved.folders) do
+if folder.name == name then
+return folder
+end
+end
+local folder = { name = name, items = {} }
+table.insert(saved.folders, folder)
+saved.write()
+return folder
+end
+function saved.add(folder, item)
+for _, entry in ipairs(folder.items) do
+if entry.id == item.id then
+return false
+end
+end
+table.insert(folder.items, { id = item.id, name = item.name, price = item.price, cat = item.cat, itemType = item.itemType, assetType = item.assetType })
+saved.write()
+return true
+end
+-- ===== held modifier (how items sit in your hand, stored in the executor workspace) =====
+local held = { default = { 0, 0, -0.6, -90, 0, 0 }, items = {}, scope = "default", file = "duakno_held.json", setters = {} }
+pcall(function()
+if isfile and isfile(held.file) then
+local data = HttpService:JSONDecode(readfile(held.file))
+if type(data.default) == "table" and #data.default == 6 then
+held.default = data.default
+end
+if type(data.items) == "table" then
+held.items = data.items
+end
+end
+end)
+function held.save()
+if writefile then
+pcall(function()
+writefile(held.file, HttpService:JSONEncode({ default = held.default, items = held.items }))
+end)
+end
+end
+function held.key()
+local orb = held.getOrb and held.getOrb()
+if held.wantItem and orb and orb.item then
+return string.format("%.0f", orb.item.id)
+end
+return "default"
+end
+function held.values(orb)
+local id = orb and orb.item and string.format("%.0f", orb.item.id)
+return (id and held.items[id]) or held.default
+end
+function held.cframe(orb)
+local v = held.values(orb)
+return CFrame.new(v[1], v[2], v[3]) * CFrame.Angles(math.rad(v[4]), math.rad(v[5]), math.rad(v[6]))
+end
+function held.set(index, value)
+local key = held.key()
+local target = held.default
+if key ~= "default" then
+target = held.items[key] or table.clone(held.default)
+held.items[key] = target
+end
+target[index] = value
+held.save()
+end
+local refreshSaved
+-- ===== ITEMS PAGE =====
+local searchBox = make("TextBox", { Position = UDim2.fromOffset(6, 4), Size = UDim2.new(1, -66, 0, 28), BackgroundColor3 = CELL, BorderSizePixel = 0, Text = "", PlaceholderText = "Search name or paste an ID...", PlaceholderColor3 = GREY, TextColor3 = WHITE, Font = Enum.Font.Gotham, TextSize = 13, ClearTextOnFocus = false }, itemsPage)
+round(searchBox)
+make("UIPadding", { PaddingLeft = UDim.new(0, 8) }, searchBox)
+MK.searchBtn = button(itemsPage, "Go", UDim2.new(1, -56, 0, 4), UDim2.fromOffset(50, 28), true)
+local function set(...)
+local result = {}
+for _, v in ipairs({ ... }) do
+result[v] = true
+end
+return result
+end
+local CATEGORIES = {
+{ name = "Accessories", cat = 11 },
+{ name = "All" },
+{ name = "Particles", builtin = true },
+{ name = "Bundles", sub = { "Bundles" }, itemType = "Bundle" },
+{ name = "Emotes", cat = 12, sub = { "EmoteAnimations", "Emotes" }, types = set(61) },
+{ name = "Animations", cat = 12, types = set(48, 49, 50, 51, 52, 53, 54, 55, 78) },
+{ name = "Hats", cat = 11, types = set(8) },
+{ name = "Hair", cat = 11, types = set(41) },
+{ name = "Face acc", cat = 11, types = set(42) },
+{ name = "Neck", cat = 11, types = set(43) },
+{ name = "Shoulder", cat = 11, types = set(44) },
+{ name = "Front", cat = 11, types = set(45) },
+{ name = "Back", cat = 11, types = set(46) },
+{ name = "Waist", cat = 11, types = set(47) },
+{ name = "Layered", cat = 3, types = set(64, 65, 66, 67, 68, 69, 70, 71, 72) },
+{ name = "Shirts", cat = 3, sub = { "ClassicShirts" }, types = set(11) },
+{ name = "Pants", cat = 3, sub = { "ClassicPants" }, types = set(12) },
+{ name = "T-Shirts", cat = 3, sub = { "ClassicTShirts" }, types = set(2) },
+{ name = "Faces", cat = 4, types = set(18) },
+{ name = "Heads", cat = 4, types = set(17, 79) },
+{ name = "Body parts", cat = 4, types = set(27, 28, 29, 30, 31) },
+{ name = "Gear", cat = 5, types = set(19) },
+}
+CATEGORIES.byName = {}
+for _, cat in ipairs(CATEGORIES) do
+CATEGORIES.byName[cat.name] = cat
+end
+local catIndex = 1
+MK.chipBar = make("ScrollingFrame", { Position = UDim2.fromOffset(6, 36), Size = UDim2.new(1, -12, 0, 32), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.X, ScrollingDirection = Enum.ScrollingDirection.X }, itemsPage)
+make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }, MK.chipBar)
+local chips = {}
+for index, cat in ipairs(CATEGORIES) do
+local chip = make("TextButton", { Text = cat.name, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.new(0, 0, 1, -6), BackgroundColor3 = CELL, TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 11, BorderSizePixel = 0, LayoutOrder = index }, MK.chipBar)
+make("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }, chip)
+round(chip, 14)
+chips[index] = chip
+chip.Activated:Connect(function()
+CATEGORIES.apply(index)
+end)
+end
+function MK.paintChips()
+for i, chip in ipairs(chips) do
+chip.BackgroundColor3 = i == catIndex and WHITE or CELL
+chip.TextColor3 = i == catIndex and BLACK or WHITE
+end
+end
+local TAP = { { "Orbit" }, { "Wear", "wear" }, { "Tool", "tool" }, index = 1 }
+local tapRow = make("Frame", { Position = UDim2.fromOffset(6, 72), Size = UDim2.new(1, -12, 0, 26), BackgroundTransparency = 1 }, itemsPage)
+make("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromOffset(62, 26), Text = "Tap gives", TextColor3 = GREY, Font = Enum.Font.GothamBold, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left }, tapRow)
+MK.tapHolder = make("Frame", { Position = UDim2.fromOffset(62, 0), Size = UDim2.new(1, -62, 1, 0), BackgroundTransparency = 1 }, tapRow)
+local tapButtons = {}
+local function paintTap()
+for i, b in ipairs(tapButtons) do
+b.BackgroundColor3 = i == TAP.index and WHITE or CELL
+b.TextColor3 = i == TAP.index and BLACK or WHITE
+end
+end
+for i = 1, 3 do
+local b = button(MK.tapHolder, TAP[i][1], UDim2.new((i - 1) / 3, 2, 0, 0), UDim2.new(1 / 3, -4, 1, 0))
+tapButtons[i] = b
+b.Activated:Connect(function()
+TAP.index = i
+paintTap()
+end)
+end
+local function scroller(parent, pos, size)
+return make("ScrollingFrame", { Position = pos, Size = size, BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 4, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y }, parent)
+end
+local cellW = 92
+local list = scroller(itemsPage, UDim2.fromOffset(6, 104), UDim2.new(1, -12, 1, -108))
+MK.listGrid = make("UIGridLayout", { CellSize = UDim2.fromOffset(cellW, math.floor(cellW * 1.34)), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }, list)
+local moreBtn = button(itemsPage, "Load more", UDim2.new(1, -112, 1, 2), UDim2.fromOffset(80, 22))
+moreBtn.Visible = false
+-- ===== HAT MOVES PAGE (sub-tabs: Moves / Controls) =====
+local spreadValue, speedValue = 1, 1.2
+local autoReset, batchSize = false, 8
+MK.hatSize, MK.tilt, MK.faceIndex = 1, 0, 1
+MK.pulse, MK.anchorMouse, MK.autoSwitch = false, false, false
+MK.movesFrames = {}
+do
+local subTabs = { { "pick", "Moves" }, { "ctl", "Controls" } }
+local subButtons = {}
+local function paintSub(active)
+for key, b in pairs(subButtons) do
+b.BackgroundColor3 = key == active and WHITE or CELL
+b.TextColor3 = key == active and BLACK or WHITE
+MK.movesFrames[key].Visible = key == active
+end
+end
+for k, info in ipairs(subTabs) do
+MK.movesFrames[info[1]] = make("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 38), Size = UDim2.new(1, 0, 1, -38), Visible = false }, movesPage)
+local b = button(movesPage, info[2], UDim2.new((k - 1) / 2, 6, 0, 4), UDim2.new(1 / 2, -9, 0, 28))
+subButtons[info[1]] = b
+b.Activated:Connect(function()
+paintSub(info[1])
+end)
+end
+paintSub("pick")
+end
+-- Controls sub-tab
+MK.ctl = scroller(MK.movesFrames.ctl, UDim2.new(), UDim2.fromScale(1, 1))
+MK.ctl.AutomaticCanvasSize = Enum.AutomaticSize.None
+MK.ctl.CanvasSize = UDim2.fromOffset(0, 384)
+caption(MK.ctl, "Who and where", 2)
+local rangeBtn = button(MK.ctl, "Range 15", cellPos(1, 3, 22))
+local followBtn = button(MK.ctl, "Follow: Me", cellPos(2, 3, 22))
+local guardBtn = button(MK.ctl, "Guard ON", cellPos(3, 3, 22))
+MK.anchorBtn = button(MK.ctl, "Anchor: Me", cellPos(1, 3, 52))
+MK.autoSwBtn = button(MK.ctl, "Auto: OFF", cellPos(2, 3, 52))
+MK.pulseBtn = button(MK.ctl, "Pulse: OFF", cellPos(3, 3, 52))
+caption(MK.ctl, "Look", 86)
+local heightBtn = button(MK.ctl, "Height 0", cellPos(1, 3, 106))
+local spinBtn = button(MK.ctl, "Spin ON", cellPos(2, 3, 106))
+MK.faceBtn = button(MK.ctl, "Face: Free", cellPos(3, 3, 106))
+caption(MK.ctl, "Numbers (tap - or + , hold to repeat, or type)", 140)
+MK.stepper(MK.ctl, "Speed", speedValue, UDim2.fromOffset(6, 160), UDim2.new(1, -18, 0, 26), 0, 100, function()
+return 0.1
+end, function(n)
+speedValue = n
+end, 56)
+MK.stepper(MK.ctl, "Spread", spreadValue, UDim2.fromOffset(6, 192), UDim2.new(1, -18, 0, 26), 0.1, 100, function()
+return 0.5
+end, function(n)
+spreadValue = n
+end, 56)
+MK.stepper(MK.ctl, "Hat size", MK.hatSize, UDim2.fromOffset(6, 224), UDim2.new(1, -18, 0, 26), 0.1, 20, function()
+return 0.1
+end, function(n)
+MK.hatSize = n
+end, 56)
+MK.stepper(MK.ctl, "Tilt", MK.tilt, UDim2.fromOffset(6, 256), UDim2.new(1, -18, 0, 26), -180, 180, function()
+return 5
+end, function(n)
+MK.tilt = n
+end, 56)
+caption(MK.ctl, "Behavior", 292)
+local autoResetBtn = button(MK.ctl, "AutoReset", cellPos(1, 3, 312))
+local keepBtn = button(MK.ctl, "Keep ON", cellPos(2, 3, 312))
+MK.stepper(MK.ctl, "Batch", batchSize, UDim2.fromOffset(6, 346), UDim2.new(1, -18, 0, 26), 1, 50, function()
+return 1
+end, function(n)
+batchSize = math.floor(n)
+end, 56)
+-- Moves sub-tab
+caption(MK.movesFrames.pick, "Pick how your hats move", 0)
+local modeList = scroller(MK.movesFrames.pick, UDim2.fromOffset(6, 20), UDim2.new(1, -12, 1, -24))
+make("UIGridLayout", { CellSize = UDim2.fromOffset(88, 28), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }, modeList)
+-- ===== SAVED PAGE =====
+local folderBox = make("TextBox", { Position = UDim2.fromOffset(6, 4), Size = UDim2.new(1, -66, 0, 28), BackgroundColor3 = CELL, BorderSizePixel = 0, Text = "", PlaceholderText = "New folder name...", PlaceholderColor3 = GREY, TextColor3 = WHITE, Font = Enum.Font.Gotham, TextSize = 12, ClearTextOnFocus = false }, savedPage)
+round(folderBox)
+make("UIPadding", { PaddingLeft = UDim.new(0, 8) }, folderBox)
+MK.folderAdd = button(savedPage, "Add", UDim2.new(1, -56, 0, 4), UDim2.fromOffset(50, 28), true)
+local savedScroll = scroller(savedPage, UDim2.fromOffset(6, 38), UDim2.new(1, -12, 1, -42))
+make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, savedScroll)
+-- ===== HELD PAGE (each item keeps its own hold, buttons instead of typing) =====
+held.wantItem = true
+held.stepPos, held.stepRot = 0.1, 5
+MK.heldScroll = scroller(heldPage, UDim2.new(), UDim2.fromScale(1, 1))
+MK.heldScroll.AutomaticCanvasSize = Enum.AutomaticSize.None
+MK.heldScroll.CanvasSize = UDim2.fromOffset(0, 336)
+local scopeBtn = button(MK.heldScroll, "Editing: -", cellPos(1, 2, 4))
+MK.heldReset = button(MK.heldScroll, "Reset", cellPos(2, 2, 4))
+MK.heldInfo = make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 34), Size = UDim2.new(1, -20, 0, 28), Text = "", TextColor3 = GREY, Font = Enum.Font.Gotham, TextSize = 11, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top }, MK.heldScroll)
+MK.HELD_FIELDS = { { "X", -30, 30 }, { "Y", -30, 30 }, { "Z", -30, 30 }, { "RX", -360, 360 }, { "RY", -360, 360 }, { "RZ", -360, 360 } }
+do
+local function stepRow(y, label, options, key)
+make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(8, y), Size = UDim2.fromOffset(62, 26), Text = label, TextColor3 = GREY, Font = Enum.Font.GothamBold, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left }, MK.heldScroll)
+local holder = make("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(72, y), Size = UDim2.new(1, -90, 0, 26) }, MK.heldScroll)
+local stepButtons = {}
+local function paintStep()
+for index, b in ipairs(stepButtons) do
+local on = options[index] == held[key]
+b.BackgroundColor3 = on and WHITE or CELL
+b.TextColor3 = on and BLACK or WHITE
+end
+end
+for index, value in ipairs(options) do
+local b = button(holder, tostring(value), UDim2.new((index - 1) / #options, 2, 0, 0), UDim2.new(1 / #options, -4, 1, 0))
+stepButtons[index] = b
+b.Activated:Connect(function()
+held[key] = value
+paintStep()
+end)
+end
+paintStep()
+end
+stepRow(66, "Move step", { 0.05, 0.1, 0.5, 1 }, "stepPos")
+stepRow(96, "Turn step", { 1, 5, 15, 45 }, "stepRot")
+for i, field in ipairs(MK.HELD_FIELDS) do
+local col = math.floor((i - 1) / 3)
+local row = (i - 1) % 3
+held.setters[i] = MK.stepper(MK.heldScroll, field[1], held.default[i], UDim2.new(col * 0.5, 6, 0, 130 + row * 30), UDim2.new(0.5, col == 1 and -16 or -10, 0, 26), field[2], field[3], function()
+return i <= 3 and held.stepPos or held.stepRot
+end, function(n)
+held.set(i, n)
+status.Text = "Held saved"
+end, 24)
+end
+end
+local function refreshHeld()
+local orb = held.getOrb and held.getOrb()
+local key = held.key()
+local values = key == "default" and held.default or (held.items[key] or held.default)
+for i = 1, 6 do
+held.setters[i](values[i])
+end
+local holding = orb and orb.item
+if key ~= "default" then
+scopeBtn.Text = "Editing: this item"
+MK.heldInfo.Text = "Holding " .. tostring(orb.name) .. ". Only this item changes, live."
+else
+scopeBtn.Text = "Editing: ALL items"
+if holding then
+MK.heldInfo.Text = "Holding " .. tostring(orb.name) .. ". Editing ALL items. Tap the left button to edit only this one."
+else
+MK.heldInfo.Text = "No item held. Hold an item tool to edit just that one."
+end
+end
+end
+scopeBtn.Activated:Connect(function()
+local orb = held.getOrb and held.getOrb()
+if not (orb and orb.item) then
+status.Text = "Hold an item tool first"
+return
+end
+held.wantItem = not held.wantItem
+refreshHeld()
+end)
+MK.heldReset.Activated:Connect(function()
+local key = held.key()
+if key == "default" then
+held.default = { 0, 0, -0.6, -90, 0, 0 }
+else
+held.items[key] = nil
+end
+held.save()
+refreshHeld()
+end)
+do
+for k, preset in ipairs({ { "Default", { 0, 0, -0.6, -90, 0, 0 } }, { "Upright", { 0, -0.4, 0, 0, 0, 0 } }, { "Flat", { 0, 0, -1, -90, 90, 0 } } }) do
+local b = button(MK.heldScroll, preset[1], cellPos(k, 3, 224))
+b.Activated:Connect(function()
+for i = 1, 6 do
+held.set(i, preset[2][i])
+end
+refreshHeld()
+end)
+end
+local useAll = button(MK.heldScroll, "Use for all items", cellPos(1, 2, 254))
+local fromAll = button(MK.heldScroll, "Copy from all", cellPos(2, 2, 254))
+useAll.Activated:Connect(function()
+local key = held.key()
+if key == "default" then
+status.Text = "Already editing all items"
+return
+end
+held.default = table.clone(held.items[key] or held.default)
+held.save()
+refreshHeld()
+status.Text = "This hold is now the default for all items"
+end)
+fromAll.Activated:Connect(function()
+local key = held.key()
+if key == "default" then
+status.Text = "Hold an item to copy the default onto it"
+return
+end
+held.items[key] = table.clone(held.default)
+held.save()
+refreshHeld()
+status.Text = "Copied the default onto this item"
+end)
+end
+caption(MK.heldScroll, "Every item remembers its own hold. Tap - or + to nudge, hold the button to keep going. Saved to duakno_held.json.", 288, 44)
+-- ===== SETTINGS PAGE =====
+caption(settingsPage, "Item size", 4)
+local sizeButtons = {}
+local function applyCellSize(w)
+cellW = w
+MK.listGrid.CellSize = UDim2.fromOffset(w, math.floor(w * 1.34))
+for i, b in ipairs(sizeButtons) do
+local on = b:GetAttribute("W") == w
+b.BackgroundColor3 = on and WHITE or CELL
+b.TextColor3 = on and BLACK or WHITE
+end
+if refreshSaved then
+refreshSaved()
+end
+end
+for k, info in ipairs({ { "Small", 72 }, { "Medium", 92 }, { "Large", 120 } }) do
+local b = button(settingsPage, info[1], cellPos(k, 3, 24))
+b:SetAttribute("W", info[2])
+sizeButtons[k] = b
+b.Activated:Connect(function()
+applyCellSize(info[2])
+end)
+end
+caption(settingsPage, "Window", 58)
+MK.sizeResetBtn = button(settingsPage, "Reset size", cellPos(1, 2, 78))
+MK.zoomResetBtn = button(settingsPage, "Reset zoom", cellPos(2, 2, 78))
+caption(settingsPage, "Run a game command (-gh 123, -rs, -ch ...)", 112)
+local runBox = make("TextBox", { Position = UDim2.fromOffset(6, 132), Size = UDim2.new(1, -66, 0, 28), BackgroundColor3 = CELL, BorderSizePixel = 0, Text = "", PlaceholderText = "-gh 1234", PlaceholderColor3 = GREY, TextColor3 = WHITE, Font = Enum.Font.Gotham, TextSize = 12, ClearTextOnFocus = false }, settingsPage)
+round(runBox)
+make("UIPadding", { PaddingLeft = UDim.new(0, 8) }, runBox)
+MK.runBtn = button(settingsPage, "Run", UDim2.new(1, -56, 0, 132), UDim2.fromOffset(50, 28), true)
+caption(settingsPage, "Command for clothes, gear and other items. Use {id}. Empty = equip on your screen only.", 168, 30)
+local templateBox = make("TextBox", { Position = UDim2.fromOffset(6, 200), Size = UDim2.new(1, -12, 0, 28), BackgroundColor3 = CELL, BorderSizePixel = 0, Text = "", PlaceholderText = "-shirt {id}", PlaceholderColor3 = GREY, TextColor3 = WHITE, Font = Enum.Font.Gotham, TextSize = 12, ClearTextOnFocus = false }, settingsPage)
+round(templateBox)
+make("UIPadding", { PaddingLeft = UDim.new(0, 8) }, templateBox)
+templateBox.FocusLost:Connect(function()
+cmdTemplate = templateBox.Text
+end)
+MK.offSaleBtn = button(settingsPage, "Off-sale items: ON", UDim2.fromOffset(6, 238), UDim2.new(1, -12, 0, 28))
+MK.offSaleBtn.Activated:Connect(function()
+MK.offSale = not MK.offSale
+table.clear(pageCache)
+MK.offSaleBtn.Text = "Off-sale items: " .. (MK.offSale and "ON" or "OFF")
+MK.offSaleBtn.BackgroundColor3 = MK.offSale and WHITE or CELL
+MK.offSaleBtn.TextColor3 = MK.offSale and BLACK or WHITE
+status.Text = "Search again to apply"
+end)
+MK.offSaleBtn.BackgroundColor3, MK.offSaleBtn.TextColor3 = WHITE, BLACK
+MK.runBtn.Activated:Connect(function()
+local text = runBox.Text
+if text ~= "" then
+local sent = fireCommand and fireCommand(text)
+status.Text = sent and ("Sent: " .. text) or "This game has no 01_server remote"
+end
+end)
+-- ===== window controls =====
+MK.zoomIn.Activated:Connect(function()
+uiScale.Scale = math.min(uiScale.Scale + 0.1, 1.6)
+end)
+MK.zoomOut.Activated:Connect(function()
+uiScale.Scale = math.max(uiScale.Scale - 0.1, 0.6)
+end)
+MK.zoomResetBtn.Activated:Connect(function()
+uiScale.Scale = 1
+end)
+MK.sizeResetBtn.Activated:Connect(function()
+fullSize = UDim2.fromOffset(W, H)
+if resizeGrip.Visible then
+main.Size = fullSize
+end
+end)
+do
+local resizing, startPos, startSize = false, nil, nil
+resizeGrip.InputBegan:Connect(function(input)
+if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+resizing = true
+startPos = input.Position
+startSize = main.AbsoluteSize / uiScale.Scale
+local conn
+conn = input.Changed:Connect(function()
+if input.UserInputState == Enum.UserInputState.End then
+resizing = false
+conn:Disconnect()
+end
+end)
+end
+end)
+track(UserInputService.InputChanged:Connect(function(input)
+if resizing and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+local dx = (input.Position.X - startPos.X) / uiScale.Scale
+local dy = (input.Position.Y - startPos.Y) / uiScale.Scale
+fullSize = UDim2.fromOffset(math.clamp(startSize.X + dx, 340, 1000), math.clamp(startSize.Y + dy, 280, 760))
+main.Size = fullSize
+end
+end))
+end
+-- ===== OVERLAY PANEL =====
+local panel = make("Frame", { Position = UDim2.fromOffset(6, 4), Size = UDim2.new(1, -12, 1, -30), BackgroundColor3 = BAR, BorderSizePixel = 0, Visible = false, Active = true, ZIndex = 5 }, body)
+round(panel, 8)
+local panelList = scroller(panel, UDim2.fromOffset(6, 6), UDim2.new(1, -12, 1, -12))
+make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, panelList)
+local panelKind = nil
+local function say(text)
+status.Text = text
+end
+local orbiters = {}
+local history = { list = {}, seen = {}, file = "duakno_my_items.json" }
+function history.save()
+if writefile then
+pcall(function()
+writefile(history.file, HttpService:JSONEncode(history.list))
+end)
+end
+end
+function history.add(item)
+local key = string.format("%.0f", item.id)
+if not history.seen[key] then
+history.seen[key] = true
+table.insert(history.list, { id = item.id, name = item.name, price = item.price })
+history.save()
+end
+end
+pcall(function()
+if isfile and isfile(history.file) then
+for _, item in ipairs(HttpService:JSONDecode(readfile(history.file))) do
+history.seen[string.format("%.0f", item.id)] = true
+table.insert(history.list, item)
+end
+end
+end)
+local MODES = { "Orbit", "Wander", "Halo", "Wings", "Tail", "Tornado", "Sphere", "Snake", "Helix", "Galaxy", "Heart", "Star", "Figure 8", "Crown", "Shield", "Rain", "Pulse", "Atom", "Saturn", "Cube", "Knot", "Black hole", "Fireworks", "Wave", "Butterfly", "Dragon", "Lightning", "Pyramid", "Spiral", "Gyro", "Comet", "Angel", "Bubbles", "Free roll" }
+local HEIGHTS = { 0, 3, 8, -2 }
+local SPINS = { { "ON", 2 }, { "Fast", 8 }, { "Rev", -3 }, { "OFF", 0 } }
+local heightIndex, spinIndex = 1, 1
+local trail = {}
+local resetting, dirty, lastReset = false, false, -100
+local resetAndRestore
+local RANGES = { 15, 50, 150, 500, 2000 }
+local modeIndex, rangeIndex = 1, 1
+local guard = true
+local phase = 0
+local followPlayer = nil
+local keep = true
+local generation = 0
+local giveItem
+local function rootOf(plr)
+local c = plr and plr.Character
+return c and c:FindFirstChild("HumanoidRootPart")
+end
+local function keepOwnership()
+if setHidden then
+pcall(setHidden, me, "SimulationRadius", 1e9)
+pcall(setHidden, me, "MaximumSimulationRadius", 1e9)
+elseif MK.setSimRadius then
+pcall(MK.setSimRadius, 1e9)
+end
+end
+local function stripJoints(handle)
+for _, j in ipairs(handle:GetChildren()) do
+if j:IsA("JointInstance") or j:IsA("WeldConstraint") then
+j:Destroy()
+end
+end
+end
+local function prep(handle)
+handle.CanCollide = false
+handle.CanTouch = false
+handle.CanQuery = false
+handle.Massless = true
+pcall(function()
+handle.CustomPhysicalProperties = PhysicalProperties.new(0.001, 0, 0, 0, 0)
+end)
+end
+local rayParams = RaycastParams.new()
+rayParams.FilterType = Enum.RaycastFilterType.Exclude
+rayParams.RespectCanCollide = true
+local function walk(orb, center, dt, now)
+local range = RANGES[rangeIndex]
+local velocity = math.max(speedValue, 0.05)
+local pos = orb.walkPos or orb.handle.Position
+if not orb.goal or now > orb.until_ or (orb.goal - center).Magnitude > range * 1.3 then
+local a = math.random() * math.pi * 2
+local d = 4 + math.sqrt(math.random()) * range
+orb.goal = center + Vector3.new(math.cos(a) * d, 0, math.sin(a) * d)
+orb.until_ = now + d / (8 * velocity) + 1 + math.random() * 3
+orb.pace = 0.6 + math.random() * 0.8
+end
+local flat = Vector3.new(orb.goal.X - pos.X, 0, orb.goal.Z - pos.Z)
+local dist = flat.Magnitude
+local moving = dist > 0.5
+if moving then
+local speed = 8 * velocity * orb.pace
+if (pos - center).Magnitude > range * 1.3 then
+speed = math.max(speed, 60)
+end
+pos += flat.Unit * math.min(dist, speed * dt)
+orb.face = flat.Unit
+end
+orb.walkPos = pos
+if now > (orb.nextRay or 0) then
+orb.nextRay = now + 0.15 + math.random() * 0.1
+local hit = Workspace:Raycast(Vector3.new(pos.X, (orb.floor or center.Y) + 12, pos.Z), Vector3.new(0, -500, 0), rayParams)
+orb.ground = hit and hit.Position.Y or center.Y - 3
+end
+local ground = orb.ground or center.Y - 3
+orb.floor = orb.floor and orb.floor + (ground - orb.floor) * math.min(dt * 10, 1) or ground
+local hop = moving and math.abs(math.sin(now * 9 + orb.seed)) * 0.6 or math.max(math.sin(now * 2 + orb.seed), 0) * 0.3
+local at = Vector3.new(pos.X, orb.floor + orb.handle.Size.Y / 2 + hop, pos.Z)
+local look = orb.face or Vector3.new(0, 0, -1)
+if not moving then
+look = CFrame.Angles(0, math.sin(now + orb.seed), 0):VectorToWorldSpace(look)
+end
+return CFrame.lookAt(at, at + look)
+end
+MK.CUBE, MK.CUBE_EDGES = {}, {}
+for x = -1, 1, 2 do
+for y = -1, 1, 2 do
+for z = -1, 1, 2 do
+table.insert(MK.CUBE, Vector3.new(x, y, z))
+end
+end
+end
+for a = 1, 8 do
+for b = a + 1, 8 do
+if (MK.CUBE[a] - MK.CUBE[b]).Magnitude < 2.01 then
+table.insert(MK.CUBE_EDGES, { a, b })
+end
+end
+end
+function MK.applySize(orb)
+local handle = orb.handle
+if not orb.baseSize then
+orb.baseSize = handle.Size
+local m = handle:FindFirstChildOfClass("SpecialMesh")
+orb.baseScale = m and m.Scale or nil
+end
+local want = orb.baseSize * MK.hatSize
+if (handle.Size - want).Magnitude > 0.001 then
+pcall(function()
+handle.Size = want
+end)
+end
+local mesh = handle:FindFirstChildOfClass("SpecialMesh")
+if mesh and orb.baseScale then
+local wantScale = orb.baseScale * MK.hatSize
+if (mesh.Scale - wantScale).Magnitude > 0.001 then
+mesh.Scale = wantScale
+end
+end
+end
+function MK.faceTurn(rel, spin)
+local mode = MK.faceIndex
+if mode == 2 or mode == 3 then
+if rel.Magnitude < 0.3 then
+return CFrame.Angles(0, spin, 0)
+end
+local dir = mode == 2 and -rel.Unit or rel.Unit
+local up = math.abs(dir.Y) > 0.98 and Vector3.new(0, 0, 1) or Vector3.new(0, 1, 0)
+return CFrame.lookAt(Vector3.zero, dir, up)
+elseif mode == 4 then
+return CFrame.Angles(math.pi / 2, 0, 0) * CFrame.Angles(0, spin, 0)
+end
+return CFrame.Angles(0, spin, 0)
+end
+local function shape(i, count, root)
+local mode = MODES[modeIndex]
+local ring = math.floor((i - 1) / 10)
+local inRing = math.min(10, count - ring * 10)
+local a = phase + ((i - 1) % 10) * (math.pi * 2 / inRing)
+local even = (i - 1) * math.pi * 2 / count
+local function body(v)
+return root.CFrame:VectorToWorldSpace(v)
+end
+if mode == "Halo" then
+local r = 2.5 + ring * 1.5
+return Vector3.new(math.cos(a) * r, 3.5 + ring * 0.6 + math.sin(a * 2 + phase) * 0.25, math.sin(a) * r)
+elseif mode == "Wings" then
+local side = i % 2 == 0 and 1 or -1
+local n = (math.ceil(i / 2) - 1) % 12 + 1
+local layer = math.floor((i - 1) / 24)
+local flap = math.sin(phase * 3 - n * 0.35)
+return body(Vector3.new(side * (1 + n * 0.8 - math.max(flap, 0) * n * 0.1), 0.5 + n * 0.3 + flap * n * 0.25, 1.2 + layer * 1.5 + math.abs(flap) * n * 0.1))
+elseif mode == "Tail" then
+return body(Vector3.new(math.sin(phase * 3 - i * 0.6) * math.min(i * 0.3, 2), -0.5 + math.cos(phase * 2 - i * 0.4) * 0.4, 1 + i * 1.2))
+elseif mode == "Tornado" then
+local y = (i * 0.6 + phase) % 8 - 3
+local r = 1.5 + (y + 3) * 0.5
+return Vector3.new(math.cos(phase * 2.5 + i * 0.9) * r, y, math.sin(phase * 2.5 + i * 0.9) * r)
+elseif mode == "Sphere" then
+local y = 1 - (i - 0.5) / count * 2
+local r = math.sqrt(1 - y * y)
+local t = i * 2.39996 + phase
+return Vector3.new(math.cos(t) * r, y, math.sin(t) * r) * 7
+elseif mode == "Snake" then
+local point = trail[math.min(i * 3, #trail)]
+local side = root.CFrame.RightVector * (math.sin(phase * 4 - i * 0.7) * 1.2)
+return (point or root.Position) - root.Position + side + body(Vector3.new(0, -1, 2))
+elseif mode == "Helix" then
+local strand = i % 2 * math.pi
+local y = (math.floor((i - 1) / 2) * 0.8) % 10 - 4
+local t = y * 0.9 + phase * 2 + strand
+return Vector3.new(math.cos(t) * 4, y, math.sin(t) * 4)
+elseif mode == "Galaxy" then
+local r = 3 + i * 0.45
+local t = (i % 3) * math.pi * 2 / 3 + r * 0.45 + phase
+return Vector3.new(math.cos(t) * r, math.sin(phase + i) * 0.4, math.sin(t) * r)
+elseif mode == "Heart" then
+local t = even + phase * 0.6
+local x = 16 * math.sin(t) ^ 3
+local y = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
+local beat = 1 + math.max(math.sin(phase * 5), 0) * 0.12
+return body(Vector3.new(x * 0.4 * beat, y * 0.4 * beat + 2, 3))
+elseif mode == "Star" then
+local t = ((i - 1) / count * 10 + phase) % 10
+local corner = math.floor(t)
+local function tip(k)
+local r = k % 2 == 0 and 9 or 4
+return Vector3.new(math.cos(k * math.pi / 5) * r, 0, math.sin(k * math.pi / 5) * r)
+end
+return tip(corner):Lerp(tip(corner + 1), t - corner)
+elseif mode == "Figure 8" then
+local t = even + phase
+return Vector3.new(math.sin(t) * 9, math.sin(t * 2) * 1.5 + 1, math.sin(t * 2) * 4.5)
+elseif mode == "Crown" then
+local t = even + phase
+return Vector3.new(math.cos(t) * 2.2, 3.5 + (i % 2) * 1.1, math.sin(t) * 2.2)
+elseif mode == "Shield" then
+local column = (i - 1) % 5
+local row = math.floor((i - 1) / 5)
+local x = (column - 2) * 1.8
+return body(Vector3.new(x, row * 1.6 - 1 + math.sin(phase * 3 + column) * 0.3, -4 + x * x * 0.08))
+elseif mode == "Rain" then
+local t = i * 2.39996
+local r = 2 + (i * 1.7) % 8
+return Vector3.new(math.cos(t) * r, 9 - (phase * 6 + i * 1.3) % 12, math.sin(t) * r)
+elseif mode == "Pulse" then
+local r = 3 + (math.sin(phase * 3) + 1) * 4
+return Vector3.new(math.cos(a) * r, ring * 1.2, math.sin(a) * r)
+elseif mode == "Atom" then
+local orbit = i % 3
+local t = phase * 2 + i * 0.8
+local v = Vector3.new(math.cos(t) * 6, 0, math.sin(t) * 6)
+return CFrame.Angles(0, orbit * math.pi / 3, math.rad(-60 + orbit * 60)):VectorToWorldSpace(v)
+elseif mode == "Saturn" then
+local planet = math.max(math.floor(count * 0.3), 1)
+if i <= planet then
+local y = 1 - (i - 0.5) / planet * 2
+local r = math.sqrt(math.max(1 - y * y, 0))
+local t = i * 2.39996 + phase * 2
+return Vector3.new(math.cos(t) * r, y, math.sin(t) * r) * 2.2 + Vector3.new(0, 4, 0)
+end
+local k = i - planet
+local total = math.max(count - planet, 1)
+local t = k / total * math.pi * 2 + phase
+local r = 5.5 + (k % 3) * 0.7
+return CFrame.Angles(math.rad(25), 0, math.rad(15)):VectorToWorldSpace(Vector3.new(math.cos(t) * r, 0, math.sin(t) * r)) + Vector3.new(0, 4, 0)
+elseif mode == "Cube" then
+local t = (i - 1) / count * 12
+local e = math.floor(t) % 12 + 1
+local f = t - math.floor(t)
+local pair = MK.CUBE_EDGES[e]
+local p = MK.CUBE[pair[1]]:Lerp(MK.CUBE[pair[2]], f) * 4.5
+return CFrame.Angles(phase * 0.7, phase, 0):VectorToWorldSpace(p) + Vector3.new(0, 5, 0)
+elseif mode == "Knot" then
+local t = even + phase
+local r = 2 + math.cos(3 * t)
+return Vector3.new(r * math.cos(2 * t), -math.sin(3 * t) * 1.5 + 3.5, r * math.sin(2 * t)) * 2.2
+elseif mode == "Black hole" then
+local life = (phase * 0.35 + i / count) % 1
+local r = 11 * (1 - life) + 1
+local ang = phase * 1.5 + i * 0.7 + life * 6
+return Vector3.new(math.cos(ang) * r, 3 - life * 2.5 + math.sin(ang * 2) * 0.3, math.sin(ang) * r)
+elseif mode == "Fireworks" then
+local life = (phase * 0.35 + (i % 4) * 0.25) % 1
+local y = 1 - (i - 0.5) / count * 2
+local rr = math.sqrt(math.max(1 - y * y, 0))
+local t = i * 2.39996
+local burst = math.sqrt(life) * 11
+return Vector3.new(math.cos(t) * rr * burst, 6 + y * burst - life * life * 8, math.sin(t) * rr * burst)
+elseif mode == "Wave" then
+local col = (i - 1) % 6
+local row = math.floor((i - 1) / 6)
+return body(Vector3.new((col - 2.5) * 2.2, 1 + math.sin(phase * 3 + col * 0.8 + row * 0.8) * 1.5, -(row * 2.2 + 3)))
+elseif mode == "Butterfly" then
+local th = (i - 1) / count * math.pi * 12
+local r = math.exp(math.cos(th)) - 2 * math.cos(4 * th) + math.sin((2 * th - math.pi) / 24) ^ 5
+local flapScale = 0.55 + 0.45 * math.cos(phase * 5)
+return body(Vector3.new(math.sin(th) * r * 1.2 * flapScale, math.cos(th) * r * 1.2 + 2, 2.5))
+elseif mode == "Dragon" then
+local point = trail[math.min(i * 4, #trail)]
+local wave = Vector3.new(0, math.sin(phase * 3 - i * 0.5) * 1.5, 0) + root.CFrame.RightVector * (math.sin(phase * 2 - i * 0.6) * 2)
+return (point or root.Position) - root.Position + wave + body(Vector3.new(0, 1.5, 3))
+elseif mode == "Lightning" then
+local f = (i - 1) / math.max(count - 1, 1)
+local tick = math.floor(phase * 8)
+local jx = math.sin(i * 12.9898 + tick * 3.1) * 2.2
+local jz = math.cos(i * 78.233 + tick * 1.7) * 2.2
+return body(Vector3.new(jx, 12 - f * 12, jz - 3))
+elseif mode == "Pyramid" then
+local r = math.max(6 - ring * 1.3, 0.6)
+return Vector3.new(math.cos(a) * r, ring * 1.5 + 0.5, math.sin(a) * r)
+elseif mode == "Spiral" then
+return Vector3.new(math.cos(i * 0.9 + phase * 2) * 3, (i * 0.7 + phase) % 10 - 2, math.sin(i * 0.9 + phase * 2) * 3)
+elseif mode == "Gyro" then
+local g = i % 3
+local t = phase * 2 + (i - 1) / count * math.pi * 6
+local v = Vector3.new(math.cos(t) * 7, 0, math.sin(t) * 7)
+local rot
+if g == 0 then
+rot = CFrame.Angles(phase * 0.8, 0, 0)
+elseif g == 1 then
+rot = CFrame.Angles(math.pi / 2, phase * 0.8, 0)
+else
+rot = CFrame.Angles(0, 0, math.pi / 2) * CFrame.Angles(0, phase * 0.8, 0)
+end
+return rot:VectorToWorldSpace(v) + Vector3.new(0, 4, 0)
+elseif mode == "Comet" then
+local ang = phase * 1.5 - i * 0.18
+local r = 8 - i * 0.05
+return Vector3.new(math.cos(ang) * r, 3 + math.sin(phase * 3 - i * 0.2) * 1.2, math.sin(ang) * r)
+elseif mode == "Angel" then
+local side = i % 2 == 0 and 1 or -1
+local n = math.ceil(i / 2)
+local row = (n - 1) % 4
+local col = math.floor((n - 1) / 4)
+local arm = math.rad(15 + col * 22) + math.sin(phase * 3) * 0.35
+local len = 2 + row * 1.8
+return body(Vector3.new(side * (0.8 + len * math.cos(arm)), 1.8 + len * math.sin(arm), 1.4 + row * 0.15))
+elseif mode == "Bubbles" then
+return Vector3.new(math.sin(i * 3.1 + phase * 0.7) * 6, (phase * 1.2 + i * 1.37) % 10 - 1, math.cos(i * 1.7 + phase * 0.6) * 6)
+end
+local r = 5 + ring * 2.5
+local direction = ring % 2 == 0 and 1 or -1
+return Vector3.new(math.cos(a * direction) * r, 0.5 + (ring % 2) * 0.8 + math.sin(phase * 2 + i) * 0.35, math.sin(a * direction) * r)
+end
+local function slot(i, count, root)
+local v = shape(i, count, root)
+local spread = spreadValue * (MK.pulse and (1 + math.sin(phase * 4) * 0.25) or 1)
+local out = Vector3.new(v.X * spread, v.Y + HEIGHTS[heightIndex], v.Z * spread)
+if MK.tilt ~= 0 then
+out = CFrame.Angles(math.rad(MK.tilt), 0, 0):VectorToWorldSpace(out)
+end
+return out
+end
+-- FREE ROLL: stop orbiting, the items become normal unanchored parts that roll around
+local function enterFree(orb)
+local handle = orb.handle
+orb.free = true
+orb.cf = nil
+orb.walkPos, orb.floor, orb.goal = nil, nil, nil
+handle.CanCollide = true
+handle.Massless = false
+handle.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.4, 0.3, 1, 1)
+handle.AssemblyAngularVelocity = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 6
+end
+local function leaveFree(orb, center)
+local handle = orb.handle
+orb.free = false
+orb.rel = handle.Position - center
+handle.CustomPhysicalProperties = nil
+handle.CanCollide = false
+handle.Massless = true
+end
+function MK.freeRoll(orb, center, now)
+local handle = orb.handle
+if not orb.free then
+enterFree(orb)
+end
+if now > (orb.nextStrip or 0) then
+orb.nextStrip = now + 0.5
+stripJoints(handle)
+end
+if now > (orb.nextKick or 0) then
+orb.nextKick = now + 0.6 + math.random() * 1.4
+local a = math.random() * math.pi * 2
+local power = math.min(10 + 8 * speedValue, 45)
+handle.AssemblyLinearVelocity = Vector3.new(math.cos(a) * power, 4 + math.random() * 6, math.sin(a) * power)
+handle.AssemblyAngularVelocity = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * math.min(6 + 4 * speedValue, 40)
+end
+local pos = handle.Position
+local toCenter = Vector3.new(center.X - pos.X, 0, center.Z - pos.Z)
+local leash = math.max(RANGES[rangeIndex], 20)
+if toCenter.Magnitude > leash then
+-- gentle pull back instead of a teleport, so nothing glitches
+local v = handle.AssemblyLinearVelocity
+handle.AssemblyLinearVelocity = Vector3.new(toCenter.Unit.X * 30, math.max(v.Y, 3), toCenter.Unit.Z * 30)
+end
+local lowest = Workspace.FallenPartsDestroyHeight
+if (lowest == lowest and pos.Y < lowest + 30) or pos.Y < center.Y - 200 or toCenter.Magnitude > leash * 4 then
+local a = math.random() * math.pi * 2
+handle.CFrame = CFrame.new(center + Vector3.new(math.cos(a) * 6, 8, math.sin(a) * 6))
+handle.AssemblyLinearVelocity = Vector3.zero
+end
+end
+-- DROP: the item is left on the ground as a normal unanchored part
+function MK.dropPhysics(orb, center, now)
+local handle = orb.handle
+if orb.acc and orb.acc.Parent ~= Workspace then
+pcall(function()
+orb.acc.Parent = Workspace
+end)
+end
+if not orb.free then
+enterFree(orb)
+end
+if orb.toss then
+orb.toss = false
+local root = rootOf(me)
+if root then
+handle.CFrame = root.CFrame * CFrame.new(0, 0, -3)
+handle.AssemblyLinearVelocity = root.CFrame.LookVector * 18 + Vector3.new(0, 8, 0)
+end
+end
+if now > (orb.nextStrip or 0) then
+orb.nextStrip = now + 0.5
+stripJoints(handle)
+end
+local lowest = Workspace.FallenPartsDestroyHeight
+if (lowest == lowest and handle.Position.Y < lowest + 30) or handle.Position.Y < center.Y - 200 then
+handle.CFrame = CFrame.new(center + Vector3.new(0, 6, 0))
+handle.AssemblyLinearVelocity = Vector3.zero
+end
+end
+-- WEAR / TOOL: where the item sits (worn on the body, on your back, or in your hand)
+local function heldCFrame(orb, state)
+local char = me.Character
+if not char then
+return nil
+end
+if state == "tool" then
+local arm = char:FindFirstChild("Right Arm") or char:FindFirstChild("RightHand")
+local root = char:FindFirstChild("HumanoidRootPart")
+if orb.held and arm then
+local down = arm.Name == "Right Arm" and -1 or -0.3
+return arm.CFrame * CFrame.new(0, down, 0) * held.cframe(orb)
+elseif root then
+return root.CFrame * CFrame.new(0, 0.3, 0.9) * CFrame.Angles(0, math.pi, 0)
+end
+return nil
+end
+local handle = orb.handle
+if not (orb.wearPart and orb.wearPart.Parent) then
+orb.wearPart, orb.wearOffset = nil, nil
+for _, att in ipairs(handle:GetChildren()) do
+if att:IsA("Attachment") then
+for _, part in ipairs(char:GetChildren()) do
+local match = part:IsA("BasePart") and part:FindFirstChild(att.Name)
+if match and match:IsA("Attachment") then
+orb.wearPart, orb.wearOffset = part, match.CFrame * att.CFrame:Inverse()
+break
+end
+end
+if orb.wearPart then
+break
+end
+end
+end
+end
+if orb.wearPart then
+return orb.wearPart.CFrame * orb.wearOffset
+end
+local head = char:FindFirstChild("Head")
+return head and head.CFrame * CFrame.new(0, 0.8, 0)
+end
+local toolBar = make("Frame", { Size = UDim2.fromOffset(340, 34), Position = UDim2.new(0.5, -170, 1, -150), BackgroundColor3 = BG, BorderSizePixel = 0, Visible = false }, gui)
+round(toolBar, 8)
+make("UIStroke", { Color = WHITE, Transparency = 0.6 }, toolBar)
+local heldOrb = nil
+held.getOrb = function()
+return heldOrb
+end
+function MK.makeTool(orb)
+local backpack = me:FindFirstChildOfClass("Backpack")
+if not backpack then
+return
+end
+local tool = Instance.new("Tool")
+tool.Name = orb.name
+tool.RequiresHandle = true
+local grip = Instance.new("Part")
+grip.Name = "Handle"
+grip.Size = Vector3.new(1, 1, 1)
+grip.Transparency = 1
+grip.CanCollide = false
+grip.CanTouch = false
+grip.CanQuery = false
+grip.Massless = true
+grip.Parent = tool
+tool.CanBeDropped = false
+tool.ToolTip = orb.name
+tool.TextureId = string.format("rbxthumb://type=Asset&id=%.0f&w=150&h=150", orb.item and orb.item.id or 0)
+tool.Equipped:Connect(function()
+orb.held = true
+heldOrb = orb
+toolBar.Visible = true
+refreshHeld()
+task.spawn(function()
+task.wait(0.25)
+local char = me.Character
+local arm = char and (char:FindFirstChild("Right Arm") or char:FindFirstChild("RightHand"))
+if orb.held and arm and grip.Parent and not arm:FindFirstChild("RightGrip") and not grip:FindFirstChild("DuaKNoGrip") then
+local weld = Instance.new("Weld")
+weld.Name = "DuaKNoGrip"
+weld.Part0 = arm
+weld.Part1 = grip
+weld.C0 = CFrame.new(0, arm.Name == "Right Arm" and -1 or -0.3, 0)
+weld.Parent = grip
+end
+end)
+end)
+tool.Unequipped:Connect(function()
+orb.held = false
+local gripWeld = grip:FindFirstChild("DuaKNoGrip")
+if gripWeld then
+gripWeld:Destroy()
+end
+if heldOrb == orb then
+heldOrb = nil
+toolBar.Visible = false
+refreshHeld()
+end
+end)
+tool.Parent = backpack
+orb.tool = tool
+end
+-- states: nil = orbit/shape, "wear", "tool", "drop"
+local function setState(orb, state)
+if orb.tool then
+pcall(orb.tool.Destroy, orb.tool)
+orb.tool = nil
+end
+orb.held = false
+if heldOrb == orb then
+heldOrb = nil
+toolBar.Visible = false
+end
+orb.state = state
+if state ~= "drop" and orb.handle and orb.handle.Parent then
+prep(orb.handle)
+orb.handle.AssemblyLinearVelocity = Vector3.zero
+orb.handle.AssemblyAngularVelocity = Vector3.zero
+end
+local ownRoot = rootOf(me)
+if ownRoot then
+ownRoot.AssemblyAngularVelocity = Vector3.zero
+end
+if state == "tool" then
+MK.makeTool(orb)
+elseif state == "drop" then
+orb.toss = true
+end
+end
+do
+local function unequip()
+local hum = me.Character and me.Character:FindFirstChildOfClass("Humanoid")
+if hum then
+hum:UnequipTools()
+end
+end
+for k, info in ipairs({ { "Drop", "drop" }, { "Unequip", "away" }, { "Wear", "wear" }, { "Orbit", "orbit" }, { "Save", "save" } }) do
+local b = button(toolBar, info[1], UDim2.new((k - 1) / 5, 3, 0, 4), UDim2.new(1 / 5, -6, 1, -8), k == 1)
+b.Activated:Connect(function()
+local orb = heldOrb
+if info[2] == "save" then
+if orb and orb.item then
+local added = saved.add(saved.folders[1], { id = orb.item.id, name = orb.item.name, price = orb.item.price, cat = orb.item.cat })
+say(added and ("Saved to " .. saved.folders[1].name) or "Already saved")
+if refreshSaved then
+refreshSaved()
+end
+end
+return
+end
+unequip()
+if orb and info[2] == "drop" then
+setState(orb, "drop")
+elseif orb and info[2] == "wear" then
+setState(orb, "wear")
+elseif orb and info[2] == "orbit" then
+setState(orb, nil)
+end
+end)
+end
+end
+local flip = 1
+local motion = { velocity = Vector3.new(0, 35, 0), root = nil }
+function motion.refresh(orb)
+if orb.state == "wear" or orb.state == "tool" then
+orb.cf = heldCFrame(orb, orb.state) or orb.cf
+elseif orb.offset and motion.root and motion.root.Parent then
+local base = motion.anchor or motion.root.Position
+local height = base.Y + orb.offset.Y
+local lowest = Workspace.FallenPartsDestroyHeight
+if lowest == lowest then
+height = math.max(height, lowest + 30)
+end
+orb.cf = CFrame.new(base.X + orb.offset.X, height, base.Z + orb.offset.Z) * orb.turn
+end
+end
+track(RunService.Heartbeat:Connect(function(dt)
+if #orbiters == 0 then
+return
+end
+keepOwnership()
+dt = math.min(dt, 0.1)
+phase += dt * speedValue
+flip = -flip
+local now = os.clock()
+for i = #orbiters, 1, -1 do
+if not orbiters[i].handle:IsDescendantOf(Workspace) then
+local lost = table.remove(orbiters, i)
+local item = lost.item
+setState(lost, nil)
+if keep and item and (item.tries or 0) < 3 then
+item.tries = (item.tries or 0) + 1
+say("Lost " .. lost.name .. ", getting it back")
+local myGeneration = generation
+task.delay(3, function()
+local limit = os.clock() + 30
+while os.clock() < limit do
+local root = rootOf(me)
+if root and root.AssemblyLinearVelocity.Y > -50 then
+break
+end
+task.wait(0.25)
+end
+if myGeneration == generation and keep then
+giveItem(item)
+end
+end)
+else
+say("Game removed " .. lost.name .. ". " .. #orbiters .. " left")
+end
+end
+end
+if followPlayer and not followPlayer.Parent then
+followPlayer = nil
+followBtn.Text = "Follow: Me"
+end
+local root = rootOf(followPlayer) or rootOf(me)
+if not root then
+return
+end
+local ignore = {}
+for _, plr in ipairs(Players:GetPlayers()) do
+if plr.Character then
+table.insert(ignore, plr.Character)
+end
+end
+rayParams.FilterDescendantsInstances = ignore
+local center = root.Position
+motion.anchor = nil
+if MK.anchorMouse then
+local okHit, hit = pcall(function()
+return me:GetMouse().Hit.Position
+end)
+if okHit and hit then
+local away = hit - root.Position
+if away.Magnitude > 150 then
+hit = root.Position + away.Unit * 150
+end
+center = hit + Vector3.new(0, 3, 0)
+motion.anchor = center
+end
+end
+motion.root = root
+do
+local v = root.AssemblyLinearVelocity
+if v.Magnitude > 120 then
+v = v.Unit * 120
+end
+motion.velocity = Vector3.new(v.X, math.abs(v.Y) > 35 and v.Y or 35, v.Z)
+end
+if not trail[1] or (trail[1] - center).Magnitude > 0.4 then
+table.insert(trail, 1, center)
+trail[601] = nil
+end
+if MK.autoSwitch and now > (MK.nextSwitch or 0) then
+MK.nextSwitch = now + 8
+local nextIndex = modeIndex
+for _ = 1, #MODES do
+nextIndex = nextIndex % #MODES + 1
+local name = MODES[nextIndex]
+if name ~= "Free roll" and name ~= "Wander" then
+break
+end
+end
+modeIndex = nextIndex
+if MK.paintModes then
+MK.paintModes()
+end
+end
+local mode = MODES[modeIndex]
+local tucked = false
+if guard and mode ~= "Wander" and mode ~= "Free roll" then
+for _, plr in ipairs(Players:GetPlayers()) do
+local other = plr ~= me and plr ~= followPlayer and rootOf(plr)
+if other and (other.Position - center).Magnitude < 20 then
+tucked = true
+break
+end
+end
+end
+local alpha = 1 - math.exp(-10 * dt)
+for i, orb in ipairs(orbiters) do
+local state = orb.state
+orb.offset = nil
+if state == "drop" then
+MK.dropPhysics(orb, center, now)
+continue
+end
+if state == "wear" or state == "tool" then
+if orb.free then
+leaveFree(orb, center)
+end
+orb.cf = heldCFrame(orb, state)
+if not orb.cf then
+orb.state = nil
+continue
+end
+elseif mode == "Free roll" then
+MK.freeRoll(orb, center, now)
+continue
+else
+if orb.free then
+leaveFree(orb, center)
+end
+if mode == "Wander" then
+orb.cf = walk(orb, center, dt, now)
+orb.rel = orb.cf.Position - center
+else
+orb.walkPos, orb.floor, orb.goal = nil, nil, nil
+local want = slot(i, #orbiters, root)
+if tucked and want.Magnitude > 3 then
+want = want.Unit * 3
+end
+orb.rel = orb.rel and orb.rel:Lerp(want, alpha) or want
+orb.offset = orb.rel
+orb.turn = MK.faceTurn(orb.rel, phase * SPINS[spinIndex][2] + i)
+orb.cf = CFrame.new(center + orb.rel) * orb.turn
+end
+end
+local handle = orb.handle
+MK.applySize(orb)
+if now > (orb.nextPrep or 0) then
+orb.nextPrep = now + 0.5
+prep(handle)
+stripJoints(handle)
+end
+if orb.item and now - orb.born > 30 then
+orb.item.tries = 0
+end
+local lowest = Workspace.FallenPartsDestroyHeight
+if lowest == lowest and orb.cf.Y < lowest + 30 then
+orb.cf += Vector3.new(0, lowest + 30 - orb.cf.Y, 0)
+end
+if now - orb.born < 6 then
+stripJoints(handle)
+end
+handle.CFrame = orb.cf + Vector3.new(0, 0.005 * flip, 0)
+handle.AssemblyLinearVelocity = motion.velocity
+handle.AssemblyAngularVelocity = Vector3.zero
+end
+end))
+track(RunService.Stepped:Connect(function()
+if #orbiters > 0 then
+local own = rootOf(me)
+if own then
+if own.AssemblyAngularVelocity.Magnitude > 30 then
+own.AssemblyAngularVelocity = Vector3.zero
+end
+if own.AssemblyLinearVelocity.Magnitude > 250 then
+own.AssemblyLinearVelocity = Vector3.zero
+end
+end
+end
+for _, orb in ipairs(orbiters) do
+if orb.cf and orb.handle.Parent then
+motion.refresh(orb)
+orb.handle.CanCollide = false
+orb.handle.AssemblyLinearVelocity = motion.velocity
+orb.handle.CFrame = orb.cf
+end
+end
+end))
+track(RunService.RenderStepped:Connect(function()
+for _, orb in ipairs(orbiters) do
+if orb.cf and orb.handle.Parent then
+motion.refresh(orb)
+orb.handle.CFrame = orb.cf
+end
+end
+end))
+local stash = {}
+local function throwAway(acc, handle, item)
+local height = Workspace.FallenPartsDestroyHeight
+if height ~= height then
+height = -500
+end
+dirty = true
+if item then
+stash[item.id] = { acc = acc, handle = handle, alpha = handle.Transparency }
+end
+task.spawn(function()
+local stop = os.clock() + 1.5
+local token_ = item and stash[item.id]
+while handle.Parent and os.clock() < stop and (not item or stash[item.id] == token_) do
+keepOwnership()
+stripJoints(handle)
+handle.CFrame = CFrame.new(handle.Position.X, height - 50, handle.Position.Z)
+handle.AssemblyLinearVelocity = Vector3.new(0, -200, 0)
+RunService.Heartbeat:Wait()
+end
+if handle.Parent and (not item or stash[item.id] == token_) then
+handle.Transparency = 1
+end
+end)
+end
+local function capture(acc, item)
+local myGeneration = generation
+acc:SetAttribute("Orbit", true)
+local handle = acc:WaitForChild("Handle", 5)
+if not handle or not handle:IsA("BasePart") then
+return
+end
+prep(handle)
+local stop = os.clock() + 10
+while MK.isOwner and handle.Parent and os.clock() < stop do
+local ok, owned = pcall(MK.isOwner, handle)
+if not ok or owned then
+break
+end
+keepOwnership()
+task.wait()
+end
+if not handle.Parent then
+if keep and item and (item.tries or 0) < 3 then
+item.tries = (item.tries or 0) + 1
+giveItem(item)
+end
+return
+end
+stripJoints(handle)
+if setHidden then
+pcall(setHidden, acc, "BackendAccoutrementState", 0)
+end
+if myGeneration ~= generation then
+throwAway(acc, handle, item)
+return
+end
+handle.ChildAdded:Connect(function(child)
+if child:IsA("JointInstance") or child:IsA("WeldConstraint") then
+task.defer(function()
+if child.Parent then
+child:Destroy()
+end
+end)
+end
+end)
+table.insert(orbiters, { acc = acc, handle = handle, item = item, name = item and tostring(item.name) or acc.Name, born = os.clock(), seed = math.random() * 10 })
+if item and item.as then
+setState(orbiters[#orbiters], item.as)
+end
+say("Following: " .. #orbiters .. " item(s)")
+end
+function MK.cleanShells()
+local char = me.Character
+if not char then
+return
+end
+for _, acc in ipairs(char:GetChildren()) do
+if acc:IsA("Accessory") and acc:GetAttribute("Orbit") and not acc:FindFirstChild("Handle") then
+pcall(acc.Destroy, acc)
+end
+end
+end
+local giveQueue = {}
+local giving = false
+local catcher, catcherChar
+local captureUntil = 0
+local pending = {}
+function MK.armCatcher()
+local char = me.Character
+if not char or char == catcherChar then
+return
+end
+if catcher then
+catcher:Disconnect()
+end
+catcherChar = char
+catcher = char.ChildAdded:Connect(function(child)
+if child:IsA("Accessory") and os.clock() < captureUntil then
+child:SetAttribute("Orbit", true)
+local early = child:FindFirstChild("Handle")
+if early and early:IsA("BasePart") then
+prep(early)
+end
+local entry = table.remove(pending, 1)
+while entry and os.clock() > entry.expires do
+entry = table.remove(pending, 1)
+end
+if entry then
+entry.item.retried = nil
+end
+task.spawn(capture, child, entry and entry.item)
+end
+end)
+end
+local function give(item)
+history.add(item)
+table.insert(giveQueue, item)
+if giving then
+return
+end
+giving = true
+task.spawn(function()
+while #giveQueue > 0 do
+local batch = {}
+while #giveQueue > 0 and #batch < batchSize do
+local nextItem = table.remove(giveQueue, 1)
+local saved = stash[nextItem.id]
+stash[nextItem.id] = nil
+if saved and saved.handle:IsDescendantOf(Workspace) then
+saved.handle.Transparency = saved.alpha
+task.spawn(capture, saved.acc, nextItem)
+else
+table.insert(batch, nextItem)
+end
+end
+if #batch == 0 then
+task.wait(0.1)
+continue
+end
+local remote = MK.ReplicatedStorage:FindFirstChild("01_server")
+if not remote then
+say("This game has no 01_server remote")
+table.clear(giveQueue)
+break
+end
+MK.cleanShells()
+MK.armCatcher()
+captureUntil = os.clock() + 10
+local ids = {}
+local myGeneration = generation
+for _, nextItem in ipairs(batch) do
+local request = { item = nextItem, expires = os.clock() + 10 }
+table.insert(pending, request)
+table.insert(ids, string.format("%.0f", nextItem.id))
+task.delay(5, function()
+local index = table.find(pending, request)
+if index and myGeneration == generation then
+table.remove(pending, index)
+if not nextItem.retried then
+nextItem.retried = true
+give(nextItem)
+else
+nextItem.retried = nil
+if autoReset and dirty and resetAndRestore and os.clock() - lastReset > 30 then
+resetAndRestore(nextItem)
+else
+say("Game did not give " .. tostring(nextItem.name) .. " (hat limit?) - tap Reset")
+end
+end
+end
+end)
+end
+local command = "-gh " .. table.concat(ids, ",")
+task.spawn(pcall, function()
+if remote:IsA("RemoteFunction") then
+remote:InvokeServer("cmd", command)
+else
+remote:FireServer("cmd", command)
+end
+end)
+say("Getting " .. #batch .. " item(s) (" .. #giveQueue .. " waiting)")
+task.wait(0.6)
+end
+giving = false
+end)
+end
+giveItem = give
+local function closePanel()
+panel.Visible = false
+panelKind = nil
+end
+local openPanel
+function MK.missingItems()
+local active = {}
+for _, orb in ipairs(orbiters) do
+if orb.item then
+active[orb.item.id] = true
+end
+end
+for _, item in ipairs(giveQueue) do
+active[item.id] = true
+end
+local missingList = {}
+for _, item in ipairs(history.list) do
+if not active[item.id] then
+table.insert(missingList, item)
+end
+end
+return missingList
+end
+local function equipBack(item)
+item.tries, item.retried, item.as = 0, nil, TAP[TAP.index][2]
+give(item)
+end
+local function reopenMine()
+task.delay(1.5, function()
+if CATEGORIES.tab == "mine" then
+closePanel()
+openPanel("mine")
+end
+end)
+end
+function openPanel(kind, arg)
+if panelKind == kind and kind ~= "folder" then
+closePanel()
+return
+end
+panelKind = kind
+panel.Visible = true
+for _, child in ipairs(panelList:GetChildren()) do
+if child:IsA("GuiObject") then
+child:Destroy()
+end
+end
+local function row(text, onTap)
+local b = button(panelList, text, UDim2.new(), UDim2.new(1, -6, 0, 26))
+b.ZIndex = 6
+b.Activated:Connect(onTap)
+return b
+end
+if kind ~= "mine" then
+row("Close", closePanel)
+end
+if kind == "type" then
+for index, cat in ipairs(CATEGORIES) do
+row(cat.name, function()
+closePanel()
+CATEGORIES.apply(index)
+end)
+end
+elseif kind == "folder" then
+row("+ New folder", function()
+local folder = saved.folder("Folder " .. (#saved.folders + 1))
+saved.add(folder, arg)
+closePanel()
+say("Saved to " .. folder.name)
+if refreshSaved then
+refreshSaved()
+end
+end)
+for _, folder in ipairs(saved.folders) do
+row(folder.name .. " (" .. #folder.items .. ")", function()
+local added = saved.add(folder, arg)
+closePanel()
+say(added and ("Saved to " .. folder.name) or ("Already in " .. folder.name))
+if refreshSaved then
+refreshSaved()
+end
+end)
+end
+elseif kind == "follow" then
+local function pick(plr)
+followPlayer = plr
+followBtn.Text = "Follow: " .. (plr and plr.DisplayName or "Me")
+for _, orb in ipairs(orbiters) do
+orb.goal = nil
+end
+closePanel()
+end
+row("Me", function()
+pick(nil)
+end)
+for _, plr in ipairs(Players:GetPlayers()) do
+if plr ~= me then
+row(plr.DisplayName .. " (@" .. plr.Name .. ")", function()
+pick(plr)
+end)
+end
+end
+else
+local missing = MK.missingItems()
+if #missing > 0 then
+row("Equip ALL back (" .. #missing .. ")", function()
+closePanel()
+for _, item in ipairs(missing) do
+equipBack(item)
+end
+reopenMine()
+end)
+row("Forget removed items", function()
+closePanel()
+table.clear(history.list)
+table.clear(history.seen)
+for _, orb in ipairs(orbiters) do
+if orb.item then
+history.add(orb.item)
+end
+end
+history.save()
+end)
+end
+if #orbiters > 0 then
+local all = make("Frame", { Size = UDim2.new(1, -6, 0, 28), BackgroundTransparency = 1 }, panelList)
+for k, info in ipairs({ { "All Orbit", "orbit" }, { "All Wear", "wear" }, { "All Tool", "tool" }, { "All Drop", "drop" } }) do
+local b = button(all, info[1], UDim2.new((k - 1) / 4, 2, 0, 0), UDim2.new(1 / 4, -4, 1, 0), true)
+b.ZIndex = 6
+b.Activated:Connect(function()
+for _, orb in ipairs(orbiters) do
+setState(orb, info[2] ~= "orbit" and info[2] or nil)
+end
+end)
+end
+end
+for _, orb in ipairs(orbiters) do
+local frame = make("Frame", { Size = UDim2.new(1, -6, 0, 58), BackgroundColor3 = CELL, BorderSizePixel = 0, ZIndex = 6 }, panelList)
+round(frame, 6)
+make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(58, 2), Size = UDim2.new(1, -64, 0, 20), Text = orb.name, TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 7 }, frame)
+local icon = make("ImageLabel", { BackgroundColor3 = BG, BorderSizePixel = 0, Position = UDim2.fromOffset(4, 5), Size = UDim2.fromOffset(48, 48), ScaleType = Enum.ScaleType.Fit, Image = orb.item and string.format("rbxthumb://type=Asset&id=%.0f&w=150&h=150", orb.item.id) or "", ZIndex = 7 }, frame)
+round(icon, 6)
+if not orb.item then
+make("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = "?", TextColor3 = GREY, Font = Enum.Font.GothamBold, TextSize = 18, ZIndex = 8 }, icon)
+end
+local holder = make("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(56, 28), Size = UDim2.new(1, -60, 0, 26), ZIndex = 7 }, frame)
+for k, info in ipairs({ { "Orbit", "orbit" }, { "Wear", "wear" }, { "Tool", "tool" }, { "Drop", "drop" }, { "Del", "del" } }) do
+local b = button(holder, info[1], UDim2.new((k - 1) / 5, 2, 0, 0), UDim2.new(1 / 5, -4, 1, 0))
+b.ZIndex = 7
+b.Activated:Connect(function()
+if info[2] == "del" then
+local index = table.find(orbiters, orb)
+if index then
+setState(orb, nil)
+table.remove(orbiters, index)
+throwAway(orb.acc, orb.handle, orb.item)
+end
+closePanel()
+openPanel("mine")
+elseif info[2] == "orbit" then
+setState(orb, nil)
+else
+setState(orb, info[2])
+end
+end)
+end
+end
+for _, item in ipairs(missing) do
+local frame = make("Frame", { Size = UDim2.new(1, -6, 0, 38), BackgroundColor3 = CELL, BorderSizePixel = 0, ZIndex = 6 }, panelList)
+round(frame, 6)
+local icon = make("ImageLabel", { BackgroundColor3 = BG, BorderSizePixel = 0, Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(30, 30), ScaleType = Enum.ScaleType.Fit, Image = string.format("rbxthumb://type=Asset&id=%.0f&w=150&h=150", item.id), ZIndex = 7 }, frame)
+round(icon, 5)
+local b = button(frame, "Equip back: " .. tostring(item.name), UDim2.fromOffset(40, 4), UDim2.new(1, -44, 0, 30))
+b.ZIndex = 7
+b.Activated:Connect(function()
+closePanel()
+equipBack(item)
+reopenMine()
+end)
+end
+end
+end
+followBtn.Activated:Connect(function()
+openPanel("follow")
+end)
+function MK.clearAll()
+generation += 1
+captureUntil = 0
+table.clear(giveQueue)
+table.clear(pending)
+for _, orb in ipairs(orbiters) do
+setState(orb, nil)
+throwAway(orb.acc, orb.handle, orb.item)
+end
+table.clear(orbiters)
+closePanel()
+say("Cleared")
+end
+local modeButtons = {}
+local function paintModes()
+for i, b in ipairs(modeButtons) do
+b.BackgroundColor3 = i == modeIndex and WHITE or CELL
+b.TextColor3 = i == modeIndex and BLACK or WHITE
+end
+end
+for i, name in ipairs(MODES) do
+local b = button(modeList, name, UDim2.new(), UDim2.new())
+b.LayoutOrder = i
+modeButtons[i] = b
+b.Activated:Connect(function()
+modeIndex = i
+paintModes()
+end)
+end
+paintModes()
+MK.paintModes = paintModes
+local PAGES = { items = itemsPage, saved = savedPage, moves = movesPage, held = heldPage, settings = settingsPage }
+local function showTab(name)
+closePanel()
+CATEGORIES.tab = name
+for _, frame in ipairs({ itemsPage, savedPage, movesPage, heldPage, settingsPage }) do
+frame.Visible = false
+end
+if PAGES[name] then
+PAGES[name].Visible = true
+end
+for key, tab in pairs(tabButtons) do
+tab.BackgroundColor3 = key == name and WHITE or CELL
+tab.TextColor3 = key == name and BLACK or WHITE
+end
+if name == "mine" then
+openPanel("mine")
+elseif name == "saved" and refreshSaved then
+refreshSaved()
+elseif name == "held" then
+refreshHeld()
+end
+end
+for key, tab in pairs(tabButtons) do
+tab.Activated:Connect(function()
+showTab(key)
+end)
+end
+CATEGORIES.showTab = showTab
+showTab("items")
+MK.paintChips()
+paintTap()
+applyCellSize(cellW)
+heightBtn.Activated:Connect(function()
+heightIndex = heightIndex % #HEIGHTS + 1
+heightBtn.Text = "Height " .. HEIGHTS[heightIndex]
+end)
+spinBtn.Activated:Connect(function()
+spinIndex = spinIndex % #SPINS + 1
+spinBtn.Text = "Spin " .. SPINS[spinIndex][1]
+end)
+function MK.paintToggle(btn, on)
+btn.BackgroundColor3 = on and WHITE or CELL
+btn.TextColor3 = on and BLACK or WHITE
+end
+MK.anchorBtn.Activated:Connect(function()
+MK.anchorMouse = not MK.anchorMouse
+MK.anchorBtn.Text = "Anchor: " .. (MK.anchorMouse and "Mouse" or "Me")
+MK.paintToggle(MK.anchorBtn, MK.anchorMouse)
+for _, orb in ipairs(orbiters) do
+orb.goal = nil
+end
+end)
+MK.autoSwBtn.Activated:Connect(function()
+MK.autoSwitch = not MK.autoSwitch
+MK.nextSwitch = 0
+MK.autoSwBtn.Text = "Auto: " .. (MK.autoSwitch and "ON" or "OFF")
+MK.paintToggle(MK.autoSwBtn, MK.autoSwitch)
+end)
+MK.pulseBtn.Activated:Connect(function()
+MK.pulse = not MK.pulse
+MK.pulseBtn.Text = "Pulse: " .. (MK.pulse and "ON" or "OFF")
+MK.paintToggle(MK.pulseBtn, MK.pulse)
+end)
+MK.faceBtn.Activated:Connect(function()
+MK.faceIndex = MK.faceIndex % 4 + 1
+MK.faceBtn.Text = "Face: " .. ({ "Free", "Center", "Out", "Flat" })[MK.faceIndex]
+end)
+resetAndRestore = function(extra)
+if resetting then
+return
+end
+resetting, lastReset, dirty = true, os.clock(), false
+local wanted = {}
+for _, orb in ipairs(orbiters) do
+if orb.item then
+table.insert(wanted, orb.item)
+end
+end
+for _, item in ipairs(giveQueue) do
+table.insert(wanted, item)
+end
+if extra then
+table.insert(wanted, extra)
+end
+generation += 1
+captureUntil = 0
+table.clear(giveQueue)
+table.clear(pending)
+table.clear(stash)
+for _, orb in ipairs(orbiters) do
+setState(orb, nil)
+end
+table.clear(orbiters)
+local sent = fireCommand("-rs")
+say(sent and "Sent: -rs" or "This game has no 01_server remote")
+task.spawn(function()
+task.wait(3)
+resetting = false
+if sent and keep then
+for _, item in ipairs(wanted) do
+item.tries, item.retried = 0, nil
+give(item)
+end
+end
+end)
+end
+rangeBtn.Activated:Connect(function()
+rangeIndex = rangeIndex % #RANGES + 1
+rangeBtn.Text = "Range " .. RANGES[rangeIndex]
+for _, orb in ipairs(orbiters) do
+orb.goal = nil
+end
+end)
+guardBtn.Activated:Connect(function()
+guard = not guard
+guardBtn.Text = guard and "Guard ON" or "Guard OFF"
+end)
+keepBtn.Activated:Connect(function()
+keep = not keep
+keepBtn.Text = keep and "Keep ON" or "Keep OFF"
+end)
+autoResetBtn.Activated:Connect(function()
+autoReset = not autoReset
+autoResetBtn.BackgroundColor3 = autoReset and WHITE or CELL
+autoResetBtn.TextColor3 = autoReset and BLACK or WHITE
+say(autoReset and "Auto reset ON (can kill you when the game won't give an item)" or "Auto reset OFF")
+end)
+local TAG_FILE = "duakno_item_tags.json"
+local tagCache = {}
+pcall(function()
+if isfile and isfile(TAG_FILE) then
+tagCache = HttpService:JSONDecode(readfile(TAG_FILE))
+end
+end)
+local function inspect(id)
+local key = string.format("%.0f", id)
+if tagCache[key] then
+return tagCache[key]
+end
+local ok, objects = pcall(game.GetObjects, game, "rbxassetid://" .. key)
+if not ok or not objects or not objects[1] then
+return {}
+end
+local tags = { seen = true }
+for _, object in ipairs(objects) do
+local all = object:GetDescendants()
+table.insert(all, object)
+for _, v in ipairs(all) do
+if v:IsA("ParticleEmitter") or v:IsA("Fire") or v:IsA("Smoke") or v:IsA("Sparkles") then
+tags.particles = true
+elseif v:IsA("Sound") then
+tags.sound = true
+elseif v:IsA("Light") then
+tags.light = true
+elseif v:IsA("Trail") or v:IsA("Beam") then
+tags.trail = true
+end
+end
+object:Destroy()
+end
+tagCache[key] = tags
+return tags
+end
+local token, shown, keyword, nextCursor = 0, 0, "", nil
+local loading = false
+local pinned = {}
+fireCommand = function(command)
+local remote = MK.ReplicatedStorage:FindFirstChild("01_server")
+if not remote then
+return false
+end
+task.spawn(pcall, function()
+if remote:IsA("RemoteFunction") then
+remote:InvokeServer("cmd", command)
+else
+remote:FireServer("cmd", command)
+end
+end)
+return true
+end
+-- clothes / gear with no game command: load the asset and put it on you locally (only YOU see it)
+MK.DESC_PROP = { [2] = "GraphicTShirt", [11] = "Shirt", [12] = "Pants", [18] = "Face", [17] = "Head", [79] = "Head", [27] = "Torso", [28] = "RightArm", [29] = "LeftArm", [30] = "LeftLeg", [31] = "RightLeg" }
+function MK.loadObjects(id)
+local assetUrl = "rbxassetid://" .. string.format("%.0f", id)
+local ok, objects = pcall(game.GetObjects, game, assetUrl)
+if ok and type(objects) == "table" and #objects > 0 then
+return objects
+end
+local ok2, model = pcall(function()
+return game:GetService("InsertService"):LoadAsset(id)
+end)
+if ok2 and model then
+local out = model:GetChildren()
+for _, obj in ipairs(out) do
+obj.Parent = nil
+end
+model:Destroy()
+if #out > 0 then
+return out
+end
+end
+return nil
+end
+function MK.applyDescription(target, item)
+local hum = target and target:FindFirstChildOfClass("Humanoid")
+local prop = MK.DESC_PROP[item.assetType]
+if not hum or not prop then
+return false
+end
+local ok = pcall(function()
+local desc = hum:GetAppliedDescription()
+desc[prop] = item.id
+hum:ApplyDescription(desc)
+end)
+return ok
+end
+local function localEquip(item)
+say("Loading " .. tostring(item.name) .. " (only you will see it)...")
+task.spawn(function()
+local char = me.Character
+local holderModel = char and char:FindFirstChild("Model")
+local target = (holderModel and holderModel:FindFirstChildOfClass("Humanoid") and holderModel) or char
+if not target then
+say("No character yet")
+return
+end
+local objects = MK.loadObjects(item.id)
+local done = 0
+for _, obj in ipairs(objects or {}) do
+if obj:IsA("Shirt") or obj:IsA("Pants") or obj:IsA("ShirtGraphic") then
+for _, old in ipairs(target:GetChildren()) do
+if old.ClassName == obj.ClassName then
+old:Destroy()
+end
+end
+obj.Parent = target
+done += 1
+elseif obj:IsA("Decal") then
+local head = target:FindFirstChild("Head")
+if head then
+for _, old in ipairs(head:GetChildren()) do
+if old:IsA("Decal") then
+old:Destroy()
+end
+end
+obj.Parent = head
+done += 1
+end
+elseif obj:IsA("Tool") then
+obj.Parent = me:FindFirstChildOfClass("Backpack")
+done += 1
+elseif obj:IsA("Accessory") then
+local hum = target:FindFirstChildOfClass("Humanoid")
+if hum then
+hum:AddAccessory(obj)
+done += 1
+end
+else
+obj:Destroy()
+end
+end
+if done == 0 and MK.applyDescription(target, item) then
+done = 1
+end
+if done > 0 then
+say("Equipped (local only): " .. tostring(item.name))
+elseif not objects then
+say("Could not load " .. tostring(item.name) .. " (off-sale items may not load)")
+else
+say("Nothing to equip - type a game command in the box")
+end
+end)
+end
+local function thumb(item)
+return string.format("rbxthumb://type=%s&id=%.0f&w=150&h=150", isBundle(item) and "BundleThumbnail" or "Asset", item.id)
+end
+local ACCESSORY_TYPES, CLOTHES_TYPES, ANIM_TYPES = {}, {}, {}
+for _, t in ipairs({ 8, 41, 42, 43, 44, 45, 46, 47, 57, 58, 64, 65, 66, 67, 68, 69, 70, 71, 72, 76, 77 }) do
+ACCESSORY_TYPES[t] = true
+end
+for _, t in ipairs({ 2, 11, 12, 18 }) do
+CLOTHES_TYPES[t] = true
+end
+for _, t in ipairs({ 48, 49, 50, 51, 52, 53, 54, 55, 61, 78 }) do
+ANIM_TYPES[t] = true
+end
+local function kindOf(item)
+if isBundle(item) then
+return "bundle"
+end
+local t = item.assetType
+if t then
+if ACCESSORY_TYPES[t] then
+return "accessory"
+elseif ANIM_TYPES[t] then
+return "anim"
+elseif t == 19 then
+return "gear"
+elseif CLOTHES_TYPES[t] then
+return "clothes"
+end
+return "other"
+end
+return nil
+end
+local emote = { track = nil, conn = nil }
+function MK.playEmote(item)
+local char = me.Character
+local hum = char and char:FindFirstChildOfClass("Humanoid")
+local animator = hum and (hum:FindFirstChildOfClass("Animator") or Instance.new("Animator", hum))
+if not animator then
+say("No humanoid to animate")
+return
+end
+if emote.track then
+pcall(function()
+emote.track:Stop()
+end)
+emote.track = nil
+end
+if emote.conn then
+emote.conn:Disconnect()
+emote.conn = nil
+end
+local anim = Instance.new("Animation")
+anim.AnimationId = "rbxassetid://" .. string.format("%.0f", item.id)
+local ok, track = pcall(animator.LoadAnimation, animator, anim)
+if not ok or not track then
+say("Could not load that animation")
+return
+end
+track.Priority = Enum.AnimationPriority.Action
+track.Looped = true
+track:Play()
+emote.track = track
+say("Playing " .. tostring(item.name) .. " (walk to stop)")
+emote.conn = hum.Running:Connect(function(speed)
+if speed > 1 and emote.track == track then
+track:Stop()
+emote.track = nil
+if emote.conn then
+emote.conn:Disconnect()
+emote.conn = nil
+end
+end
+end)
+task.delay(0.8, function()
+if emote.track == track and track.Length == 0 then
+say("Roblox would not play that animation")
+end
+end)
+end
+function MK.getBundle(item)
+say("Opening bundle " .. tostring(item.name) .. "...")
+task.spawn(function()
+local body = httpGet("https://catalog.roblox.com/v1/bundles/" .. string.format("%.0f", item.id) .. "/details")
+local ok, data = pcall(HttpService.JSONDecode, HttpService, body or "")
+if not ok or type(data) ~= "table" or type(data.items) ~= "table" then
+say("Could not open that bundle")
+return
+end
+local market = game:GetService("MarketplaceService")
+local gave, wore, skipped = 0, 0, 0
+for _, part in ipairs(data.items) do
+if part.type == "Asset" and part.id then
+local piece = { id = part.id, name = part.name or ("ID " .. string.format("%.0f", part.id)), assetType = part.assetType }
+if not piece.assetType then
+local pok, info = pcall(market.GetProductInfo, market, part.id)
+piece.assetType = pok and info and info.AssetTypeId or nil
+end
+local kind = kindOf(piece)
+if kind == "accessory" then
+piece.as = TAP[TAP.index][2]
+give(piece)
+gave += 1
+elseif kind == "clothes" or kind == "gear" then
+localEquip(piece)
+wore += 1
+else
+skipped += 1
+end
+else
+skipped += 1
+end
+end
+say("Bundle: " .. gave .. " hats, " .. wore .. " local, " .. skipped .. " skipped")
+end)
+end
+local function tap(item)
+if item.assetType == nil and not isBundle(item) and item.id then
+local pok, info = pcall(game:GetService("MarketplaceService").GetProductInfo, game:GetService("MarketplaceService"), item.id)
+if pok and type(info) == "table" and info.AssetTypeId then
+item.assetType = info.AssetTypeId
+end
+end
+local kind = kindOf(item)
+if kind == "bundle" then
+MK.getBundle(item)
+return
+end
+if kind == "anim" then
+MK.playEmote(item)
+return
+end
+if kind == nil then
+local cat = (item.cat and CATEGORIES.byName[item.cat]) or CATEGORIES[catIndex]
+kind = (cat.builtin or cat.cat == 11) and "accessory" or "other"
+end
+if kind == "accessory" then
+item.as = TAP[TAP.index][2]
+give(item)
+return
+end
+if cmdTemplate ~= "" then
+local sent = fireCommand((string.gsub(cmdTemplate, "{id}", string.format("%.0f", item.id))))
+say(sent and ("Sent: " .. cmdTemplate) or "This game has no 01_server remote")
+return
+end
+localEquip(item)
+end
+refreshSaved = function()
+for _, child in ipairs(savedScroll:GetChildren()) do
+if child:IsA("GuiObject") then
+child:Destroy()
+end
+end
+for fi, folder in ipairs(saved.folders) do
+local open = saved.open[folder.name] ~= false
+local head = button(savedScroll, (open and "v  " or ">  ") .. folder.name .. "  (" .. #folder.items .. ")", UDim2.new(), UDim2.new(1, -6, 0, 28), true)
+head.LayoutOrder = fi * 1000
+head.TextXAlignment = Enum.TextXAlignment.Left
+head.Activated:Connect(function()
+saved.open[folder.name] = not open
+refreshSaved()
+end)
+if #saved.folders > 1 then
+local del = button(head, "x", UDim2.new(1, -26, 0, 4), UDim2.fromOffset(22, 20))
+del.ZIndex = 2
+del.Activated:Connect(function()
+table.remove(saved.folders, fi)
+saved.write()
+refreshSaved()
+end)
+end
+if open then
+local grid = make("Frame", { Size = UDim2.new(1, -6, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = fi * 1000 + 1 }, savedScroll)
+make("UIGridLayout", { CellSize = UDim2.fromOffset(cellW, math.floor(cellW * 1.34)), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
+for ii, item in ipairs(folder.items) do
+local cell = make("TextButton", { Text = "", BackgroundColor3 = CELL, BorderSizePixel = 0, LayoutOrder = ii }, grid)
+round(cell, 8)
+make("ImageLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(6, 4), Size = UDim2.new(1, -12, 0.6, 0), ScaleType = Enum.ScaleType.Fit, Image = thumb(item) }, cell)
+local price = tonumber(item.price)
+make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 3, 0.64, 0), Size = UDim2.new(1, -6, 0.34, 0), Text = tostring(item.name) .. (price and ("\nR$" .. price) or ""), TextColor3 = WHITE, Font = Enum.Font.Gotham, TextSize = 10, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd }, cell)
+local x = make("TextButton", { Text = "x", Size = UDim2.fromOffset(22, 22), Position = UDim2.new(1, -25, 0, 3), BackgroundColor3 = BG, TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 12, BorderSizePixel = 0, ZIndex = 3 }, cell)
+round(x, 6)
+x.Activated:Connect(function()
+table.remove(folder.items, ii)
+saved.write()
+refreshSaved()
+end)
+cell.Activated:Connect(function()
+tap(item)
+end)
+end
+end
+end
+end
+MK.folderAdd.Activated:Connect(function()
+local name = (string.gsub(folderBox.Text, "^%s*(.-)%s*$", "%1"))
+if name == "" then
+name = "Folder " .. (#saved.folders + 1)
+end
+saved.folder(name)
+folderBox.Text = ""
+refreshSaved()
+end)
+local function addCell(item, pinOrder)
+if not pinOrder then
+shown += 1
+end
+local cell = make("TextButton", { Text = "", BackgroundColor3 = CELL, BorderSizePixel = 0, LayoutOrder = pinOrder or shown }, list)
+cell:SetAttribute("Id", item.id)
+round(cell, 8)
+make("ImageLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(6, 4), Size = UDim2.new(1, -12, 0.6, 0), ScaleType = Enum.ScaleType.Fit, Image = thumb(item) }, cell)
+local price = tonumber(item.price) or tonumber(item.lowestPrice)
+make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 3, 0.64, 0), Size = UDim2.new(1, -6, 0.34, 0), Text = (pinOrder and (item.fx and "[FX] " or "[TOP] ") or (kindOf(item) == "bundle" and "[BUNDLE] " or "")) .. tostring(item.name) .. (price and ("\nR$" .. price) or ""), TextColor3 = WHITE, Font = Enum.Font.Gotham, TextSize = 10, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd }, cell)
+local star = make("TextButton", { Text = "+", Size = UDim2.fromOffset(22, 22), Position = UDim2.new(1, -25, 0, 3), BackgroundColor3 = BG, TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 14, BorderSizePixel = 0, ZIndex = 3 }, cell)
+round(star, 6)
+star.Activated:Connect(function()
+openPanel("folder", { id = item.id, name = item.name, price = item.price, cat = CATEGORIES[catIndex].name, itemType = item.itemType, assetType = item.assetType })
+end)
+cell.Activated:Connect(function()
+tap(item)
+end)
+end
+local function clearList()
+shown = 0
+nextCursor = nil
+list.CanvasPosition = Vector2.zero
+for _, child in ipairs(list:GetChildren()) do
+if child:IsA("TextButton") then
+child:Destroy()
+end
+end
+if CATEGORIES[catIndex].name == "Accessories" then
+for i, item in ipairs(pinned) do
+addCell(item, item.fx and i - 200 or i - 100)
+end
+end
+end
+-- ===== built-in particle items (names -> IDs are looked up from the catalog and cached) =====
+local function normalize(text)
+text = string.lower(tostring(text))
+text = string.gsub(text, "’", "'")
+text = string.gsub(text, "‘", "'")
+text = string.gsub(text, "%s+", " ")
+return text
+end
+local idCache = {}
+pcall(function()
+if isfile and isfile("duakno_particle_ids.json") then
+idCache = HttpService:JSONDecode(readfile("duakno_particle_ids.json"))
+end
+end)
+function MK.saveIdCache()
+if writefile then
+local out = {}
+for key, value in pairs(idCache) do
+if type(value) == "table" then
+out[key] = value
+end
+end
+pcall(writefile, "duakno_particle_ids.json", HttpService:JSONEncode(out))
+end
+end
+function MK.squash(text)
+return (string.gsub(normalize(text), "[^%w]", ""))
+end
+local function resolveName(name)
+local key = normalize(name)
+local known = idCache[key]
+if known ~= nil then
+return known or nil, true
+end
+local squashKey = MK.squash(name)
+local words = { name }
+local simple = string.gsub(name, "[^%w%s]", " ")
+simple = string.gsub(simple, "%s+", " ")
+if simple ~= name then
+table.insert(words, simple)
+end
+local answered = false
+for _, opts in ipairs({ { cat = 11 }, {} }) do
+for _, word in ipairs(words) do
+local items = searchCatalog(word, nil, opts, "primary")
+if items then
+answered = true
+local best = nil
+for _, item in ipairs(items) do
+if item.id and (item.itemType == nil or item.itemType == "Asset") then
+local n = normalize(item.name)
+local sq = MK.squash(item.name)
+if n == key or sq == squashKey then
+best = item
+break
+end
+if not best and (string.find(n, key, 1, true) or (squashKey ~= "" and string.find(sq, squashKey, 1, true))) then
+best = item
+end
+end
+end
+if best then
+idCache[key] = { id = best.id, name = best.name, price = best.price }
+MK.saveIdCache()
+return idCache[key], true
+end
+end
+end
+end
+if answered then
+idCache[key] = false
+end
+return nil, answered
+end
+local function applyResolved(record, item)
+record.item = item
+record.image.Image = string.format("rbxthumb://type=Asset&id=%.0f&w=150&h=150", item.id)
+local price = tonumber(item.price)
+record.label.Text = "[FX] " .. tostring(item.name) .. (price and ("\nR$" .. price) or "")
+end
+function MK.addNameCell(name)
+shown += 1
+local cell = make("TextButton", { Text = "", BackgroundColor3 = CELL, BorderSizePixel = 0, LayoutOrder = shown }, list)
+round(cell, 8)
+local image = make("ImageLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(6, 4), Size = UDim2.new(1, -12, 0.6, 0), ScaleType = Enum.ScaleType.Fit, Image = "" }, cell)
+local label = make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 3, 0.64, 0), Size = UDim2.new(1, -6, 0.34, 0), Text = "[FX] " .. name, TextColor3 = WHITE, Font = Enum.Font.Gotham, TextSize = 10, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd }, cell)
+local record = { name = name, image = image, label = label }
+local star = make("TextButton", { Text = "+", Size = UDim2.fromOffset(22, 22), Position = UDim2.new(1, -25, 0, 3), BackgroundColor3 = BG, TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 14, BorderSizePixel = 0, ZIndex = 3 }, cell)
+round(star, 6)
+star.Activated:Connect(function()
+task.spawn(function()
+local item = record.item or resolveName(name)
+if item then
+applyResolved(record, item)
+openPanel("folder", { id = item.id, name = item.name, price = item.price, cat = "Particles" })
+else
+say("Could not find " .. name .. " in the catalog")
+end
+end)
+end)
+local known = idCache[normalize(name)]
+if type(known) == "table" then
+applyResolved(record, known)
+end
+cell.Activated:Connect(function()
+task.spawn(function()
+local item = record.item or resolveName(name)
+if item then
+applyResolved(record, item)
+item.as = TAP[TAP.index][2]
+give(item)
+else
+say("Could not find " .. name .. " in the catalog")
+end
+end)
+end)
+return record
+end
+local found = { list = {}, seen = {}, file = "duakno_particle_found.json", cursor = nil, busy = false, done = false }
+for name in string.gmatch(PARTICLE_TEXT, "[^|]+") do
+found.seen[normalize(name)] = true
+end
+pcall(function()
+if isfile and isfile(found.file) then
+for _, item in ipairs(HttpService:JSONDecode(readfile(found.file))) do
+found.seen[normalize(item.name)] = true
+table.insert(found.list, item)
+end
+end
+end)
+function found.scan()
+if found.busy then
+return
+end
+if found.done then
+say("Scanned every official accessory already")
+return
+end
+found.busy = true
+local mine = token
+task.spawn(function()
+local added = 0
+for page_ = 1, 3 do
+local items, cursor = searchCatalog("", found.cursor, { cat = 11, sort = 3, extra = "&CreatorName=Roblox" }, "primary")
+if mine ~= token then
+break
+end
+if not items then
+say("Catalog did not answer, try again")
+break
+end
+for index, item in ipairs(items) do
+if mine ~= token then
+break
+end
+local key = normalize(item.name)
+if item.id and not found.seen[key] then
+say("Page " .. page_ .. ": scanning " .. index .. "/" .. #items .. " - " .. added .. " new")
+if inspect(item.id).particles and mine == token then
+found.seen[key] = true
+local record = { id = item.id, name = item.name, price = item.price, assetType = item.assetType }
+table.insert(found.list, record)
+addCell({ id = record.id, name = record.name, price = record.price })
+added += 1
+end
+task.wait()
+end
+end
+if mine ~= token then
+break
+end
+found.cursor = cursor
+if not cursor then
+found.done = true
+break
+end
+end
+if writefile then
+pcall(function()
+writefile(found.file, HttpService:JSONEncode(found.list))
+writefile(TAG_FILE, HttpService:JSONEncode(tagCache))
+end)
+end
+if mine == token then
+say(added .. " new particle items saved")
+end
+found.busy = false
+end)
+end
+function MK.showParticles(filterText)
+token += 1
+local mine = token
+loading = false
+moreBtn.Text = "Find more"
+moreBtn.Visible = true
+clearList()
+local want = normalize(filterText or "")
+local records = {}
+for name in string.gmatch(PARTICLE_TEXT, "[^|]+") do
+if want == "" or string.find(normalize(name), want, 1, true) then
+table.insert(records, MK.addNameCell(name))
+end
+end
+for _, item in ipairs(found.list) do
+if want == "" or string.find(normalize(item.name), want, 1, true) then
+addCell({ id = item.id, name = item.name, price = item.price })
+end
+end
+say(shown .. " effect items (pictures load in background)")
+task.spawn(function()
+for _, record in ipairs(records) do
+if mine ~= token then
+return
+end
+if not record.item then
+local item, answered = resolveName(record.name)
+if mine ~= token then
+return
+end
+if item then
+applyResolved(record, item)
+end
+task.wait(answered and 1.2 or 8)
+end
+end
+if mine == token then
+say(shown .. " effect items - tap to get")
+end
+end)
+end
+MK.PINNED_IDS = {
+117311153426168, 116940095199813, 5593848751, 5505301521, 14763456943, 2649326901,
+33070696, 24112667, 24114402, 305888394, 215718515, 1744060292,
+}
+-- the first 6 IDs come from the Maddox script. Only the one whose name contains this word stays in the GUI.
+MK.MADDOX_COUNT = 6
+MK.MADDOX_KEEP_WORD = "development"
+function MK.loadPinned()
+local market = game:GetService("MarketplaceService")
+for i, id in ipairs(MK.PINNED_IDS) do
+local item = { id = id, name = "ID " .. string.format("%.0f", id), maddox = i <= MK.MADDOX_COUNT }
+local ok, info = pcall(market.GetProductInfo, market, id)
+if ok and info then
+item.name = info.Name
+item.price = info.PriceInRobux
+item.assetType = info.AssetTypeId
+end
+if not item.maddox or string.find(string.lower(tostring(item.name)), MK.MADDOX_KEEP_WORD, 1, true) then
+table.insert(pinned, item)
+addCell(item, #pinned - 100)
+end
+end
+end
+function MK.markParticles()
+for i, item in ipairs(pinned) do
+if item.maddox and inspect(item.id).particles then
+item.fx = true
+for _, cell in ipairs(list:GetChildren()) do
+if cell:GetAttribute("Id") == item.id then
+cell.LayoutOrder = i - 200
+cell:FindFirstChildOfClass("TextLabel").Text = "[FX] " .. item.name
+end
+end
+end
+end
+end
+function MK.readIds(text)
+local ids = {}
+text = text:gsub("https?://[^%s,]-/(%d+)[^%s,]*", "%1")
+if text:find("[^%d%s,;]") then
+return ids
+end
+for digits in text:gmatch("%d+") do
+if #digits >= 5 then
+table.insert(ids, tonumber(digits))
+end
+end
+return ids
+end
+function MK.showIds(ids)
+token += 1
+local mine = token
+loading = false
+moreBtn.Visible = false
+clearList()
+say("Loading " .. #ids .. " ID(s)...")
+task.spawn(function()
+local market = game:GetService("MarketplaceService")
+for _, id in ipairs(ids) do
+local ok, info = pcall(market.GetProductInfo, market, id)
+if mine ~= token then
+return
+end
+addCell({
+id = id,
+name = ok and info and info.Name or ("ID " .. string.format("%.0f", id)),
+price = ok and info and info.PriceInRobux or nil,
+assetType = ok and info and info.AssetTypeId or nil,
+})
+end
+say(shown .. " items - tap to get")
+end)
+end
+local queryMode = "primary"
+function MK.accepts(item, cat)
+local bundle = isBundle(item)
+if cat.itemType == "Bundle" then
+return bundle
+end
+if cat.types then
+if bundle then
+return false
+end
+if item.assetType == nil then
+return true
+end
+return cat.types[item.assetType] == true
+end
+return true
+end
+local function load(append)
+if append and (loading or not nextCursor) then
+return
+end
+if not append then
+token += 1
+clearList()
+queryMode = "primary"
+end
+local mine = token
+local cat = CATEGORIES[catIndex]
+loading = true
+moreBtn.Text = "Load more"
+moreBtn.Visible = false
+say("Loading...")
+task.spawn(function()
+local cursor = append and nextCursor or nil
+local found, pages = 0, 0
+while true do
+local items, newCursor = searchCatalog(keyword, cursor, cat, queryMode)
+if mine ~= token then
+return
+end
+if not items then
+say("Catalog did not answer, try again")
+break
+end
+cursor = newCursor
+nextCursor = newCursor
+pages += 1
+for index, item in ipairs(items) do
+if mine ~= token then
+return
+end
+if item.id and MK.accepts(item, cat) then
+addCell(item)
+found += 1
+if index % 6 == 0 then
+task.wait()
+end
+end
+end
+if found >= 18 then
+break
+end
+if pages >= (queryMode == "loose" and 8 or 6) then
+if found == 0 and queryMode == "primary" and (cat.cat or cat.sub) then
+queryMode, cursor, nextCursor, pages = "loose", nil, nil, 0
+else
+break
+end
+end
+if not cursor then
+if found == 0 and queryMode == "primary" and (cat.cat or cat.sub) then
+queryMode, cursor, nextCursor, pages = "loose", nil, nil, 0
+else
+break
+end
+end
+end
+if mine ~= token then
+return
+end
+loading = false
+moreBtn.Visible = nextCursor ~= nil
+say(shown .. " items - tap to get")
+end)
+end
+local function search()
+keyword = (searchBox.Text:gsub("^%s+", ""):gsub("%s+$", ""))
+closePanel()
+if CATEGORIES[catIndex].builtin then
+MK.showParticles(keyword)
+return
+end
+local ids = MK.readIds(keyword)
+if #ids > 0 then
+MK.showIds(ids)
+else
+load(false)
+end
+end
+MK.searchBtn.Activated:Connect(search)
+searchBox.FocusLost:Connect(function(enter)
+if enter then
+search()
+end
+end)
+function CATEGORIES.apply(index)
+catIndex = index
+MK.paintChips()
+CATEGORIES.showTab("items")
+search()
+end
+moreBtn.Activated:Connect(function()
+if CATEGORIES[catIndex].builtin then
+found.scan()
+return
+end
+load(true)
+end)
+local dragging, moved, dragStart, startPos = false, false, nil, nil
+local function begin(input)
+if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+dragging, moved = true, false
+dragStart, startPos = input.Position, main.Position
+local conn
+conn = input.Changed:Connect(function()
+if input.UserInputState == Enum.UserInputState.End then
+dragging = false
+conn:Disconnect()
+end
+end)
+end
+end
+header.InputBegan:Connect(begin)
+minBtn.InputBegan:Connect(begin)
+track(UserInputService.InputChanged:Connect(function(input)
+if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+local d = input.Position - dragStart
+if d.Magnitude > 8 then
+moved = true
+end
+main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+end
+end))
+local mini = false
+MK.topControls = { title, MK.clearHatsBtn, MK.resetBtn, MK.zoomIn, MK.zoomOut }
+minBtn.Activated:Connect(function()
+if moved then
+return
+end
+mini = not mini
+body.Visible = not mini
+MK.sidebar.Visible = not mini
+resizeGrip.Visible = not mini
+for _, obj in ipairs(MK.topControls) do
+obj.Visible = not mini
+end
+main.Size = mini and UDim2.fromOffset(44, 44) or fullSize
+header.Size = mini and UDim2.fromScale(1, 1) or UDim2.new(1, 0, 0, 36)
+minBtn.Size = mini and UDim2.fromScale(1, 1) or UDim2.fromOffset(28, 26)
+minBtn.Position = mini and UDim2.new() or UDim2.new(1, -34, 0, 5)
+minBtn.Text = mini and "IS" or "-"
+end)
+MK.clearHatsBtn.Activated:Connect(function()
+local sent = fireCommand("-ch")
+MK.clearAll()
+say(sent and "Sent: -ch" or "This game has no 01_server remote")
+end)
+MK.resetBtn.Activated:Connect(function()
+resetAndRestore()
+end)
+genv.ItemSearcherCleanup = function()
+token += 1
+generation += 1
+keep = false
+for _, conn in ipairs(links) do
+conn:Disconnect()
+end
+if catcher then
+catcher:Disconnect()
+end
+table.clear(orbiters)
+gui:Destroy()
+end
+load(false)
+task.spawn(function()
+MK.loadPinned()
+MK.markParticles()
+end)
+end
+task.spawn(function()
+local ok, err = pcall(buildItemSearcher)
+if not ok then
+warn("[UP] Just a Baseplate item giver error: " .. tostring(err))
+end
+end)
