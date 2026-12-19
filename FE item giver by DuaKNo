@@ -123,6 +123,9 @@ end
 local hosts = { "https://catalog.roblox.com", "https://catalog.roproxy.com" }
 local pageCache = {}
 MK.offSale = true
+-- SortType values of the catalog search
+MK.SORTS = { { "Relevance", 0 }, { "Price low", 4 }, { "Price high", 5 }, { "Updated", 3 } }
+MK.sortIndex = 1
 local function httpGet(url)
 if MK.requestFn then
 local ok, res = pcall(MK.requestFn, { Url = url, Method = "GET" })
@@ -133,6 +136,38 @@ end
 local ok, body = pcall(game.HttpGet, game, url)
 return ok and body or nil
 end
+-- the catalog answers 429 (too many requests) when pages are fetched back to back, and then nothing but the built-in items show up.
+-- so catalog calls go one at a time, spaced out, and a 429 is waited out instead of being treated like an empty result
+MK.lastCatalog = 0
+function MK.catalogGet(url)
+-- every call reserves its own slot first, so calls made at the same moment still leave one after the other
+local slot = math.max(os.clock(), MK.lastCatalog + 0.55)
+MK.lastCatalog = slot
+if slot > os.clock() then
+task.wait(slot - os.clock())
+end
+if MK.requestFn then
+local ok, res = pcall(MK.requestFn, { Url = url, Method = "GET" })
+if ok and type(res) == "table" then
+local code = res.StatusCode
+if res.Body and (code == nil or code == 200) then
+return res.Body, 200
+end
+if code == 429 then
+local headers = type(res.Headers) == "table" and res.Headers or {}
+return nil, 429, tonumber(headers["Retry-After"] or headers["retry-after"])
+end
+end
+end
+local ok, body = pcall(game.HttpGet, game, url)
+if ok and body then
+return body, 200
+end
+if not ok and string.find(tostring(body), "429", 1, true) then
+return nil, 429
+end
+return nil, nil
+end
 local function isBundle(item)
 return item.itemType == "Bundle" or item.itemType == 2
 end
@@ -140,7 +175,7 @@ end
 local ENUMS = { sub = {}, cat = {} }
 function MK.readEnum(path, into)
 for i = 1, #hosts do
-local body = httpGet(hosts[i] .. path)
+local body = MK.catalogGet(hosts[i] .. path)
 if body then
 local ok, data = pcall(HttpService.JSONDecode, HttpService, body)
 if ok and type(data) == "table" then
@@ -182,7 +217,16 @@ return nil
 end
 local function searchCatalog(keyword, cursor, cat, mode)
 cat = cat or {}
-local query = "/v1/search/items/details?Limit=60&SortType=" .. (cat.sort or 0) .. "&IncludeNotForSale=" .. (MK.offSale and "true" or "false")
+-- the sub-category ids are read once at start; if that call was rate limited, read them again before searching
+if cat.sub and next(ENUMS.sub) == nil and (MK.enumTries or 0) < 3 then
+MK.enumTries = (MK.enumTries or 0) + 1
+MK.readEnum("/v1/subcategories", ENUMS.sub)
+MK.readEnum("/v1/categories", ENUMS.cat)
+end
+local sortType = cat.sort or MK.SORTS[MK.sortIndex][2]
+local priceSort = sortType == 4 or sortType == 5
+-- off-sale items have no price, so they are left out of the price sorts
+local query = "/v1/search/items/details?Limit=60&SortType=" .. sortType .. "&IncludeNotForSale=" .. ((MK.offSale and not priceSort) and "true" or "false")
 if mode ~= "loose" then
 if cat.cat then
 query = query .. "&Category=" .. cat.cat
@@ -204,9 +248,11 @@ end
 if pageCache[query] then
 return pageCache[query].data, pageCache[query].cursor
 end
+for attempt = 1, 3 do
+local waitFor = nil
 for i = 1, #hosts do
 local host = hosts[i]
-local body = httpGet(host .. query)
+local body, code, retryAfter = MK.catalogGet(host .. query)
 if body then
 local ok, data = pcall(HttpService.JSONDecode, HttpService, body)
 if ok and type(data) == "table" and type(data.data) == "table" then
@@ -218,6 +264,16 @@ pageCache[query] = { data = data.data, cursor = nextCursor }
 end
 return data.data, nextCursor
 end
+end
+if code == 429 then
+waitFor = math.max(waitFor or 0, math.min(retryAfter or attempt * 2, 8))
+end
+end
+if attempt < 3 then
+if MK.onStatus then
+MK.onStatus(waitFor and ("Catalog is busy, retrying (" .. attempt .. "/3)...") or ("Catalog did not answer, retrying (" .. attempt .. "/3)..."))
+end
+task.wait(waitFor or 1.2)
 end
 end
 return nil
@@ -273,15 +329,16 @@ MK.sidebar = make("Frame", { Position = UDim2.fromOffset(0, 36), Size = UDim2.ne
 local body = make("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(SIDE, 36), Size = UDim2.new(1, -SIDE, 1, -36) }, main)
 local resizeGrip = make("TextButton", { Text = "//", Size = UDim2.fromOffset(22, 22), Position = UDim2.new(1, -24, 1, -24), BackgroundColor3 = CELL, BackgroundTransparency = 0.2, TextColor3 = GREY, Font = Enum.Font.GothamBold, TextSize = 11, BorderSizePixel = 0, ZIndex = 20 }, main)
 round(resizeGrip, 6)
-local TABS = { { "items", "Items" }, { "saved", "Saved" }, { "mine", "Mine" }, { "moves", "Hat moves" }, { "held", "Held" }, { "settings", "Settings" } }
+local TABS = { { "items", "Items" }, { "saved", "Saved" }, { "mine", "Mine" }, { "moves", "Hat moves" }, { "held", "Held" }, { "settings", "Settings" }, { "info", "Info" } }
 local tabButtons = {}
 for index, info in ipairs(TABS) do
-tabButtons[info[1]] = button(MK.sidebar, info[2], UDim2.fromOffset(6, 8 + (index - 1) * 36), UDim2.new(1, -12, 0, 30))
+tabButtons[info[1]] = button(MK.sidebar, info[2], UDim2.fromOffset(6, 8 + (index - 1) * 32), UDim2.new(1, -12, 0, 28))
 end
 local function page(name)
 return make("Frame", { Name = name, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, -26), Visible = false }, body)
 end
 local itemsPage, savedPage, movesPage, heldPage, settingsPage = page("Items"), page("Saved"), page("Moves"), page("Held"), page("Settings")
+MK.infoPage = page("Info")
 itemsPage.Visible = true
 local status = make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 8, 1, -24), Size = UDim2.new(1, -150, 0, 22), Text = "", TextColor3 = GREY, Font = Enum.Font.Gotham, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, body)
 local function cellPos(slotNumber, per, y)
@@ -468,10 +525,11 @@ held.save()
 end
 local refreshSaved
 -- ===== ITEMS PAGE =====
-local searchBox = make("TextBox", { Position = UDim2.fromOffset(6, 4), Size = UDim2.new(1, -66, 0, 28), BackgroundColor3 = CELL, BorderSizePixel = 0, Text = "", PlaceholderText = "Search name or paste an ID...", PlaceholderColor3 = GREY, TextColor3 = WHITE, Font = Enum.Font.Gotham, TextSize = 13, ClearTextOnFocus = false }, itemsPage)
+local searchBox = make("TextBox", { Position = UDim2.fromOffset(6, 4), Size = UDim2.new(1, -150, 0, 28), BackgroundColor3 = CELL, BorderSizePixel = 0, Text = "", PlaceholderText = "Search name or paste an ID...", PlaceholderColor3 = GREY, TextColor3 = WHITE, Font = Enum.Font.Gotham, TextSize = 13, ClearTextOnFocus = false }, itemsPage)
 round(searchBox)
 make("UIPadding", { PaddingLeft = UDim.new(0, 8) }, searchBox)
 MK.searchBtn = button(itemsPage, "Go", UDim2.new(1, -56, 0, 4), UDim2.fromOffset(50, 28), true)
+MK.sortBtn = button(itemsPage, MK.SORTS[1][1], UDim2.new(1, -140, 0, 4), UDim2.fromOffset(78, 28))
 local function set(...)
 local result = {}
 for _, v in ipairs({ ... }) do
@@ -875,6 +933,7 @@ local panelKind = nil
 local function say(text)
 status.Text = text
 end
+MK.onStatus = say
 local orbiters = {}
 local history = { list = {}, seen = {}, file = "duakno_my_items.json" }
 function history.save()
@@ -2126,11 +2185,37 @@ end)
 end
 paintModes()
 MK.paintModes = paintModes
-local PAGES = { items = itemsPage, saved = savedPage, moves = movesPage, held = heldPage, settings = settingsPage }
+-- ===== INFO PAGE =====
+do
+local infoScroll = scroller(MK.infoPage, UDim2.fromOffset(6, 4), UDim2.new(1, -12, 1, -8))
+make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, infoScroll)
+local order = 0
+local function line(text, bold, color)
+order += 1
+return make("TextLabel", { LayoutOrder = order, BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Text = text, TextColor3 = color or GREY, Font = bold and Enum.Font.GothamBold or Enum.Font.Gotham, TextSize = bold and 12 or 11, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top }, infoScroll)
+end
+line("[UP] Just a Baseplate item giver", true, WHITE)
+line("By DuaKNo")
+line("Basics", true, WHITE)
+line("- Items: search a name or paste item IDs, then tap Go. The button next to the search changes the sort: Relevance, Price low, Price high, Updated.")
+line("- Tap gives: pick Orbit, Wear or Tool, then tap an item to get it.")
+line("- Tap + on an item to save it in a folder. Your folders are in the Saved tab.")
+line("- Clear hats removes the items you are using. Reset is in the top bar. A+ and A- change the window zoom.")
+line("- This only works on [UP] Just a Baseplate. Join its Roblox community server first.")
+local note = line("Important: if you had the maximum amount of items and cleared them, you have to tap Reset before you can use other items.", true, BLACK)
+note.BackgroundTransparency = 0
+note.BackgroundColor3 = WHITE
+make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6) }, note)
+round(note, 8)
+line("Follow DuaKNo", true, WHITE)
+line("Instagram: me_duakno")
+line("Discord: discord.gg/empgqd5qpq")
+end
+local PAGES = { items = itemsPage, saved = savedPage, moves = movesPage, held = heldPage, settings = settingsPage, info = MK.infoPage }
 local function showTab(name)
 closePanel()
 CATEGORIES.tab = name
-for _, frame in ipairs({ itemsPage, savedPage, movesPage, heldPage, settingsPage }) do
+for _, frame in ipairs({ itemsPage, savedPage, movesPage, heldPage, settingsPage, MK.infoPage }) do
 frame.Visible = false
 end
 if PAGES[name] then
@@ -2710,7 +2795,7 @@ if simple ~= name then
 table.insert(words, simple)
 end
 local answered = false
-for _, opts in ipairs({ { cat = 11 }, {} }) do
+for _, opts in ipairs({ { cat = 11, sort = 0 }, { sort = 0 } }) do
 for _, word in ipairs(words) do
 local items = searchCatalog(word, nil, opts, "primary")
 if items then
@@ -2857,6 +2942,37 @@ end
 found.busy = false
 end)
 end
+function MK.sortCellsByPrice()
+local sortId = MK.SORTS[MK.sortIndex][2]
+if sortId ~= 4 and sortId ~= 5 then
+return
+end
+local cells = {}
+for _, cell in ipairs(list:GetChildren()) do
+if cell:IsA("TextButton") then
+local lbl = cell:FindFirstChildOfClass("TextLabel")
+cells[#cells + 1] = { cell = cell, price = lbl and tonumber(string.match(lbl.Text, "R%$(%d+)")), order = cell.LayoutOrder }
+end
+end
+table.sort(cells, function(a, b)
+if a.price == nil or b.price == nil then
+if a.price == b.price then
+return a.order < b.order
+end
+return a.price ~= nil
+end
+if a.price ~= b.price then
+if sortId == 4 then
+return a.price < b.price
+end
+return a.price > b.price
+end
+return a.order < b.order
+end)
+for i, entry in ipairs(cells) do
+entry.cell.LayoutOrder = i
+end
+end
 function MK.showParticles(filterText)
 token += 1
 local mine = token
@@ -2876,6 +2992,7 @@ if want == "" or string.find(normalize(item.name), want, 1, true) then
 addCell({ id = item.id, name = item.name, price = item.price })
 end
 end
+MK.sortCellsByPrice()
 say(shown .. " effect items (pictures load in background)")
 task.spawn(function()
 for _, record in ipairs(records) do
@@ -2894,6 +3011,7 @@ task.wait(answered and 1.2 or 8)
 end
 end
 if mine == token then
+MK.sortCellsByPrice()
 say(shown .. " effect items - tap to get")
 end
 end)
@@ -2999,6 +3117,7 @@ if not append then
 token += 1
 clearList()
 queryMode = "primary"
+MK.retryLoad = false
 end
 local mine = token
 local cat = CATEGORIES[catIndex]
@@ -3009,6 +3128,7 @@ say("Loading...")
 task.spawn(function()
 local cursor = append and nextCursor or nil
 local found, pages = 0, 0
+local failed = false
 while true do
 local items, newCursor = searchCatalog(keyword, cursor, cat, queryMode)
 if mine ~= token then
@@ -3022,7 +3142,7 @@ return
 end
 end
 if not items then
-say("Catalog did not answer, try again")
+failed = true
 break
 end
 cursor = newCursor
@@ -3064,7 +3184,17 @@ return
 end
 loading = false
 moreBtn.Visible = nextCursor ~= nil
+if failed then
+-- the catalog never answered: keep what is shown and offer a retry
+MK.retryLoad = pages == 0 and not append
+moreBtn.Text = MK.retryLoad and "Retry" or "Load more"
+moreBtn.Visible = MK.retryLoad or nextCursor ~= nil
+say("Catalog did not answer, tap " .. moreBtn.Text)
+elseif shown == 0 then
+say("No results, try another word or category")
+else
 say(shown .. " items - tap to get")
+end
 end)
 end
 local function search()
@@ -3082,6 +3212,13 @@ load(false)
 end
 end
 MK.searchBtn.Activated:Connect(search)
+MK.sortBtn.Activated:Connect(function()
+MK.sortIndex = MK.sortIndex % #MK.SORTS + 1
+MK.sortBtn.Text = MK.SORTS[MK.sortIndex][1]
+MK.sortBtn.BackgroundColor3 = MK.sortIndex == 1 and CELL or WHITE
+MK.sortBtn.TextColor3 = MK.sortIndex == 1 and WHITE or BLACK
+search()
+end)
 searchBox.FocusLost:Connect(function(enter)
 if enter then
 search()
@@ -3096,6 +3233,11 @@ end
 moreBtn.Activated:Connect(function()
 if CATEGORIES[catIndex].builtin then
 found.scan()
+return
+end
+if MK.retryLoad then
+MK.retryLoad = false
+load(false)
 return
 end
 load(true)
