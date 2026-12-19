@@ -32,7 +32,67 @@ end
 task.wait(0.4)
 end
 end
-task.spawn(announce)
+local COMMUNITY_URL = "https://www.roblox.com/communities/34901800/The-Local-Maze#!/about"
+local COMMUNITY_ID = 34901800
+local function askJoinCommunity()
+local GuiService = game:GetService("GuiService")
+local inCommunity = false
+pcall(function()
+inCommunity = Players.LocalPlayer:IsInGroup(COMMUNITY_ID)
+end)
+if inCommunity then
+return
+end
+-- Roblox's own join prompt; the notification below is only the fallback if it is not available
+if pcall(function()
+game:GetService("GroupService"):PromptJoinAsync(COMMUNITY_ID)
+end) then
+return
+end
+local bind = Instance.new("BindableFunction")
+local function say(title, text)
+pcall(StarterGui.SetCore, StarterGui, "SendNotification", { Title = title, Text = text, Duration = 6 })
+end
+bind.OnInvoke = function(choice)
+if choice == "Join" then
+local copied = false
+local copy = setclipboard or toclipboard
+if copy then
+copied = pcall(copy, COMMUNITY_URL)
+end
+local opened = pcall(function()
+GuiService:OpenBrowserWindow(COMMUNITY_URL)
+end)
+if opened then
+say("The Local Maze", "Opening the community page, hit Join there")
+elseif copied then
+say("The Local Maze", "Link copied, paste it in your browser and hit Join")
+else
+say("The Local Maze", "roblox.com/communities/34901800")
+end
+end
+bind:Destroy()
+end
+local note = {
+Title = "Join The Local Maze",
+Text = "Join our Roblox community to keep up with new scripts",
+Duration = 20,
+Button1 = "Join",
+Button2 = "Later",
+Callback = bind,
+}
+for _ = 1, 10 do
+if pcall(StarterGui.SetCore, StarterGui, "SendNotification", note) then
+return
+end
+task.wait(0.5)
+end
+bind:Destroy()
+end
+task.spawn(function()
+pcall(announce)
+pcall(askJoinCommunity)
+end)
 -- official Roblox items that have particle / fire / sparkle / smoke effects (built-in list, IDs are looked up by name)
 local PARTICLE_TEXT = "8-Bit Controller Backpack|8-Bit Extra Life|8-Bit HP Bar|8-Bit Roblox Coin|8-Bit Royal Crown|8-Bit Tabby Cat|90's Mix Tape|Ace High Cardback|Ace's Up Cardback|Afternoon Cuppa Hat|Amy Backpack Buddy|Ancient Mummy Mask|Autumn Bonsai Hat|Autumn Leaf Blower Backpack|Back-becue Grill|Ball Pitcher Backpack|Barn Owl Perch Hat|Battered & Fried Backpack|Bean Bag Buddy|Beef Patty|Big Bad Wolf Mask|Binary Banded Boss White Hat|Binary Bunny Ears of Eggcellence|Bird Fountain|Black Widow Back Web|Blade of Frozen Fury|Blaring Blue Electric Guitar|Blazeburner|Blazeburner - Wings|Blazing Cutoff Vest|Blue Back-Strapped Snowboard|Blue Banded Boss White Hat|Blue Flame Robo Samurai|Blue Inferno Skull|Bluesteel Horns of Pwnage|Bobux Bag|Bobux Blaster|Boss White Hat|Brighteyes' Bloxy Cola Hat|Brighteyes' Witches Brew Hat|Brilliant Phoenix|Bubbler Headphones|Cap O' Noodles|Carnival Headdress|Carnivorous Plant Hood|Chef Hat Flambé|Cinnamon Star Cookie|Clarineting Squidward|Classic Vending Machine Backpack|Clutch Missile Launcher|Colibri the Colorful|Color Splash Cannon|Colorful Boom Box|Corncob Carryall|Cowboy Rockstar|Crown of Robux Royalty|Crown of Winter’s Frost|Cuddling Cuttlefish Hat|Cup of Gahwa|Cursed Flames|CyberAssist MechaRaptor|Daemonshank|Dancing Ghost Hat|Dark Guardian Angel|Davy Bazooka|Davy Bazooka - Bazooka|Dead Jalisco Dancer Hat|Delinquent Demon|Dessert Plate Hat|Disgruntled Sheet Ghost|Diwali Food Hat|Doggy Backpack - Mining Simulator 2|Dominus Desperationis|Doomsekkar|Downhill Snowman Hat|Drill Helmet|Druid's Enchanted Staff|Drumstick Helmet|Egg of Destiny|Electric Bumper Car|Elemental Crystal Golem|Elemental Crystal Golem - Shoulder Rock|Enchanted Mushroom Cap|Epic Golden Keytar Axe|Evil Clown Mask|Extreme Snowboarder|Fall Fairy|Fall Foliage Antlers|Father Time Noob Hat|Feathery Carnival Costume|Festive Head Lights|Festive Pinata Back Buddy|Fiery Fox Shoulder Pal|Fiery Frosty|Fiery Horns of the Netherworld|Fiery Marshmallow Head|Fighter Kite|Fireworks in France Hat|Flaming Hot Chip Head|Flaming Mohawk|Flaming Rose Back Accessory|Flying Mini Monster Truck|Flytrap Collar|Fragrant Skunk Friend|Frankenstein's Monster Mask|Freaky Fly Face|Friendly Flying Saucer|Frill-seeker Lizard|Frosted Mini Tree|Frozen Horns of the Frigid Planes|Game Trailer Video Contest Winner|Genesis Dragonoid|Ghosdeeri|Ghost Back Lantern|Ghostly Corgi Hat|Gingerbread Headgear|Gingerbread Pal|Gold Sparkle Time Banded Boss White Hat|Golden 2024 Fedora|Golden Admission Ticket|Golden Bulb|Golden Cursed Flames|Golden Mooncake Buddy|Golden Sparkling Wings|Goldlika: Oof|Groovy Hair|Guiding Star|Hallow's Valk|Headtop Lamp|Hedge Witch's Hat|Hiccup’s (Improved) Helmet|Holi Hai Head|Holiday Kabuto Helmet (blue)|Holiday Kabuto Helmet (red)|Hot Holiday Pie Hat|Hovering UFO|Hungry Orca|Ice Climber|Ice Cold Shaved Ice|Ice Fire Ram Skull Helm|Infernal Undead Immortal Sword|Infinite Hunter’s Crown|Infinite Hunter’s Wings|Jack of All Spades Cardback|Jellyfish Surfing Patrick|Joker's Wild Cardback|Joyful Elephant|Jumbo Jetlag|Kidomaru the Cursed Blade|Kijo the Vengeful Samurai - Back Banner|King of Spades Cardback|Kleos Erebus|Kleos Phoebus|Knuckles Backpack Buddy|Koi Flag|Korblox Deathwalker|Korblox Grand Marshal|Ladybug Beetleback|Lohri Festival Kite|Lost Souls Headrow|Lovestruck Archery Set|Luchador Champion|Lunar New Year Dragon|Magical Hand Drum|Mama Kiwi|Manly Bee Hat|Mardi Gras Steampunk Mask|Mega Minion Dave Backpack|Mega Minion Gus Backpack|Mega Minion Jerry Backpack|Mega Minion Mel Backpack|Mega Minion Tim Backpack|Mischievous Mini-Vampire Hat|Mobile Battle Station|Mr. Bling Bling Hat|Murder Mystery 2 - Knife Crown|Mushirio Nightwatchman|Mushirio Nightwatchman Hat|Natsu Matsuri Backpack|Nectar Napper Wasp Head|New Year's Eve Clock Backpack|Obstructing Octopus Facemask|Ol’ Pickle Head|Overstuffed Tennis Bag|Owl Perch Backpack|Paper Turkey Pal|Paranormal Party Starter|Parrot Fishface|Party Mix CD|Pasta Pot Backpack|Pay Phone|Plasma Wings|Poisoned Horns of the Toxic Wasteland|Pom Pom Beanie Penguin Head|Pot of Gold Backpack|Puffy Puffer Fish|Pumpkin Spice Latte Hat|Purple Banded Boss White Hat|Quadri-Skull Aura|Queen of Spades Cardback|Radiant Fanous Lantern|Rainbow SpongeBob|Raven Hunter Hood - Tower Defense Simulator|Rbadam's Smokestack Top Hat|Red Banded Boss White Hat|Red Wings of Eternity|Retro Arcade Game|Retro Tape Player Waist Accessory|Retro TV|Roller Coaster Car|Roller Coaster Track|Severed Monster Hand Hat|Shadow Flap Bat Cap|Shiny Shades|Ship It!|ShredTech Guitar|Silver Bulb|Singed Scientist Hair|Snoozer Cruiser|Snow Glove Hat|Snow Queen's Necklace|Snowboard Snowman|Soccer Ball Head|Solar System Aura|Sombrero Skull|Sonic Backpack Buddy|Sparkle Time Classic Pumpkin|Sparkling Angel Wings|Splish Splashing Log Flume|Spooky Pumpkin Head|Spring Fairy|Spring Flower Crown|St Patrick's Day Fairy|Staff of Robux Royalty|Steaming Corn Dog|Striking Grim Reaper|Sunflower Petal Cap|Supersonic Jet Booster|Supersonic Seagull Hat|Sweat-er Weather Headband|Tails Backpack Buddy|Telamon's Chicken Suit|The Dusekkar|The Infinite Egg|The Takoyaki Master|Thorny Pumpkin Head|Thoroughly-Tested Hat|Tie-dye Backpack|Timeless Valkyrie - Helm|Too Cool Fire Fox|Transient Harmonica|Trash Panda Pumpkin Hat|Travel N00b|Tree of Wisdom|Trial of Development|Turkey Capotain|Ud'zal|Unfortunate Gingerbread Man|Valiant Top Hat of Testing|Valiant Valkyrie of Testing|Vampire Bat Back Buddy|Vampire Count Mask|Vault Explorer's Crown|Vault Explorer’s Wings|Vault Raider Jetpack|Verdant Crown|Vibrant Festival Drum|Warm Pretzel Back Snacker|Watermelon Slices|Winged Demon Teddy Back Buddy|Wings of Eternal Moonlight|Wings of the Archangel|Winter Essentials|Winter Fairy|Zombie Suga|2022 New Year's Celebration Hat|2022 New Year's Clock Pal|2022 New Year's Confetti Popper Hat|2022 New Year's Countdown Hat|2024 Balloon Bunch|2024 Fireworks Glasses|2024 Giant Aerial Firework|2024 Masquerade Mask|2024 Pyrotechnic Noob Hat|2024 Sparkler Headband|2024 Surprise Fireworks Hat|2024 Twinkling Top Hat"
 local function buildItemSearcher()
