@@ -570,12 +570,13 @@ make("UIStroke", { Color = WHITE, Transparency = 0.7 }, main)
 local uiScale = make("UIScale", { Scale = 1 }, main)
 local fullSize = UDim2.fromOffset(W, H)
 local header = make("Frame", { Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = BAR, BorderSizePixel = 0, Active = true }, main)
-local title = make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -250, 1, 0), Text = "[UP] Just a Baseplate item giver", TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, header)
-local minBtn = button(header, "-", UDim2.new(1, -34, 0, 5), UDim2.fromOffset(28, 26))
-MK.zoomIn = button(header, "A+", UDim2.new(1, -66, 0, 5), UDim2.fromOffset(28, 26))
-MK.zoomOut = button(header, "A-", UDim2.new(1, -98, 0, 5), UDim2.fromOffset(28, 26))
-MK.resetBtn = button(header, "Reset", UDim2.new(1, -152, 0, 5), UDim2.fromOffset(48, 26))
-MK.clearHatsBtn = button(header, "Clear hats", UDim2.new(1, -232, 0, 5), UDim2.fromOffset(76, 26), true)
+local title = make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -284, 1, 0), Text = "[UP] Just a Baseplate item giver", TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, header)
+local minBtn = button(header, "-", UDim2.new(1, -68, 0, 5), UDim2.fromOffset(28, 26))
+MK.closeBtn = button(header, "X", UDim2.new(1, -34, 0, 5), UDim2.fromOffset(28, 26))
+MK.zoomIn = button(header, "A+", UDim2.new(1, -100, 0, 5), UDim2.fromOffset(28, 26))
+MK.zoomOut = button(header, "A-", UDim2.new(1, -132, 0, 5), UDim2.fromOffset(28, 26))
+MK.resetBtn = button(header, "Reset", UDim2.new(1, -186, 0, 5), UDim2.fromOffset(48, 26))
+MK.clearHatsBtn = button(header, "Clear hats", UDim2.new(1, -266, 0, 5), UDim2.fromOffset(76, 26), true)
 MK.sidebar = make("Frame", { Position = UDim2.fromOffset(0, 36), Size = UDim2.new(0, SIDE, 1, -36), BackgroundColor3 = Color3.fromRGB(18, 18, 18), BorderSizePixel = 0 }, main)
 local body = make("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(SIDE, 36), Size = UDim2.new(1, -SIDE, 1, -36) }, main)
 local resizeGrip = make("TextButton", { Text = "//", Size = UDim2.fromOffset(22, 22), Position = UDim2.new(1, -24, 1, -24), BackgroundColor3 = CELL, BackgroundTransparency = 0.2, TextColor3 = GREY, Font = Enum.Font.GothamBold, TextSize = 11, BorderSizePixel = 0, ZIndex = 20 }, main)
@@ -837,7 +838,7 @@ chip.BackgroundColor3 = i == catIndex and WHITE or CELL
 chip.TextColor3 = i == catIndex and BLACK or WHITE
 end
 end
-local TAP = { { "Orbit" }, { "Wear", "wear" }, { "Tool", "tool" }, index = 1 }
+local TAP = { { "Orbit" }, { "Wear", "wear" }, { "Tool", "tool" }, index = 3 }
 local tapRow = make("Frame", { Position = UDim2.fromOffset(6, 72), Size = UDim2.new(1, -12, 0, 26), BackgroundTransparency = 1 }, itemsPage)
 make("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromOffset(62, 26), Text = "Tap gives", TextColor3 = GREY, Font = Enum.Font.GothamBold, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left }, tapRow)
 MK.tapHolder = make("Frame", { Position = UDim2.fromOffset(62, 0), Size = UDim2.new(1, -62, 1, 0), BackgroundTransparency = 1 }, tapRow)
@@ -891,52 +892,64 @@ end
 paintSub("pick")
 end
 -- Controls sub-tab
+MK.range, MK.leadMul = 15, 1
 MK.ctl = scroller(MK.movesFrames.ctl, UDim2.new(), UDim2.fromScale(1, 1))
 MK.ctl.AutomaticCanvasSize = Enum.AutomaticSize.None
-MK.ctl.CanvasSize = UDim2.fromOffset(0, 384)
-caption(MK.ctl, "Who and where", 2)
-local rangeBtn = button(MK.ctl, "Range 15", cellPos(1, 3, 22))
-local followBtn = button(MK.ctl, "Follow: Me", cellPos(2, 3, 22))
-local guardBtn = button(MK.ctl, "Guard ON", cellPos(3, 3, 22))
-MK.anchorBtn = button(MK.ctl, "Anchor: Me", cellPos(1, 3, 52))
-MK.autoSwBtn = button(MK.ctl, "Auto: OFF", cellPos(2, 3, 52))
-MK.pulseBtn = button(MK.ctl, "Pulse: OFF", cellPos(3, 3, 52))
-caption(MK.ctl, "Look", 86)
-local heightBtn = button(MK.ctl, "Height 0", cellPos(1, 3, 106))
-local spinBtn = button(MK.ctl, "Spin ON", cellPos(2, 3, 106))
-MK.faceBtn = button(MK.ctl, "Face: Free", cellPos(3, 3, 106))
-caption(MK.ctl, "Numbers (tap - or + , hold to repeat, or type)", 140)
-MK.stepper(MK.ctl, "Speed", speedValue, UDim2.fromOffset(6, 160), UDim2.new(1, -18, 0, 26), 0, 100, function()
-return 0.1
-end, function(n)
-speedValue = n
-end, 56)
-MK.stepper(MK.ctl, "Spread", spreadValue, UDim2.fromOffset(6, 192), UDim2.new(1, -18, 0, 26), 0.1, 100, function()
-return 0.5
-end, function(n)
-spreadValue = n
-end, 56)
-MK.stepper(MK.ctl, "Hat size", MK.hatSize, UDim2.fromOffset(6, 224), UDim2.new(1, -18, 0, 26), 0.1, 20, function()
+MK.ctl.CanvasSize = UDim2.fromOffset(0, 470)
+caption(MK.ctl, "Who the hats follow", 2)
+local followBtn = button(MK.ctl, "Follow: Me", cellPos(1, 3, 22))
+MK.anchorBtn = button(MK.ctl, "Anchor: Me", cellPos(2, 3, 22))
+MK.autoSwBtn = button(MK.ctl, "Auto: OFF", cellPos(3, 3, 22))
+MK.pulseBtn = button(MK.ctl, "Pulse: OFF", cellPos(1, 3, 52))
+caption(MK.ctl, "Follow = pick a player. Anchor = circle around you or your mouse. Auto = change the move every 8 sec. Pulse = hats grow and shrink.", 84, 44)
+caption(MK.ctl, "Look", 134)
+local heightBtn = button(MK.ctl, "Height 0", cellPos(1, 3, 154))
+local spinBtn = button(MK.ctl, "Spin ON", cellPos(2, 3, 154))
+MK.faceBtn = button(MK.ctl, "Face: Free", cellPos(3, 3, 154))
+MK.stepper(MK.ctl, "Hat size", MK.hatSize, UDim2.fromOffset(6, 190), UDim2.new(1, -18, 0, 26), 0.1, 20, function()
 return 0.1
 end, function(n)
 MK.hatSize = n
 end, 56)
-MK.stepper(MK.ctl, "Tilt", MK.tilt, UDim2.fromOffset(6, 256), UDim2.new(1, -18, 0, 26), -180, 180, function()
+MK.stepper(MK.ctl, "Tilt", MK.tilt, UDim2.fromOffset(6, 222), UDim2.new(1, -18, 0, 26), -180, 180, function()
 return 5
 end, function(n)
 MK.tilt = n
 end, 56)
-caption(MK.ctl, "Behavior", 292)
-local autoResetBtn = button(MK.ctl, "AutoReset", cellPos(1, 3, 312))
-local keepBtn = button(MK.ctl, "Keep ON", cellPos(2, 3, 312))
-MK.stepper(MK.ctl, "Batch", batchSize, UDim2.fromOffset(6, 346), UDim2.new(1, -18, 0, 26), 1, 50, function()
+caption(MK.ctl, "Behavior", 258)
+local autoResetBtn = button(MK.ctl, "AutoReset", cellPos(1, 3, 278))
+local keepBtn = button(MK.ctl, "Keep ON", cellPos(2, 3, 278))
+MK.stepper(MK.ctl, "Batch", batchSize, UDim2.fromOffset(6, 312), UDim2.new(1, -18, 0, 26), 1, 50, function()
 return 1
 end, function(n)
 batchSize = math.floor(n)
 end, 56)
+caption(MK.ctl, "Batch = how many items are asked from the game at the same time when you give many items.", 344, 30)
+MK.stepper(MK.ctl, "Catch-up", MK.leadMul, UDim2.fromOffset(6, 380), UDim2.new(1, -18, 0, 26), 0, 4, function()
+return 0.1
+end, function(n)
+MK.leadMul = n
+end, 56)
+caption(MK.ctl, "For items you put on another player: pushes the item ahead of them so it stays on their body while they walk. Raise it if it still trails behind, lower it if it jumps ahead.", 412, 56)
 -- Moves sub-tab
-caption(MK.movesFrames.pick, "Pick how your hats move", 0)
-local modeList = scroller(MK.movesFrames.pick, UDim2.fromOffset(6, 20), UDim2.new(1, -12, 1, -24))
+caption(MK.movesFrames.pick, "Speed, range and spread", 0)
+MK.stepper(MK.movesFrames.pick, "Speed", speedValue, UDim2.fromOffset(6, 20), UDim2.new(1, -18, 0, 26), 0, 100, function()
+return 0.1
+end, function(n)
+speedValue = n
+end, 56)
+MK.stepper(MK.movesFrames.pick, "Range", MK.range, UDim2.fromOffset(6, 50), UDim2.new(1, -18, 0, 26), 5, 2000, function()
+return MK.range < 100 and 5 or (MK.range < 500 and 25 or 100)
+end, function(n)
+MK.range = n
+end, 56)
+MK.stepper(MK.movesFrames.pick, "Spread", spreadValue, UDim2.fromOffset(6, 80), UDim2.new(1, -18, 0, 26), 0.1, 100, function()
+return 0.5
+end, function(n)
+spreadValue = n
+end, 56)
+caption(MK.movesFrames.pick, "Pick how your hats move", 114)
+local modeList = scroller(MK.movesFrames.pick, UDim2.fromOffset(6, 134), UDim2.new(1, -12, 1, -138))
 make("UIGridLayout", { CellSize = UDim2.fromOffset(88, 28), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }, modeList)
 -- ===== SAVED PAGE =====
 local folderBox = make("TextBox", { Position = UDim2.fromOffset(6, 4), Size = UDim2.new(1, -66, 0, 28), BackgroundColor3 = CELL, BorderSizePixel = 0, Text = "", PlaceholderText = "New folder name...", PlaceholderColor3 = GREY, TextColor3 = WHITE, Font = Enum.Font.Gotham, TextSize = 12, ClearTextOnFocus = false }, savedPage)
@@ -1219,9 +1232,7 @@ local heightIndex, spinIndex = 1, 1
 local trail = {}
 local resetting, dirty, lastReset = false, false, -100
 local resetAndRestore
-local RANGES = { 15, 50, 150, 500, 2000 }
-local modeIndex, rangeIndex = 1, 1
-local guard = true
+local modeIndex = 1
 local phase = 0
 local followPlayer = nil
 local keep = true
@@ -1264,7 +1275,10 @@ local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
 rayParams.RespectCanCollide = true
 local function walk(orb, center, dt, now)
-local range = RANGES[rangeIndex]
+local range = MK.range
+if orb.goalRange ~= range then
+orb.goalRange, orb.goal = range, nil
+end
 local velocity = math.max(speedValue, 0.05)
 local pos = orb.walkPos or orb.handle.Position
 local social = orb.social
@@ -1612,7 +1626,7 @@ handle.AssemblyAngularVelocity = Vector3.new(math.random() - 0.5, math.random() 
 end
 local pos = handle.Position
 local toCenter = Vector3.new(center.X - pos.X, 0, center.Z - pos.Z)
-local leash = math.max(RANGES[rangeIndex], 20)
+local leash = math.max(MK.range, 20)
 if toCenter.Magnitude > leash then
 -- gentle pull back instead of a teleport, so nothing glitches
 local v = handle.AssemblyLinearVelocity
@@ -1655,8 +1669,22 @@ handle.AssemblyLinearVelocity = Vector3.zero
 end
 end
 -- WEAR / TOOL: where the item sits (worn on the body, on your back, or in your hand)
+function MK.lead()
+local now = os.clock()
+if now - (MK.leadAt or 0) > 0.5 then
+MK.leadAt = now
+local ok, ping = pcall(function()
+return game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue()
+end)
+MK.pingSec = ok and type(ping) == "number" and ping / 1000 or 0.1
+end
+return math.clamp((2 * (MK.pingSec or 0.1) + 0.05) * MK.leadMul, 0, 0.8)
+end
 local function heldCFrame(orb, state)
 local char = me.Character
+if state == "wear" and orb.wearOn then
+char = orb.wearOn.Character
+end
 if not char then
 return nil
 end
@@ -1672,7 +1700,7 @@ end
 return nil
 end
 local handle = orb.handle
-if not (orb.wearPart and orb.wearPart.Parent) then
+if not (orb.wearPart and orb.wearPart.Parent and orb.wearPart:IsDescendantOf(char)) then
 orb.wearPart, orb.wearOffset = nil, nil
 for _, att in ipairs(handle:GetChildren()) do
 if att:IsA("Attachment") then
@@ -1690,7 +1718,17 @@ end
 end
 end
 if orb.wearPart then
-return orb.wearPart.CFrame * orb.wearOffset
+local cf = orb.wearPart.CFrame * orb.wearOffset
+if orb.wearOn then
+-- the other player moves on their own screen, so aim where they will be by the time they see the item
+local v = orb.wearPart.AssemblyLinearVelocity
+v = Vector3.new(v.X, 0, v.Z)
+if v.Magnitude > 40 then
+v = v.Unit * 40
+end
+cf += v * MK.lead()
+end
+return cf
 end
 local head = char:FindFirstChild("Head")
 return head and head.CFrame * CFrame.new(0, 0.8, 0)
@@ -1763,6 +1801,7 @@ pcall(orb.tool.Destroy, orb.tool)
 orb.tool = nil
 end
 orb.held = false
+orb.wearOn, orb.wearPart, orb.wearOffset = nil, nil, nil
 if heldOrb == orb then
 heldOrb = nil
 toolBar.Visible = false
@@ -1815,8 +1854,92 @@ end
 end)
 end
 end
+-- GIVE TO PLAYER: while you hold an item, every player close to you gets a prompt. Press it and they wear the item.
+MK.give = { prompts = {}, range = 12 }
+function MK.give.clear()
+for plr, prompt in pairs(MK.give.prompts) do
+pcall(prompt.Destroy, prompt)
+MK.give.prompts[plr] = nil
+end
+end
+function MK.give.put(plr)
+local orb = heldOrb
+local char = plr and plr.Character
+if not (orb and char and char:FindFirstChildOfClass("Humanoid")) then
+say("Could not put it on that player")
+return
+end
+local name = orb.name
+local hum = me.Character and me.Character:FindFirstChildOfClass("Humanoid")
+if hum then
+hum:UnequipTools()
+end
+setState(orb, "wear")
+orb.wearOn = plr
+MK.give.clear()
+say(name .. " is now on " .. plr.DisplayName)
+end
+track(RunService.Heartbeat:Connect(function()
+local now = os.clock()
+if now - (MK.give.nextScan or 0) < 0.25 then
+return
+end
+MK.give.nextScan = now + 0.25
+local orb = heldOrb
+local mine = rootOf(me)
+if not (orb and orb.held and orb.state == "tool" and mine) then
+MK.give.clear()
+return
+end
+for _, plr in ipairs(Players:GetPlayers()) do
+if plr ~= me then
+local theirs = rootOf(plr)
+local prompt = MK.give.prompts[plr]
+local near = theirs and (theirs.Position - mine.Position).Magnitude <= MK.give.range
+if near and not (prompt and prompt.Parent == theirs) then
+if prompt then
+pcall(prompt.Destroy, prompt)
+end
+prompt = Instance.new("ProximityPrompt")
+prompt.Name = "DuaKNoGive"
+prompt.KeyboardKeyCode = Enum.KeyCode.E
+prompt.HoldDuration = 0
+prompt.MaxActivationDistance = MK.give.range
+prompt.RequiresLineOfSight = false
+prompt.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
+prompt.Triggered:Connect(function()
+MK.give.put(plr)
+end)
+prompt.Parent = theirs
+MK.give.prompts[plr] = prompt
+elseif not near and prompt then
+pcall(prompt.Destroy, prompt)
+MK.give.prompts[plr] = nil
+prompt = nil
+end
+if prompt and prompt.Parent then
+prompt.ObjectText = plr.DisplayName
+prompt.ActionText = "Put " .. tostring(orb.name) .. " on them"
+end
+end
+end
+for plr, prompt in pairs(MK.give.prompts) do
+if not plr.Parent then
+pcall(prompt.Destroy, prompt)
+MK.give.prompts[plr] = nil
+end
+end
+end))
 local flip = 1
 local motion = { velocity = Vector3.new(0, 35, 0), root = nil }
+function MK.velOf(orb)
+local wearer = orb.state == "wear" and orb.wearOn and rootOf(orb.wearOn)
+if wearer then
+local v = wearer.AssemblyLinearVelocity
+return Vector3.new(v.X, 35, v.Z)
+end
+return motion.velocity
+end
 function motion.refresh(orb)
 if orb.state == "wear" or orb.state == "tool" then
 orb.cf = heldCFrame(orb, orb.state) or orb.cf
@@ -1908,7 +2031,7 @@ local v = root.AssemblyLinearVelocity
 if v.Magnitude > 120 then
 v = v.Unit * 120
 end
-motion.velocity = Vector3.new(v.X, math.abs(v.Y) > 35 and v.Y or 35, v.Z)
+motion.velocity = Vector3.new(v.X, 35, v.Z)
 end
 if not trail[1] or (trail[1] - center).Magnitude > 0.4 then
 table.insert(trail, 1, center)
@@ -1930,20 +2053,6 @@ MK.paintModes()
 end
 end
 local mode = MODES[modeIndex]
-if now - (MK.tuckAt or 0) > 0.3 then
-MK.tuckAt = now
-MK.tucked = false
-if guard and mode ~= "Wander" and mode ~= "Free roll" then
-for _, plr in ipairs(Players:GetPlayers()) do
-local other = plr ~= me and plr ~= followPlayer and rootOf(plr)
-if other and (other.Position - center).Magnitude < 20 then
-MK.tucked = true
-break
-end
-end
-end
-end
-local tucked = MK.tucked
 local alpha = 1 - math.exp(-10 * dt)
 for i, orb in ipairs(orbiters) do
 local state = orb.state
@@ -1974,9 +2083,6 @@ orb.rel = orb.cf.Position - center
 else
 orb.walkPos, orb.floor, orb.goal = nil, nil, nil
 local want = slot(i, #orbiters, root)
-if tucked and want.Magnitude > 3 then
-want = want.Unit * 3
-end
 orb.rel = orb.rel and orb.rel:Lerp(want, alpha) or want
 orb.offset = orb.rel
 orb.turn = MK.faceTurn(orb.rel, phase * SPINS[spinIndex][2] + i)
@@ -2001,7 +2107,7 @@ if now - orb.born < 6 then
 stripJoints(handle)
 end
 handle.CFrame = orb.cf + Vector3.new(0, 0.005 * flip, 0)
-handle.AssemblyLinearVelocity = motion.velocity
+handle.AssemblyLinearVelocity = MK.velOf(orb)
 handle.AssemblyAngularVelocity = Vector3.zero
 end
 end))
@@ -2021,7 +2127,7 @@ for _, orb in ipairs(orbiters) do
 if orb.cf and orb.handle.Parent then
 motion.refresh(orb)
 orb.handle.CanCollide = false
-orb.handle.AssemblyLinearVelocity = motion.velocity
+orb.handle.AssemblyLinearVelocity = MK.velOf(orb)
 orb.handle.CFrame = orb.cf
 end
 end
@@ -2453,6 +2559,8 @@ line("Basics", true, WHITE)
 line("- Items: search a name or paste item IDs, then tap Go. The button next to the search changes the sort: Relevance, Price low, Price high, Updated.")
 line("- Tap gives: pick Orbit, Wear or Tool, then tap an item to get it.")
 line("- Tap + on an item to save it in a folder. Your folders are in the Saved tab.")
+line("- Hat moves > Moves: Speed, Range and Spread are above the list of moves.")
+line("- Hold an item (Tool) and walk close to a player: tap the Put prompt on them to put the item on that player.")
 line("- Clear hats removes the items you are using. Reset is in the top bar. A+ and A- change the window zoom.")
 line("- This only works on [UP] Just a Baseplate. Join its Roblox community server first.")
 local note = line("Important: if you had the maximum amount of items and cleared them, you have to tap Reset before you can use other items.", true, BLACK)
@@ -2570,17 +2678,6 @@ end
 end
 end)
 end
-rangeBtn.Activated:Connect(function()
-rangeIndex = rangeIndex % #RANGES + 1
-rangeBtn.Text = "Range " .. RANGES[rangeIndex]
-for _, orb in ipairs(orbiters) do
-orb.goal = nil
-end
-end)
-guardBtn.Activated:Connect(function()
-guard = not guard
-guardBtn.Text = guard and "Guard ON" or "Guard OFF"
-end)
 keepBtn.Activated:Connect(function()
 keep = not keep
 keepBtn.Text = keep and "Keep ON" or "Keep OFF"
@@ -3537,7 +3634,27 @@ main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.
 end
 end))
 local mini = false
-MK.topControls = { title, MK.clearHatsBtn, MK.resetBtn, MK.zoomIn, MK.zoomOut }
+MK.topControls = { title, MK.clearHatsBtn, MK.resetBtn, MK.zoomIn, MK.zoomOut, MK.closeBtn }
+-- CLOSE: ask first, then shut the script down
+MK.confirm = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, BorderSizePixel = 0, Visible = false, Active = true, ZIndex = 50 }, main)
+local confirmBox = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(230, 96), BackgroundColor3 = BG, BorderSizePixel = 0, ZIndex = 51 }, MK.confirm)
+round(confirmBox, 10)
+make("UIStroke", { Color = WHITE, Transparency = 0.6 }, confirmBox)
+make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, 40), Text = "Are you sure you want to close the script?", TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 12, TextWrapped = true, ZIndex = 52 }, confirmBox)
+local yesBtn = button(confirmBox, "Yes, close", UDim2.new(0, 10, 1, -34), UDim2.new(0.5, -15, 0, 26), true)
+local noBtn = button(confirmBox, "No", UDim2.new(0.5, 5, 1, -34), UDim2.new(0.5, -15, 0, 26))
+yesBtn.ZIndex, noBtn.ZIndex = 52, 52
+MK.closeBtn.Activated:Connect(function()
+MK.confirm.Visible = true
+end)
+noBtn.Activated:Connect(function()
+MK.confirm.Visible = false
+end)
+yesBtn.Activated:Connect(function()
+if genv.ItemSearcherCleanup then
+genv.ItemSearcherCleanup()
+end
+end)
 minBtn.Activated:Connect(function()
 if moved then
 return
@@ -3552,7 +3669,7 @@ end
 main.Size = mini and UDim2.fromOffset(44, 44) or fullSize
 header.Size = mini and UDim2.fromScale(1, 1) or UDim2.new(1, 0, 0, 36)
 minBtn.Size = mini and UDim2.fromScale(1, 1) or UDim2.fromOffset(28, 26)
-minBtn.Position = mini and UDim2.new() or UDim2.new(1, -34, 0, 5)
+minBtn.Position = mini and UDim2.new() or UDim2.new(1, -68, 0, 5)
 minBtn.Text = mini and "IS" or "-"
 end)
 MK.clearHatsBtn.Activated:Connect(function()
@@ -3574,6 +3691,9 @@ if catcher then
 catcher:Disconnect()
 end
 table.clear(orbiters)
+if MK.give then
+MK.give.clear()
+end
 gui:Destroy()
 end
 load(false)
