@@ -789,9 +789,11 @@ end
 return result
 end
 local CATEGORIES = {
-{ name = "Accessories", cat = 11 },
 { name = "All" },
 { name = "Particles", builtin = true },
+{ name = "Glow", cat = 11, kw = "glow" },
+{ name = "Trail", cat = 11, kw = "trail" },
+{ name = "Accessories", cat = 11 },
 { name = "Bundles", sub = { "Bundles" }, itemType = "Bundle" },
 { name = "Emotes", cat = 12, sub = { "EmoteAnimations", "Emotes" }, types = set(61) },
 { name = "Animations", cat = 12, types = set(48, 49, 50, 51, 52, 53, 54, 55, 78) },
@@ -3193,30 +3195,35 @@ end
 found.busy = false
 end)
 end
-function MK.sortCellsByPrice()
+function MK.sortCellsByPrice(allowUpdated)
 local sortId = MK.SORTS[MK.sortIndex][2]
-if sortId ~= 4 and sortId ~= 5 then
+local byId = sortId == 3 and allowUpdated
+if sortId ~= 4 and sortId ~= 5 and not byId then
 return
 end
 local cells = {}
 for _, cell in ipairs(list:GetChildren()) do
-if cell:IsA("TextButton") then
+if cell:IsA("TextButton") and cell.LayoutOrder > 0 then
 local lbl = cell:FindFirstChildOfClass("TextLabel")
-cells[#cells + 1] = { cell = cell, price = lbl and tonumber(string.match(lbl.Text, "R%$(%d+)")), order = cell.LayoutOrder }
+cells[#cells + 1] = { cell = cell, price = lbl and tonumber(string.match(lbl.Text, "R%$(%d+)")), id = tonumber(cell:GetAttribute("Id")), order = cell.LayoutOrder }
 end
 end
 table.sort(cells, function(a, b)
-if a.price == nil or b.price == nil then
-if a.price == b.price then
+local x, y = a.price, b.price
+if byId then
+x, y = a.id, b.id
+end
+if x == nil or y == nil then
+if x == y then
 return a.order < b.order
 end
-return a.price ~= nil
+return x ~= nil
 end
-if a.price ~= b.price then
+if x ~= y then
 if sortId == 4 then
-return a.price < b.price
+return x < y
 end
-return a.price > b.price
+return x > y
 end
 return a.order < b.order
 end)
@@ -3286,7 +3293,9 @@ item.assetType = info.AssetTypeId
 end
 if not item.maddox or string.find(string.lower(tostring(item.name)), MK.MADDOX_KEEP_WORD, 1, true) then
 table.insert(pinned, item)
+if CATEGORIES[catIndex].name == "Accessories" then
 addCell(item, #pinned - 100)
+end
 end
 end
 end
@@ -3380,14 +3389,20 @@ task.spawn(function()
 local cursor = append and nextCursor or nil
 local found, pages = 0, 0
 local failed = false
+local searchWord = keyword
+if cat.kw then
+searchWord = (keyword ~= "" and (keyword .. " ") or "") .. cat.kw
+end
+local sortNow = MK.SORTS[MK.sortIndex][2]
+local target = ((sortNow == 4 or sortNow == 5) and (cat.cat or cat.sub or cat.types)) and 120 or 50
 while true do
-local items, newCursor = searchCatalog(keyword, cursor, cat, queryMode)
+local items, newCursor = searchCatalog(searchWord, cursor, cat, queryMode)
 if mine ~= token then
 return
 end
 if not items then
 task.wait(1.2)
-items, newCursor = searchCatalog(keyword, cursor, cat, queryMode)
+items, newCursor = searchCatalog(searchWord, cursor, cat, queryMode)
 if mine ~= token then
 return
 end
@@ -3412,7 +3427,10 @@ task.wait()
 end
 end
 end
-if found >= 50 then
+if mine == token then
+MK.sortCellsByPrice(cat.name ~= "All")
+end
+if found >= target then
 break
 end
 if pages >= 10 then
@@ -3423,7 +3441,7 @@ break
 end
 end
 if not cursor then
-if found < 50 and queryMode == "primary" and (cat.cat or cat.sub) then
+if found < target and queryMode == "primary" and (cat.cat or cat.sub) then
 queryMode, cursor, nextCursor, pages = "loose", nil, nil, 0
 else
 break
