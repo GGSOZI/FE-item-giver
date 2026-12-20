@@ -581,7 +581,7 @@ MK.sidebar = make("Frame", { Position = UDim2.fromOffset(0, 36), Size = UDim2.ne
 local body = make("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(SIDE, 36), Size = UDim2.new(1, -SIDE, 1, -36) }, main)
 local resizeGrip = make("TextButton", { Text = "//", Size = UDim2.fromOffset(22, 22), Position = UDim2.new(1, -24, 1, -24), BackgroundColor3 = CELL, BackgroundTransparency = 0.2, TextColor3 = GREY, Font = Enum.Font.GothamBold, TextSize = 11, BorderSizePixel = 0, ZIndex = 20 }, main)
 round(resizeGrip, 6)
-local TABS = { { "items", "Items" }, { "saved", "Saved" }, { "mine", "Mine" }, { "moves", "Hat moves" }, { "held", "Held" }, { "settings", "Settings" }, { "info", "Info" } }
+local TABS = { { "items", "Items" }, { "saved", "Saved" }, { "mine", "Mine" }, { "moves", "Hat moves" }, { "held", "Held" }, { "btool", "Btool" }, { "settings", "Settings" }, { "info", "Info" } }
 local tabButtons = {}
 for index, info in ipairs(TABS) do
 tabButtons[info[1]] = button(MK.sidebar, info[2], UDim2.fromOffset(6, 8 + (index - 1) * 32), UDim2.new(1, -12, 0, 28))
@@ -591,6 +591,7 @@ return make("Frame", { Name = name, BackgroundTransparency = 1, Size = UDim2.new
 end
 local itemsPage, savedPage, movesPage, heldPage, settingsPage = page("Items"), page("Saved"), page("Moves"), page("Held"), page("Settings")
 MK.infoPage = page("Info")
+MK.btoolPage = page("Btool")
 itemsPage.Visible = true
 local status = make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 8, 1, -24), Size = UDim2.new(1, -150, 0, 22), Text = "", TextColor3 = GREY, Font = Enum.Font.Gotham, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, body)
 local function cellPos(slotNumber, per, y)
@@ -892,7 +893,7 @@ end
 paintSub("pick")
 end
 -- Controls sub-tab
-MK.range, MK.leadMul = 15, 1
+MK.range, MK.leadMul = 15, 2
 MK.ctl = scroller(MK.movesFrames.ctl, UDim2.new(), UDim2.fromScale(1, 1))
 MK.ctl.AutomaticCanvasSize = Enum.AutomaticSize.None
 MK.ctl.CanvasSize = UDim2.fromOffset(0, 470)
@@ -925,12 +926,12 @@ end, function(n)
 batchSize = math.floor(n)
 end, 56)
 caption(MK.ctl, "Batch = how many items are asked from the game at the same time when you give many items.", 344, 30)
-MK.stepper(MK.ctl, "Catch-up", MK.leadMul, UDim2.fromOffset(6, 380), UDim2.new(1, -18, 0, 26), 0, 4, function()
+MK.stepper(MK.ctl, "Predict", MK.leadMul, UDim2.fromOffset(6, 380), UDim2.new(1, -18, 0, 26), 0, 4, function()
 return 0.1
 end, function(n)
 MK.leadMul = n
 end, 56)
-caption(MK.ctl, "For items you put on another player: pushes the item ahead of them so it stays on their body while they walk. Raise it if it still trails behind, lower it if it jumps ahead.", 412, 56)
+caption(MK.ctl, "Predict position: for items you put on another player. Pushes the item ahead of them so it stays on their body while they walk. 2 is the default. If it still chases them on their screen, raise it.", 412, 44)
 -- Moves sub-tab
 caption(MK.movesFrames.pick, "Speed, range and spread", 0)
 MK.stepper(MK.movesFrames.pick, "Speed", speedValue, UDim2.fromOffset(6, 20), UDim2.new(1, -18, 0, 26), 0, 100, function()
@@ -1590,15 +1591,86 @@ end
 return out
 end
 -- FREE ROLL: stop orbiting, the items become normal unanchored parts that roll around
+-- items never collide with your own body (that was shaking everything), they only touch the world
+function MK.ncc(orb)
+local char = me.Character
+local handle = orb.handle
+if not (char and handle and handle.Parent) then
+return
+end
+if orb.bt and orb.bt.collide then
+-- solid btool item: it holds your body too (you can stand on it), but only once it is not inside you,
+-- otherwise the physics throws you out of it at full speed
+if MK.overlapsMe(handle, char) then
+if not orb.nccGhost then
+orb.nccGhost = true
+orb.nccChar, orb.nccCount = nil, nil
+for _, old in ipairs(handle:GetChildren()) do
+if old:IsA("NoCollisionConstraint") and old.Name == "DuaKNoNC" then
+old:Destroy()
+end
+end
+for _, part in ipairs(char:GetDescendants()) do
+if part:IsA("BasePart") then
+local nc = Instance.new("NoCollisionConstraint")
+nc.Name = "DuaKNoNC"
+nc.Part0 = handle
+nc.Part1 = part
+nc.Parent = handle
+end
+end
+end
+return
+end
+orb.nccGhost = nil
+orb.nccChar, orb.nccCount = nil, nil
+for _, old in ipairs(handle:GetChildren()) do
+if old:IsA("NoCollisionConstraint") and old.Name == "DuaKNoNC" then
+old:Destroy()
+end
+end
+return
+end
+orb.nccGhost = nil
+local count = 0
+for _, part in ipairs(char:GetChildren()) do
+if part:IsA("BasePart") then
+count += 1
+end
+end
+if orb.nccChar == char and orb.nccCount == count then
+return
+end
+orb.nccChar, orb.nccCount = char, count
+for _, old in ipairs(handle:GetChildren()) do
+if old:IsA("NoCollisionConstraint") and old.Name == "DuaKNoNC" then
+old:Destroy()
+end
+end
+for _, part in ipairs(char:GetChildren()) do
+if part:IsA("BasePart") then
+local nc = Instance.new("NoCollisionConstraint")
+nc.Name = "DuaKNoNC"
+nc.Part0 = handle
+nc.Part1 = part
+nc.Parent = handle
+end
+end
+end
 local function enterFree(orb)
 local handle = orb.handle
 orb.free = true
 orb.cf = nil
 orb.walkPos, orb.floor, orb.goal = nil, nil, nil
+local root = rootOf(me)
+local base = root and root.AssemblyLinearVelocity or Vector3.zero
 handle.CanCollide = true
+handle.CanQuery = true
 handle.Massless = false
-handle.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.4, 0.3, 1, 1)
-handle.AssemblyAngularVelocity = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 6
+handle.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.6, 0.05, 1, 1)
+handle.AssemblyLinearVelocity = Vector3.new(base.X * 0.5, 0, base.Z * 0.5)
+handle.AssemblyAngularVelocity = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 3
+MK.ncc(orb)
 end
 local function leaveFree(orb, center)
 local handle = orb.handle
@@ -1608,36 +1680,214 @@ handle.CustomPhysicalProperties = nil
 handle.CanCollide = false
 handle.Massless = true
 end
+-- shared by free roll, drop and unanchored btool items: keeps the part owned, awake and inside the map
+-- items on another player: the game replicates the item relative to that player's root, so it follows without lag on their screen
+function MK.repFollow(orb)
+if orb.repRoot then
+orb.repRoot = nil
+if setHidden then
+pcall(setHidden, orb.handle, "PhysicsRepRootPart", orb.handle)
+end
+end
+end
+-- weld: an item follows another item. orb.bt.weld = { to = otherOrb, rel = offset in the other item's space }
+function MK.btCf(orb, depth)
+local b = orb.bt
+if not (b and b.pinned) then
+return orb.handle.CFrame
+end
+local w = b.weld
+if w then
+local p = w.to
+if depth < 8 and p and p.handle and p.handle.Parent and p.bt and table.find(orbiters, p) then
+b.cf = MK.btCf(p, depth + 1) * w.rel
+else
+b.weld = nil
+end
+end
+return b.cf
+end
+function MK.btWeldSync(orb)
+local b = orb.bt
+local w = b and b.weld
+if w and w.to and w.to.handle and w.to.handle.Parent and w.to.bt then
+w.rel = MK.btCf(w.to, 0):ToObjectSpace(b.cf)
+end
+end
+function MK.overlapsMe(handle, char)
+local params = OverlapParams.new()
+params.FilterType = Enum.RaycastFilterType.Include
+params.FilterDescendantsInstances = { char }
+local size = Vector3.new(math.max(handle.Size.X - 0.4, 0.1), math.max(handle.Size.Y - 0.4, 0.1), math.max(handle.Size.Z - 0.4, 0.1))
+local ok, hits = pcall(Workspace.GetPartBoundsInBox, Workspace, handle.CFrame, size, params)
+return ok and type(hits) == "table" and #hits > 0
+end
+MK.walkOwner = {}
+function MK.walkSync(orb)
+local b = orb.bt
+local handle = orb.handle
+local proxy = orb.walkPart
+if not (b and b.pinned and handle and handle.Parent and table.find(orbiters, orb)) then
+if proxy then
+MK.walkOwner[proxy] = nil
+pcall(proxy.Destroy, proxy)
+orb.walkPart = nil
+end
+return
+end
+if not (proxy and proxy.Parent) then
+proxy = Instance.new("Part")
+proxy.Name = "DuaKNoWalk"
+proxy.Anchored = true
+proxy.Transparency = 1
+proxy.CanTouch = false
+proxy.CanQuery = false
+proxy.CastShadow = false
+proxy.CanCollide = false
+proxy.Parent = Workspace
+orb.walkPart = proxy
+orb.walkCf, orb.walkSize = nil, nil
+MK.walkOwner[proxy] = orb
+end
+if orb.walkSize ~= handle.Size then
+orb.walkSize = handle.Size
+proxy.Size = handle.Size
+end
+if orb.walkCf ~= b.cf then
+orb.walkCf = b.cf
+proxy.CFrame = b.cf
+end
+-- ghost only while the middle of your body is inside it, so standing on it never drops you through
+local root = rootOf(me)
+if root then
+local rel = proxy.CFrame:PointToObjectSpace(root.Position)
+local half = proxy.Size / 2
+local m = proxy.CanCollide and 0.5 or 1.5
+local inside = math.abs(rel.X) < half.X + m and math.abs(rel.Y) < half.Y + m and math.abs(rel.Z) < half.Z + m
+local solid = not inside
+if proxy.CanCollide ~= solid then
+proxy.CanCollide = solid
+end
+end
+end
+function MK.walkSweep()
+for proxy, orb in pairs(MK.walkOwner) do
+if not (orb.walkPart == proxy and proxy.Parent and orb.bt and orb.bt.pinned and table.find(orbiters, orb)) then
+MK.walkOwner[proxy] = nil
+if orb.walkPart == proxy then
+orb.walkPart = nil
+end
+pcall(proxy.Destroy, proxy)
+end
+end
+end
+function MK.solidNear(pos)
+for _, orb in ipairs(orbiters) do
+if orb.bt and orb.bt.collide and orb.handle and orb.handle.Parent and (orb.handle.Position - pos).Magnitude < 12 then
+return true
+end
+end
+return false
+end
+-- a solid pinned item only gets moved when it really drifted, constant teleports were throwing you around
+function MK.put(handle, orb, cf, jitter)
+local b = orb.bt
+if b and b.collide and b.pinned then
+local cur = handle.CFrame
+if (cur.Position - cf.Position).Magnitude > 0.03 or cur.LookVector:Dot(cf.LookVector) < 0.9995 or cur.UpVector:Dot(cf.UpVector) < 0.9995 then
+handle.CFrame = cf
+end
+else
+handle.CFrame = jitter and (cf + jitter) or cf
+end
+end
+function MK.solid(orb)
+local handle = orb.handle
+local b = orb.bt
+local force = handle:FindFirstChild("DuaKNoHold")
+if b and b.collide and b.pinned then
+handle.Massless = false
+handle.CustomPhysicalProperties = PhysicalProperties.new(100, 0.8, 0, 1, 1)
+if not force then
+local att = Instance.new("Attachment")
+att.Name = "DuaKNoHoldAtt"
+att.Parent = handle
+force = Instance.new("VectorForce")
+force.Name = "DuaKNoHold"
+force.Attachment0 = att
+force.RelativeTo = Enum.ActuatorRelativeTo.World
+force.ApplyAtCenterOfMass = true
+force.Parent = handle
+end
+force.Force = Vector3.new(0, handle.AssemblyMass * Workspace.Gravity, 0)
+elseif force then
+force:Destroy()
+local att = handle:FindFirstChild("DuaKNoHoldAtt")
+if att then
+att:Destroy()
+end
+end
+end
+function MK.othersNear(pos, limit)
+for _, plr in ipairs(Players:GetPlayers()) do
+if plr ~= me then
+local r = rootOf(plr)
+if r and (r.Position - pos).Magnitude < limit then
+return true
+end
+end
+end
+return false
+end
+function MK.settle(orb, center, now)
+local handle = orb.handle
+orb.lastCF = handle.CFrame
+if now > (orb.nextStrip or 0) then
+orb.nextStrip = now + 0.5
+stripJoints(handle)
+MK.ncc(orb)
+end
+local resting = handle.AssemblyLinearVelocity.Magnitude < 0.6 and handle.AssemblyAngularVelocity.Magnitude < 0.6
+if resting then
+-- a part that sleeps can be taken back by the game, a tiny alternating nudge keeps it awake and replicating
+orb.nudge = -(orb.nudge or 1)
+handle.CFrame = handle.CFrame + Vector3.new(0, 0.004 * orb.nudge, 0)
+end
+local lowest = Workspace.FallenPartsDestroyHeight
+if (lowest == lowest and handle.Position.Y < lowest + 30) or handle.Position.Y < center.Y - 200 then
+handle.CFrame = CFrame.new(center + Vector3.new(0, 6, 0))
+handle.AssemblyLinearVelocity = Vector3.zero
+end
+end
 function MK.freeRoll(orb, center, now)
 local handle = orb.handle
 if not orb.free then
 enterFree(orb)
 end
-if now > (orb.nextStrip or 0) then
-orb.nextStrip = now + 0.5
-stripJoints(handle)
-end
+MK.applySize(orb)
 if now > (orb.nextKick or 0) then
-orb.nextKick = now + 0.6 + math.random() * 1.4
+orb.nextKick = now + 0.8 + math.random() * 1.6
 local a = math.random() * math.pi * 2
-local power = math.min(10 + 8 * speedValue, 45)
-handle.AssemblyLinearVelocity = Vector3.new(math.cos(a) * power, 4 + math.random() * 6, math.sin(a) * power)
-handle.AssemblyAngularVelocity = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * math.min(6 + 4 * speedValue, 40)
+local power = math.min(6 + 4 * speedValue, 28)
+local v = handle.AssemblyLinearVelocity
+handle.AssemblyLinearVelocity = Vector3.new(v.X + math.cos(a) * power, math.max(v.Y, 0) + 3 + math.random() * 4, v.Z + math.sin(a) * power)
+handle.AssemblyAngularVelocity = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * math.min(4 + 3 * speedValue, 24)
 end
 local pos = handle.Position
 local toCenter = Vector3.new(center.X - pos.X, 0, center.Z - pos.Z)
 local leash = math.max(MK.range, 20)
 if toCenter.Magnitude > leash then
--- gentle pull back instead of a teleport, so nothing glitches
+-- soft pull back, never a teleport
 local v = handle.AssemblyLinearVelocity
-handle.AssemblyLinearVelocity = Vector3.new(toCenter.Unit.X * 30, math.max(v.Y, 3), toCenter.Unit.Z * 30)
+local want = toCenter.Unit * math.min(12 + (toCenter.Magnitude - leash), 40)
+handle.AssemblyLinearVelocity = Vector3.new(v.X + (want.X - v.X) * 0.2, v.Y, v.Z + (want.Z - v.Z) * 0.2)
 end
-local lowest = Workspace.FallenPartsDestroyHeight
-if (lowest == lowest and pos.Y < lowest + 30) or pos.Y < center.Y - 200 or toCenter.Magnitude > leash * 4 then
+if toCenter.Magnitude > leash * 4 then
 local a = math.random() * math.pi * 2
 handle.CFrame = CFrame.new(center + Vector3.new(math.cos(a) * 6, 8, math.sin(a) * 6))
 handle.AssemblyLinearVelocity = Vector3.zero
 end
+MK.settle(orb, center, now)
 end
 -- DROP: the item is left on the ground as a normal unanchored part
 function MK.dropPhysics(orb, center, now)
@@ -1650,7 +1900,13 @@ end
 if not orb.free then
 enterFree(orb)
 end
-if orb.toss then
+if orb.dropAt then
+local spot = orb.dropAt
+orb.dropAt, orb.toss = nil, false
+handle.CFrame = spot
+handle.AssemblyLinearVelocity = Vector3.zero
+handle.AssemblyAngularVelocity = Vector3.zero
+elseif orb.toss then
 orb.toss = false
 local root = rootOf(me)
 if root then
@@ -1658,15 +1914,17 @@ handle.CFrame = root.CFrame * CFrame.new(0, 0, -3)
 handle.AssemblyLinearVelocity = root.CFrame.LookVector * 18 + Vector3.new(0, 8, 0)
 end
 end
-if now > (orb.nextStrip or 0) then
-orb.nextStrip = now + 0.5
-stripJoints(handle)
+MK.applySize(orb)
+MK.settle(orb, center, now)
 end
-local lowest = Workspace.FallenPartsDestroyHeight
-if (lowest == lowest and handle.Position.Y < lowest + 30) or handle.Position.Y < center.Y - 200 then
-handle.CFrame = CFrame.new(center + Vector3.new(0, 6, 0))
-handle.AssemblyLinearVelocity = Vector3.zero
+-- btool item that is not anchored: normal physics, you can still pick it up with the Move tool
+function MK.btFree(orb, center, now)
+if not orb.free then
+enterFree(orb)
 end
+orb.handle.CanCollide = orb.bt.collide
+MK.applySize(orb)
+MK.settle(orb, center, now)
 end
 -- WEAR / TOOL: where the item sits (worn on the body, on your back, or in your hand)
 function MK.lead()
@@ -1726,7 +1984,9 @@ v = Vector3.new(v.X, 0, v.Z)
 if v.Magnitude > 40 then
 v = v.Unit * 40
 end
+if not orb.repRoot then
 cf += v * MK.lead()
+end
 end
 return cf
 end
@@ -1796,6 +2056,8 @@ orb.tool = tool
 end
 -- states: nil = orbit/shape, "wear", "tool", "drop"
 local function setState(orb, state)
+orb.bt = nil
+orb.freezeCf = nil
 if orb.tool then
 pcall(orb.tool.Destroy, orb.tool)
 orb.tool = nil
@@ -1933,6 +2195,11 @@ end))
 local flip = 1
 local motion = { velocity = Vector3.new(0, 35, 0), root = nil }
 function MK.velOf(orb)
+if orb.bt and orb.bt.collide then
+return Vector3.zero
+elseif orb.bt or orb.freezeCf or orb.holdCF then
+return Vector3.new(0, 35, 0)
+end
 local wearer = orb.state == "wear" and orb.wearOn and rootOf(orb.wearOn)
 if wearer then
 local v = wearer.AssemblyLinearVelocity
@@ -1966,6 +2233,9 @@ for i = #orbiters, 1, -1 do
 if not orbiters[i].handle:IsDescendantOf(Workspace) then
 local lost = table.remove(orbiters, i)
 local item = lost.item
+if item then
+item.restore = MK.snapshot(lost)
+end
 setState(lost, nil)
 if keep and item and (item.tries or 0) < 6 and not item.regiving then
 item.tries = (item.tries or 0) + 1
@@ -2057,11 +2327,46 @@ local alpha = 1 - math.exp(-10 * dt)
 for i, orb in ipairs(orbiters) do
 local state = orb.state
 orb.offset = nil
-if state == "drop" then
-MK.dropPhysics(orb, center, now)
+local bt = orb.bt
+MK.repFollow(orb)
+if bt and bt.weld and bt.pinned then
+MK.btCf(orb, 0)
+end
+if not MK.hatMovesOff then
+orb.freezeCf = nil
+end
+local loose = (bt and not bt.pinned) or (not bt and state == "drop")
+if loose then
+if now > (orb.nextNear or 0) then
+orb.nextNear = now + 0.2
+orb.nearNow = MK.othersNear(orb.handle.Position, orb.holdCF and 45 or 30)
+end
+if orb.nearNow then
+orb.holdCF = orb.holdCF or orb.lastCF or orb.handle.CFrame
+else
+orb.holdCF = nil
+end
+else
+orb.holdCF = nil
+end
+if bt and not bt.pinned and not orb.holdCF then
+MK.btFree(orb, center, now)
 continue
 end
-if state == "wear" or state == "tool" then
+if orb.holdCF then
+if orb.free then
+leaveFree(orb, center)
+end
+orb.cf = orb.holdCF
+elseif bt then
+if orb.free then
+leaveFree(orb, center)
+end
+orb.cf = bt.cf
+elseif state == "drop" then
+MK.dropPhysics(orb, center, now)
+continue
+elseif state == "wear" or state == "tool" then
 if orb.free then
 leaveFree(orb, center)
 end
@@ -2070,6 +2375,12 @@ if not orb.cf then
 orb.state = nil
 continue
 end
+elseif MK.hatMovesOff then
+if orb.free then
+leaveFree(orb, center)
+end
+orb.freezeCf = orb.freezeCf or orb.handle.CFrame
+orb.cf = orb.freezeCf
 elseif mode == "Free roll" then
 MK.freeRoll(orb, center, now)
 continue
@@ -2095,6 +2406,12 @@ if now > (orb.nextPrep or 0) then
 orb.nextPrep = now + 0.5
 prep(handle)
 stripJoints(handle)
+if orb.bt then
+handle.CanCollide = orb.bt.collide
+handle.CanQuery = orb.bt.collide
+MK.ncc(orb)
+MK.solid(orb)
+end
 end
 if orb.item and now - orb.born > 30 then
 orb.item.tries = 0
@@ -2106,7 +2423,7 @@ end
 if now - orb.born < 6 then
 stripJoints(handle)
 end
-handle.CFrame = orb.cf + Vector3.new(0, 0.005 * flip, 0)
+MK.put(handle, orb, orb.cf, Vector3.new(0, 0.005 * flip, 0))
 handle.AssemblyLinearVelocity = MK.velOf(orb)
 handle.AssemblyAngularVelocity = Vector3.zero
 end
@@ -2118,7 +2435,8 @@ if own then
 if own.AssemblyAngularVelocity.Magnitude > 30 then
 own.AssemblyAngularVelocity = Vector3.zero
 end
-if own.AssemblyLinearVelocity.Magnitude > 250 then
+local speedNow = own.AssemblyLinearVelocity.Magnitude
+if speedNow > 250 or (speedNow > 100 and MK.solidNear(own.Position)) then
 own.AssemblyLinearVelocity = Vector3.zero
 end
 end
@@ -2126,9 +2444,15 @@ end
 for _, orb in ipairs(orbiters) do
 if orb.cf and orb.handle.Parent then
 motion.refresh(orb)
-orb.handle.CanCollide = false
+if orb.walkPart or (orb.bt and orb.bt.pinned) then
+MK.walkSync(orb)
+end
+orb.handle.CanCollide = orb.bt ~= nil and orb.bt.collide == true
+if orb.bt and orb.bt.collide then
+orb.handle.CanQuery = true
+end
 orb.handle.AssemblyLinearVelocity = MK.velOf(orb)
-orb.handle.CFrame = orb.cf
+MK.put(orb.handle, orb, orb.cf)
 end
 end
 end))
@@ -2136,7 +2460,7 @@ track(RunService.RenderStepped:Connect(function()
 for _, orb in ipairs(orbiters) do
 if orb.cf and orb.handle.Parent then
 motion.refresh(orb)
-orb.handle.CFrame = orb.cf
+MK.put(orb.handle, orb, orb.cf)
 end
 end
 end))
@@ -2209,6 +2533,11 @@ end)
 table.insert(orbiters, { acc = acc, handle = handle, item = item, name = item and tostring(item.name) or acc.Name, born = os.clock(), seed = math.random() * 10 })
 if item and item.as then
 setState(orbiters[#orbiters], item.as)
+end
+if item and item.restore then
+local snap = item.restore
+item.restore = nil
+MK.restoreOrb(orbiters[#orbiters], snap)
 end
 say("Following: " .. #orbiters .. " item(s)")
 end
@@ -2328,6 +2657,7 @@ giving = false
 end)
 end
 giveItem = give
+MK.giveItem = give
 local function closePanel()
 panel.Visible = false
 panelKind = nil
@@ -2352,7 +2682,7 @@ end
 return missingList
 end
 local function equipBack(item)
-item.tries, item.retried, item.as = 0, nil, TAP[TAP.index][2]
+item.tries, item.retried, item.as, item.restore = 0, nil, TAP[TAP.index][2], nil
 give(item)
 end
 local function reopenMine()
@@ -2465,7 +2795,17 @@ end)
 end
 end
 for _, orb in ipairs(orbiters) do
-local frame = make("Frame", { Size = UDim2.new(1, -6, 0, 58), BackgroundColor3 = CELL, BorderSizePixel = 0, ZIndex = 6 }, panelList)
+local frame = make("Frame", { Size = UDim2.new(1, -6, 0, orb.item and 86 or 58), BackgroundColor3 = CELL, BorderSizePixel = 0, ZIndex = 6 }, panelList)
+if orb.item then
+local on = MK.bt and MK.bt.saved and MK.bt.saved.id == tonumber(orb.item.id)
+local useBtn = button(frame, on and "Btool look: selected" or "Use for btool", UDim2.fromOffset(56, 58), UDim2.new(1, -60, 0, 24), on)
+useBtn.ZIndex = 7
+useBtn.Activated:Connect(function()
+MK.bt.useItem(orb.item)
+closePanel()
+openPanel("mine")
+end)
+end
 round(frame, 6)
 make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(58, 2), Size = UDim2.new(1, -64, 0, 20), Text = orb.name, TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 7 }, frame)
 local icon = make("ImageLabel", { BackgroundColor3 = BG, BorderSizePixel = 0, Position = UDim2.fromOffset(4, 5), Size = UDim2.fromOffset(48, 48), ScaleType = Enum.ScaleType.Fit, Image = orb.item and string.format("rbxthumb://type=Asset&id=%.0f&w=150&h=150", orb.item.id) or "", ZIndex = 7 }, frame)
@@ -2496,7 +2836,17 @@ end)
 end
 end
 for _, item in ipairs(missing) do
-local frame = make("Frame", { Size = UDim2.new(1, -6, 0, 38), BackgroundColor3 = CELL, BorderSizePixel = 0, ZIndex = 6 }, panelList)
+local frame = make("Frame", { Size = UDim2.new(1, -6, 0, 68), BackgroundColor3 = CELL, BorderSizePixel = 0, ZIndex = 6 }, panelList)
+do
+local on = MK.bt and MK.bt.saved and MK.bt.saved.id == tonumber(item.id)
+local useBtn = button(frame, on and "Btool look: selected" or "Use for btool", UDim2.fromOffset(40, 38), UDim2.new(1, -44, 0, 24), on)
+useBtn.ZIndex = 7
+useBtn.Activated:Connect(function()
+MK.bt.useItem(item)
+closePanel()
+openPanel("mine")
+end)
+end
 round(frame, 6)
 local icon = make("ImageLabel", { BackgroundColor3 = BG, BorderSizePixel = 0, Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(30, 30), ScaleType = Enum.ScaleType.Fit, Image = string.format("rbxthumb://type=Asset&id=%.0f&w=150&h=150", item.id), ZIndex = 7 }, frame)
 round(icon, 5)
@@ -2561,6 +2911,7 @@ line("- Tap gives: pick Orbit, Wear or Tool, then tap an item to get it.")
 line("- Tap + on an item to save it in a folder. Your folders are in the Saved tab.")
 line("- Hat moves > Moves: Speed, Range and Spread are above the list of moves.")
 line("- Hold an item (Tool) and walk close to a player: tap the Put prompt on them to put the item on that player.")
+line("- Btool tab: get the Move tool, equip it, tap one of your items and drag the arrows (or use the X / Y / Z buttons). Anchor keeps it still and solid for you. Builds tab section: save what you built and rebuild it later. In Mine, Use for btool gives the tool that item look.")
 line("- Clear hats removes the items you are using. Reset is in the top bar. A+ and A- change the window zoom.")
 line("- This only works on [UP] Just a Baseplate. Join its Roblox community server first.")
 local note = line("Important: if you had the maximum amount of items and cleared them, you have to tap Reset before you can use other items.", true, BLACK)
@@ -2572,11 +2923,873 @@ line("Follow DuaKNo", true, WHITE)
 line("Instagram: me_duakno")
 line("Discord: discord.gg/empgqd5qpq")
 end
-local PAGES = { items = itemsPage, saved = savedPage, moves = movesPage, held = heldPage, settings = settingsPage, info = MK.infoPage }
+MK.setupBtool = function()
+local bt = { file = "duakno_btool.json", step = 1, rotStep = 15, mode = "move", want = false, adorn = {} }
+MK.bt = bt
+local order = 0
+local scroll = scroller(MK.btoolPage, UDim2.fromOffset(6, 4), UDim2.new(1, -12, 1, -8))
+make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, scroll)
+local function row(height)
+order += 1
+return make("Frame", { LayoutOrder = order, BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, height or 28) }, scroll)
+end
+local function label(text, height)
+order += 1
+return make("TextLabel", { LayoutOrder = order, BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, height or 18), Text = text, TextColor3 = GREY, Font = Enum.Font.GothamBold, TextSize = 11, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top }, scroll)
+end
+local function cols(parent, names, lights)
+local out = {}
+for k, name in ipairs(names) do
+out[k] = button(parent, name, UDim2.new((k - 1) / #names, 2, 0, 0), UDim2.new(1 / #names, -4, 1, 0), lights and lights[k])
+end
+return out
+end
+local function paint(b, on)
+b.BackgroundColor3 = on and WHITE or CELL
+b.TextColor3 = on and BLACK or WHITE
+end
+
+-- saved look of the tool (stored in the executor workspace)
+pcall(function()
+if isfile and isfile(bt.file) then
+local data = HttpService:JSONDecode(readfile(bt.file))
+if type(data) == "table" and tonumber(data.id) then
+bt.saved = { id = tonumber(data.id), name = tostring(data.name or "") }
+end
+end
+end)
+function bt.persist()
+if not writefile then
+return
+end
+pcall(function()
+if bt.saved then
+writefile(bt.file, HttpService:JSONEncode(bt.saved))
+elseif delfile and isfile and isfile(bt.file) then
+delfile(bt.file)
+end
+end)
+end
+function bt.cleanLook(part)
+for _, child in ipairs(part:GetDescendants()) do
+if child:IsA("LuaSourceContainer") or child:IsA("JointInstance") or child:IsA("WeldConstraint") or child:IsA("Attachment") or child:IsA("TouchTransmitter") or child:IsA("NoCollisionConstraint") then
+pcall(child.Destroy, child)
+end
+end
+part.Name = "Handle"
+part.Anchored = false
+part.CanCollide = false
+part.CanTouch = false
+part.CanQuery = false
+part.Massless = true
+part.Transparency = 0
+local mag = part.Size.Magnitude
+if mag > 2.6 then
+local f = 2.6 / mag
+local mesh = part:FindFirstChildOfClass("SpecialMesh")
+if mesh then
+mesh.Scale = mesh.Scale * f
+end
+part.Size = part.Size * f
+end
+return part
+end
+function bt.loadLook()
+bt.look = nil
+local saved = bt.saved
+if not saved then
+return
+end
+task.spawn(function()
+local found
+local ok, objs = pcall(function()
+return game:GetObjects("rbxassetid://" .. string.format("%.0f", saved.id))
+end)
+if ok and type(objs) == "table" then
+for _, obj in ipairs(objs) do
+if not found then
+local h = obj:FindFirstChild("Handle", true)
+if not h and obj:IsA("BasePart") then
+h = obj
+end
+if h and h:IsA("BasePart") then
+found = h:Clone()
+end
+end
+pcall(obj.Destroy, obj)
+end
+end
+if not found then
+for _, orb in ipairs(orbiters) do
+if orb.item and tonumber(orb.item.id) == saved.id and orb.handle and orb.handle.Parent then
+found = orb.handle:Clone()
+break
+end
+end
+end
+if saved ~= bt.saved then
+return
+end
+bt.look = found and bt.cleanLook(found) or nil
+if bt.want then
+bt.giveTool()
+end
+bt.refresh()
+end)
+end
+
+-- the tool
+function bt.removeTool()
+bt.want = false
+bt.equipped = false
+if bt.tool then
+pcall(bt.tool.Destroy, bt.tool)
+bt.tool = nil
+end
+local char = me.Character
+if char then
+for _, child in ipairs(char:GetChildren()) do
+if child:IsA("Tool") and child:GetAttribute("DuaKNoBtool") then
+pcall(child.Destroy, child)
+end
+end
+end
+bt.select(nil)
+end
+function bt.giveTool()
+local backpack = me:FindFirstChildOfClass("Backpack")
+if not backpack then
+say("No backpack yet, try again")
+return
+end
+bt.want = true
+if bt.tool then
+pcall(bt.tool.Destroy, bt.tool)
+bt.tool = nil
+end
+local char = me.Character
+if char then
+for _, child in ipairs(char:GetChildren()) do
+if child:IsA("Tool") and child:GetAttribute("DuaKNoBtool") then
+pcall(child.Destroy, child)
+end
+end
+end
+local tool = Instance.new("Tool")
+tool.Name = "Move"
+tool.RequiresHandle = false
+tool.CanBeDropped = false
+tool.ToolTip = "Btool: tap one of your items to move it"
+tool:SetAttribute("DuaKNoBtool", true)
+if bt.saved and bt.saved.id then
+tool.TextureId = string.format("rbxthumb://type=Asset&id=%.0f&w=150&h=150", bt.saved.id)
+end
+tool.Equipped:Connect(function()
+bt.equipped = true
+bt.refresh()
+end)
+tool.Unequipped:Connect(function()
+bt.equipped = false
+bt.refresh()
+end)
+tool.Activated:Connect(function()
+bt.click()
+end)
+tool.Parent = backpack
+bt.tool = tool
+say("Move tool added to your backpack")
+end
+track(me.CharacterAdded:Connect(function()
+if bt.want then
+task.wait(1.5)
+if bt.want and not (bt.tool and bt.tool.Parent) then
+bt.giveTool()
+end
+end
+end))
+
+-- picking an item with the tool
+function bt.pick()
+local camera = Workspace.CurrentCamera
+if not camera then
+return nil
+end
+local mouse = me:GetMouse()
+local target = mouse.Target
+if target then
+for _, orb in ipairs(orbiters) do
+if orb.handle == target then
+return orb
+end
+end
+end
+local ray = camera:ScreenPointToRay(mouse.X, mouse.Y)
+local best, bestT
+for _, orb in ipairs(orbiters) do
+local handle = orb.handle
+if handle and handle.Parent then
+local offset = handle.Position - ray.Origin
+local t = offset:Dot(ray.Direction)
+if t > 0 and t < 800 then
+local d = (offset - ray.Direction * t).Magnitude
+local r = math.max(handle.Size.Magnitude * 0.55, 1.2)
+if d <= r and (not bestT or t < bestT) then
+best, bestT = orb, t
+end
+end
+end
+end
+return best
+end
+local MODE_NAMES = { move = "Move", rotate = "Rotate", weld = "Weld" }
+function bt.setMode(mode)
+bt.mode = mode
+bt.weldFrom = nil
+bt.buildAdorn()
+bt.refresh()
+end
+-- which side of the part the ray enters (normal in the part's own space)
+local function faceHit(part, origin, dir)
+local cf = part.CFrame
+local o = cf:PointToObjectSpace(origin)
+local d = cf:VectorToObjectSpace(dir)
+local half = part.Size / 2
+local tMin, tMax, hitAxis, hitSign = -math.huge, math.huge, nil, 1
+for _, axis in ipairs({ "X", "Y", "Z" }) do
+local oa, da, h = o[axis], d[axis], half[axis]
+if math.abs(da) < 1e-6 then
+if math.abs(oa) > h then
+return nil
+end
+else
+local t1, t2 = (-h - oa) / da, (h - oa) / da
+local sign = -1
+if t1 > t2 then
+t1, t2 = t2, t1
+sign = 1
+end
+if t1 > tMin then
+tMin, hitAxis, hitSign = t1, axis, sign
+end
+if t2 < tMax then
+tMax = t2
+end
+if tMin > tMax then
+return nil
+end
+end
+end
+if tMax < 0 or not hitAxis then
+return nil
+end
+return Vector3.new(hitAxis == "X" and hitSign or 0, hitAxis == "Y" and hitSign or 0, hitAxis == "Z" and hitSign or 0)
+end
+function bt.weldClick(orb)
+local first = bt.weldFrom
+if first and not (first.handle and first.handle.Parent and table.find(orbiters, first)) then
+first = nil
+bt.weldFrom = nil
+end
+if not first then
+if orb then
+bt.weldFrom = orb
+bt.select(orb)
+say("Weld: now tap the side of the other item")
+else
+say("Weld: tap one of your items first")
+end
+bt.refresh()
+return
+end
+if not orb then
+bt.weldFrom = nil
+say("Weld cancelled")
+bt.refresh()
+return
+end
+if orb == first then
+say("Pick a different item to weld to")
+return
+end
+bt.take(orb)
+bt.pin(orb)
+bt.take(first)
+bt.pin(first)
+local base = MK.btCf(orb, 0)
+local camera = Workspace.CurrentCamera
+local mouse = me:GetMouse()
+local normal
+if camera then
+local ray = camera:ScreenPointToRay(mouse.X, mouse.Y)
+normal = faceHit(orb.handle, ray.Origin, ray.Direction)
+end
+normal = normal or Vector3.yAxis
+local halfB = orb.handle.Size / 2
+local halfA = first.handle.Size / 2
+local offset = Vector3.new(normal.X * (halfB.X + halfA.X), normal.Y * (halfB.Y + halfA.Y), normal.Z * (halfB.Z + halfA.Z))
+local newCf = base * CFrame.new(offset)
+first.bt.cf = newCf
+first.bt.weld = { to = orb, rel = base:ToObjectSpace(newCf) }
+local nc = Instance.new("NoCollisionConstraint")
+nc.Name = "DuaKNoWeldNC"
+nc.Part0 = first.handle
+nc.Part1 = orb.handle
+nc.Parent = first.handle
+bt.weldFrom = nil
+say("Welded " .. tostring(first.name) .. " to " .. tostring(orb.name))
+bt.select(first)
+end
+function bt.click()
+local orb = bt.pick()
+if bt.mode == "weld" then
+bt.weldClick(orb)
+return
+end
+if orb then
+bt.select(orb)
+else
+bt.select(nil)
+end
+end
+function bt.pin(orb)
+local b = orb and orb.bt
+if b and not b.pinned then
+b.pinned = true
+b.collide = false
+b.cf = orb.lastCF or orb.handle.CFrame
+end
+end
+function bt.take(orb)
+if not orb.bt then
+local cf = (orb.free and orb.lastCF) or orb.handle.CFrame
+setState(orb, nil)
+orb.bt = { pinned = true, collide = false, cf = cf }
+end
+return orb.bt
+end
+function bt.clearAdorn()
+for _, obj in ipairs(bt.adorn) do
+pcall(obj.Destroy, obj)
+end
+bt.adorn = {}
+end
+function bt.buildAdorn()
+bt.clearAdorn()
+local orb = bt.sel
+if not (orb and orb.bt and orb.handle.Parent) then
+return
+end
+local handle = orb.handle
+table.insert(bt.adorn, make("SelectionBox", { Adornee = handle, Color3 = WHITE, LineThickness = 0.02, SurfaceTransparency = 1, Visible = bt.equipped == true }, gui))
+local start
+if bt.mode == "move" then
+local hs = make("Handles", { Adornee = handle, Style = Enum.HandlesStyle.Movement, Color3 = Color3.fromRGB(255, 255, 255), Visible = bt.equipped == true }, gui)
+hs.MouseButton1Down:Connect(function()
+bt.pin(orb)
+if orb.bt then
+start = orb.bt.cf
+end
+end)
+hs.MouseDrag:Connect(function(face, distance)
+if not (start and orb.bt) then
+return
+end
+orb.bt.cf = start + start:VectorToWorldSpace(Vector3.FromNormalId(face)) * distance
+MK.btWeldSync(orb)
+end)
+hs.MouseButton1Up:Connect(function()
+start = nil
+bt.refresh(true)
+end)
+table.insert(bt.adorn, hs)
+elseif bt.mode == "rotate" then
+local arc = make("ArcHandles", { Adornee = handle, Color3 = Color3.fromRGB(255, 255, 255), Visible = bt.equipped == true }, gui)
+arc.MouseButton1Down:Connect(function()
+bt.pin(orb)
+if orb.bt then
+start = orb.bt.cf
+end
+end)
+arc.MouseDrag:Connect(function(axis, angle)
+if not (start and orb.bt) then
+return
+end
+local v = axis == Enum.Axis.X and Vector3.xAxis or (axis == Enum.Axis.Y and Vector3.yAxis or Vector3.zAxis)
+orb.bt.cf = start * CFrame.fromAxisAngle(v, angle)
+MK.btWeldSync(orb)
+end)
+arc.MouseButton1Up:Connect(function()
+start = nil
+bt.refresh(true)
+end)
+table.insert(bt.adorn, arc)
+end
+end
+function bt.select(orb)
+bt.sel = orb
+if orb then
+bt.take(orb)
+say("Selected: " .. tostring(orb.name))
+end
+bt.buildAdorn()
+bt.refresh()
+end
+
+-- UI
+bt.bar = make("Frame", { Name = "BtoolModes", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -90), Size = UDim2.fromOffset(250, 58), BackgroundColor3 = Color3.fromRGB(20, 20, 20), BorderSizePixel = 0, Visible = false }, gui)
+round(bt.bar, 8)
+bt.barStatus = make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(6, 2), Size = UDim2.new(1, -12, 0, 18), Text = "", TextColor3 = GREY, Font = Enum.Font.GothamBold, TextSize = 10, TextWrapped = true }, bt.bar)
+bt.barButtons = {}
+for k, info in ipairs({ { "Move", "move" }, { "Rotate", "rotate" }, { "Weld", "weld" } }) do
+local b = button(bt.bar, info[1], UDim2.new((k - 1) / 3, 4, 0, 24), UDim2.new(1 / 3, -8, 0, 28), false)
+b.Activated:Connect(function()
+bt.setMode(info[2])
+end)
+bt.barButtons[info[2]] = b
+end
+label("Btool: get the Move tool, equip it and tap one of your items. Use the Move / Rotate / Weld buttons that show up while it is equipped.", 32)
+local r1 = row()
+local getBtn, removeBtn = table.unpack(cols(r1, { "Get btool", "Remove btool" }, { true, false }))
+getBtn.Activated:Connect(function()
+bt.giveTool()
+end)
+removeBtn.Activated:Connect(function()
+bt.removeTool()
+say("Move tool removed")
+end)
+bt.lookLabel = label("Tool look: default", 18)
+local rLook = row()
+local resetLook = table.unpack(cols(rLook, { "Reset tool look to default" }))
+resetLook.Activated:Connect(function()
+bt.saved = nil
+bt.look = nil
+bt.persist()
+if bt.want then
+bt.giveTool()
+end
+bt.refresh()
+end)
+label("All my hats", 18)
+local r2 = row()
+local hatBtn, anchorAllBtn, releaseAllBtn = table.unpack(cols(r2, { "Hat moves: ON", "Anchor all", "Release all" }))
+hatBtn.Activated:Connect(function()
+MK.hatMovesOff = not MK.hatMovesOff
+if not MK.hatMovesOff then
+for _, orb in ipairs(orbiters) do
+orb.freezeCf = nil
+end
+end
+bt.refresh()
+say(MK.hatMovesOff and "Hat moves are OFF, hats stay where they are" or "Hat moves are back ON")
+end)
+anchorAllBtn.Activated:Connect(function()
+for _, orb in ipairs(orbiters) do
+if orb.handle and orb.handle.Parent then
+bt.take(orb)
+bt.pin(orb)
+end
+end
+bt.buildAdorn()
+bt.refresh()
+say("All hats anchored in place")
+end)
+releaseAllBtn.Activated:Connect(function()
+for _, orb in ipairs(orbiters) do
+orb.bt = nil
+end
+bt.select(nil)
+say("All hats back to hat moves")
+end)
+bt.selLabel = label("Selected: none", 18)
+local r3 = row()
+bt.anchorBtn, bt.modeBtn = table.unpack(cols(r3, { "Anchor: -", "Mode: Move" }))
+bt.anchorBtn.Activated:Connect(function()
+local orb = bt.sel
+local b = orb and orb.bt
+if not b then
+return
+end
+if b.pinned then
+b.pinned = false
+b.collide = true
+else
+bt.pin(orb)
+end
+bt.refresh()
+end)
+bt.modeBtn.Activated:Connect(function()
+bt.setMode(bt.mode == "move" and "rotate" or (bt.mode == "rotate" and "weld" or "move"))
+end)
+local r4 = row()
+local releaseBtn, deselectBtn, unweldBtn = table.unpack(cols(r4, { "Back to hat moves", "Deselect", "Unweld" }))
+unweldBtn.Activated:Connect(function()
+local orb = bt.sel
+if orb and orb.bt and orb.bt.weld then
+orb.bt.weld = nil
+for _, child in ipairs(orb.handle:GetChildren()) do
+if child.Name == "DuaKNoWeldNC" then
+child:Destroy()
+end
+end
+say("Unwelded")
+end
+end)
+releaseBtn.Activated:Connect(function()
+local orb = bt.sel
+if orb then
+orb.bt = nil
+end
+bt.select(nil)
+end)
+deselectBtn.Activated:Connect(function()
+bt.select(nil)
+end)
+label("Move (world axes)", 18)
+local r5 = row()
+local dirs = { { "X-", Vector3.new(-1, 0, 0) }, { "X+", Vector3.new(1, 0, 0) }, { "Y-", Vector3.new(0, -1, 0) }, { "Y+", Vector3.new(0, 1, 0) }, { "Z-", Vector3.new(0, 0, -1) }, { "Z+", Vector3.new(0, 0, 1) } }
+local dirNames = {}
+for k, info in ipairs(dirs) do
+dirNames[k] = info[1]
+end
+local dirButtons = cols(r5, dirNames)
+for k, info in ipairs(dirs) do
+MK.bindRepeat(dirButtons[k], function()
+local orb = bt.sel
+if not (orb and orb.bt) then
+return
+end
+bt.pin(orb)
+orb.bt.cf = orb.bt.cf + info[2] * bt.step
+MK.btWeldSync(orb)
+end)
+end
+local r6 = row(26)
+MK.stepper(r6, "Step", bt.step, UDim2.new(), UDim2.fromScale(1, 1), 0.05, 100, function()
+return bt.step < 2 and 0.25 or 1
+end, function(n)
+bt.step = n
+end, 56)
+label("Rotation (degrees)", 18)
+bt.rotShow = {}
+for index, name in ipairs({ "Rot X", "Rot Y", "Rot Z" }) do
+local rr = row(26)
+bt.rotShow[index] = MK.stepper(rr, name, 0, UDim2.new(), UDim2.fromScale(1, 1), -360, 360, function()
+return bt.rotStep
+end, function(n)
+local orb = bt.sel
+if not (orb and orb.bt) then
+return
+end
+bt.pin(orb)
+local rx, ry, rz = orb.bt.cf:ToEulerAnglesYXZ()
+local r = { math.deg(rx), math.deg(ry), math.deg(rz) }
+r[index] = n
+orb.bt.cf = CFrame.new(orb.bt.cf.Position) * CFrame.fromEulerAnglesYXZ(math.rad(r[1]), math.rad(r[2]), math.rad(r[3]))
+MK.btWeldSync(orb)
+end, 56)
+end
+local r7 = row(26)
+MK.stepper(r7, "Rot step", bt.rotStep, UDim2.new(), UDim2.fromScale(1, 1), 1, 90, function()
+return 5
+end, function(n)
+bt.rotStep = n
+end, 56)
+label("Anchor = the item stays where you put it and everyone still sees it. Anchor OFF = it drops and rolls like a normal part. Anchored items are always solid for you.", 44)
+
+-- BUILDS: save what you built, rebuild it in front of you later
+label("Builds", 18)
+local BUILD_FILE = "duakno_builds.json"
+local store = { builds = {}, auto = nil }
+pcall(function()
+if isfile and isfile(BUILD_FILE) then
+local data = HttpService:JSONDecode(readfile(BUILD_FILE))
+if type(data) == "table" then
+store.builds = type(data.builds) == "table" and data.builds or {}
+store.auto = type(data.auto) == "string" and data.auto or nil
+end
+end
+end)
+local function saveStore()
+if not writefile then
+say("This executor can't write files, builds are kept until you leave")
+return
+end
+pcall(function()
+writefile(BUILD_FILE, HttpService:JSONEncode(store))
+end)
+end
+local function findBuild(name)
+for index, build in ipairs(store.builds) do
+if build.name == name then
+return build, index
+end
+end
+return nil
+end
+function bt.captureBuild()
+local root = rootOf(me)
+if not root then
+return nil
+end
+local look = root.CFrame.LookVector
+local frame = CFrame.new(root.Position) * CFrame.Angles(0, math.atan2(-look.X, -look.Z), 0)
+local list, index = {}, {}
+for _, orb in ipairs(orbiters) do
+local b = orb.bt
+if b and b.pinned and orb.item and orb.item.id and orb.handle.Parent then
+table.insert(list, { id = string.format("%.0f", orb.item.id), name = tostring(orb.item.name or orb.name), cf = { frame:ToObjectSpace(b.cf):GetComponents() } })
+index[orb] = #list
+end
+end
+for orb, i in pairs(index) do
+local w = orb.bt.weld
+if w and index[w.to] then
+list[i].weld = { to = index[w.to], rel = { w.rel:GetComponents() } }
+end
+end
+return list
+end
+local loadingBuild = false
+function bt.loadBuild(name)
+local build = findBuild(name)
+if not build then
+say("Build not found")
+return
+end
+if loadingBuild then
+say("Already building")
+return
+end
+loadingBuild = true
+task.spawn(function()
+local root
+for _ = 1, 40 do
+root = rootOf(me)
+if root then
+break
+end
+task.wait(0.25)
+end
+if not root then
+loadingBuild = false
+say("No character yet, try again")
+return
+end
+bt.select(nil)
+MK.clearAll()
+task.wait(1)
+root = rootOf(me) or root
+local look = root.CFrame.LookVector
+local frame = CFrame.new(root.Position) * CFrame.Angles(0, math.atan2(-look.X, -look.Z), 0) * CFrame.new(0, 0, -8)
+local items = {}
+for i, e in ipairs(build.items) do
+local item = { id = tonumber(e.id) or 0, name = e.name }
+item.restore = { bt = { pinned = true, collide = false, cf = frame * CFrame.new(table.unpack(e.cf)) } }
+items[i] = item
+MK.giveItem(item)
+end
+local orbOf = {}
+local deadline = os.clock() + 60
+repeat
+local got = 0
+for i, item in ipairs(items) do
+if not orbOf[i] then
+for _, orb in ipairs(orbiters) do
+if orb.item == item and orb.bt then
+orbOf[i] = orb
+break
+end
+end
+end
+if orbOf[i] then
+got += 1
+end
+end
+say("Building: " .. got .. "/" .. #items)
+if got >= #items then
+break
+end
+task.wait(0.5)
+until os.clock() > deadline
+for i, e in ipairs(build.items) do
+local child, parent = orbOf[i], e.weld and orbOf[e.weld.to]
+if child and parent and child.bt and parent.bt then
+child.bt.weld = { to = parent, rel = CFrame.new(table.unpack(e.weld.rel)) }
+local nc = Instance.new("NoCollisionConstraint")
+nc.Name = "DuaKNoWeldNC"
+nc.Part0 = child.handle
+nc.Part1 = parent.handle
+nc.Parent = child.handle
+end
+end
+loadingBuild = false
+say("Build ready: " .. tostring(name))
+end)
+end
+local buildRow = row(28)
+local nameBox = make("TextBox", { Position = UDim2.new(0, 0, 0, 0), Size = UDim2.new(0.62, -4, 1, 0), BackgroundColor3 = CELL, TextColor3 = WHITE, PlaceholderText = "Build name", PlaceholderColor3 = GREY, Text = "", ClearTextOnFocus = false, Font = Enum.Font.GothamBold, TextSize = 11, BorderSizePixel = 0 }, buildRow)
+round(nameBox)
+local saveBuildBtn = button(buildRow, "Save build", UDim2.new(0.62, 2, 0, 0), UDim2.new(0.38, -2, 1, 0), true)
+order += 1
+local buildList = make("Frame", { LayoutOrder = order, BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, -8, 0, 0) }, scroll)
+make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, buildList)
+local function refreshBuilds()
+for _, child in ipairs(buildList:GetChildren()) do
+if child:IsA("Frame") then
+child:Destroy()
+end
+end
+for index, build in ipairs(store.builds) do
+local frame = make("Frame", { LayoutOrder = index, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 28) }, buildList)
+make("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(0.4, -4, 1, 0), Text = build.name .. " (" .. #build.items .. ")", TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, frame)
+local loadBtn = button(frame, "Build", UDim2.new(0.4, 0, 0, 0), UDim2.new(0.18, -2, 1, 0), true)
+local autoBtn = button(frame, store.auto == build.name and "Auto: ON" or "Auto: OFF", UDim2.new(0.58, 0, 0, 0), UDim2.new(0.27, -2, 1, 0), store.auto == build.name)
+local delBtn = button(frame, "Del", UDim2.new(0.85, 0, 0, 0), UDim2.new(0.15, 0, 1, 0), false)
+loadBtn.Activated:Connect(function()
+bt.loadBuild(build.name)
+end)
+autoBtn.Activated:Connect(function()
+store.auto = store.auto ~= build.name and build.name or nil
+saveStore()
+refreshBuilds()
+say(store.auto and ("Auto build on execute: " .. build.name) or "Auto build is off")
+end)
+delBtn.Activated:Connect(function()
+local _, at = findBuild(build.name)
+if at then
+table.remove(store.builds, at)
+end
+if store.auto == build.name then
+store.auto = nil
+end
+saveStore()
+refreshBuilds()
+end)
+end
+end
+saveBuildBtn.Activated:Connect(function()
+local name = nameBox.Text:gsub("^%s+", ""):gsub("%s+$", "")
+if name == "" then
+say("Type a build name first")
+return
+end
+local list = bt.captureBuild()
+if not list or #list == 0 then
+say("Nothing to save. Anchor some items first")
+return
+end
+local build, at = findBuild(name)
+if build then
+build.items = list
+else
+table.insert(store.builds, { name = name, items = list })
+end
+saveStore()
+refreshBuilds()
+say("Saved build " .. name .. " (" .. #list .. " items)")
+end)
+refreshBuilds()
+label("Save = every anchored item you have now, with welds. Build = clears your hats, gets the same ones and rebuilds in front of you. Auto = does that when you execute.", 44)
+if store.auto and findBuild(store.auto) then
+task.delay(4, function()
+bt.loadBuild(store.auto)
+end)
+end
+
+function bt.refresh(keepAdorn)
+local orb = bt.sel
+local b = orb and orb.bt
+bt.selLabel.Text = orb and ("Selected: " .. tostring(orb.name)) or "Selected: none"
+bt.anchorBtn.Text = "Anchor: " .. (b and (b.pinned and "ON" or "OFF") or "-")
+paint(bt.anchorBtn, b and b.pinned)
+bt.modeBtn.Text = "Mode: " .. MODE_NAMES[bt.mode]
+bt.bar.Visible = bt.equipped == true
+for key, btn in pairs(bt.barButtons) do
+paint(btn, bt.mode == key)
+end
+if bt.mode == "weld" then
+bt.barStatus.Text = bt.weldFrom and "Weld: tap the side of the other item" or "Weld: tap the item you want to attach"
+elseif bt.mode == "rotate" then
+bt.barStatus.Text = "Rotate: tap an item, drag the rings"
+else
+bt.barStatus.Text = "Move: tap an item, drag the arrows"
+end
+hatBtn.Text = MK.hatMovesOff and "Hat moves: OFF" or "Hat moves: ON"
+paint(hatBtn, not MK.hatMovesOff)
+bt.lookLabel.Text = "Tool look: " .. (bt.saved and (bt.saved.name ~= "" and bt.saved.name or tostring(bt.saved.id)) or "default")
+if b then
+local rx, ry, rz = b.cf:ToEulerAnglesYXZ()
+local values = { rx, ry, rz }
+for i = 1, 3 do
+bt.rotShow[i](math.floor(math.deg(values[i]) + 0.5))
+end
+end
+for _, obj in ipairs(bt.adorn) do
+obj.Visible = bt.equipped == true
+end
+end
+track(RunService.Heartbeat:Connect(function()
+local orb = bt.sel
+if orb and not (orb.bt and orb.handle.Parent and table.find(orbiters, orb)) then
+bt.select(nil)
+end
+MK.walkSweep()
+end))
+function bt.useItem(item)
+bt.saved = { id = tonumber(item.id) or 0, name = tostring(item.name or "") }
+bt.persist()
+bt.loadLook()
+bt.refresh()
+say("Btool will look like " .. tostring(item.name))
+end
+function bt.cleanup()
+bt.want = false
+if bt.tool then
+pcall(bt.tool.Destroy, bt.tool)
+bt.tool = nil
+end
+bt.clearAdorn()
+for proxy in pairs(MK.walkOwner) do
+MK.walkOwner[proxy] = nil
+pcall(proxy.Destroy, proxy)
+end
+if bt.bar then
+pcall(bt.bar.Destroy, bt.bar)
+end
+end
+bt.refresh()
+if bt.saved then
+bt.loadLook()
+end
+end
+
+-- drops and btool pins that the game removes come back at the same spot
+function MK.snapshot(orb)
+if orb.bt then
+local b = orb.bt
+return { bt = { pinned = b.pinned, collide = b.collide, cf = b.pinned and b.cf or (orb.lastCF or b.cf) } }
+elseif orb.state == "drop" and orb.lastCF then
+return { drop = orb.lastCF }
+end
+return nil
+end
+function MK.restoreOrb(orb, r)
+if r.bt then
+setState(orb, nil)
+orb.bt = r.bt
+elseif r.drop then
+setState(orb, "drop")
+orb.toss = false
+orb.dropAt = r.drop
+end
+end
+
+MK.setupBtool()
+local PAGES = { items = itemsPage, saved = savedPage, moves = movesPage, held = heldPage, btool = MK.btoolPage, settings = settingsPage, info = MK.infoPage }
 local function showTab(name)
 closePanel()
 CATEGORIES.tab = name
-for _, frame in ipairs({ itemsPage, savedPage, movesPage, heldPage, settingsPage, MK.infoPage }) do
+for _, frame in ipairs({ itemsPage, savedPage, movesPage, heldPage, MK.btoolPage, settingsPage, MK.infoPage }) do
 frame.Visible = false
 end
 if PAGES[name] then
@@ -3693,6 +4906,9 @@ end
 table.clear(orbiters)
 if MK.give then
 MK.give.clear()
+end
+if MK.bt then
+MK.bt.cleanup()
 end
 gui:Destroy()
 end
