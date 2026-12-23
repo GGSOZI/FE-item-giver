@@ -582,22 +582,28 @@ make("UIStroke", { Color = WHITE, Transparency = 0.7 }, main)
 local uiScale = make("UIScale", { Scale = 1 }, main)
 local fullSize = UDim2.fromOffset(W, H)
 local header = make("Frame", { Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = BAR, BorderSizePixel = 0, Active = true }, main)
-local title = make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -354, 1, 0), Text = "[UP] Just a Baseplate item giver", TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, header)
+local title = make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -244, 1, 0), Text = "[UP] Just a Baseplate item giver", TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, header)
 local minBtn = button(header, "-", UDim2.new(1, -68, 0, 5), UDim2.fromOffset(28, 26))
 MK.closeBtn = button(header, "X", UDim2.new(1, -34, 0, 5), UDim2.fromOffset(28, 26))
-MK.zoomIn = button(header, "A+", UDim2.new(1, -100, 0, 5), UDim2.fromOffset(28, 26))
-MK.zoomOut = button(header, "A-", UDim2.new(1, -132, 0, 5), UDim2.fromOffset(28, 26))
-MK.resetBtn = button(header, "Reset", UDim2.new(1, -186, 0, 5), UDim2.fromOffset(48, 26))
-MK.clearHatsBtn = button(header, "Clear hats", UDim2.new(1, -266, 0, 5), UDim2.fromOffset(76, 26), true)
-MK.allOrbitBtn = button(header, "All Orbit", UDim2.new(1, -336, 0, 5), UDim2.fromOffset(64, 26))
+MK.resetBtn = button(header, "Respawn", UDim2.new(1, -142, 0, 5), UDim2.fromOffset(70, 26))
+MK.clearHatsBtn = button(header, "Clear hats", UDim2.new(1, -228, 0, 5), UDim2.fromOffset(82, 26), true)
 MK.sidebar = make("Frame", { Position = UDim2.fromOffset(0, 36), Size = UDim2.new(0, SIDE, 1, -36), BackgroundColor3 = Color3.fromRGB(18, 18, 18), BorderSizePixel = 0 }, main)
 local body = make("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(SIDE, 36), Size = UDim2.new(1, -SIDE, 1, -36) }, main)
 local resizeGrip = make("TextButton", { Text = "//", Size = UDim2.fromOffset(22, 22), Position = UDim2.new(1, -24, 1, -24), BackgroundColor3 = CELL, BackgroundTransparency = 0.2, TextColor3 = GREY, Font = Enum.Font.GothamBold, TextSize = 11, BorderSizePixel = 0, ZIndex = 20 }, main)
 round(resizeGrip, 6)
-local TABS = { { "items", "Items" }, { "saved", "Saved" }, { "mine", "Mine" }, { "moves", "Hat moves" }, { "held", "Held" }, { "btool", "Btool" }, { "animate", "Animate" }, { "builds", "Builds" }, { "settings", "Settings" }, { "info", "Info" } }
+local TABS = { { "items", "Items" }, { "saved", "Saved" }, { "mine", "My items" }, { "moves", "Hat moves" }, { "held", "Hold pose" }, { "btool", "Builds and\nbtool" }, { "animate", "Animate" }, { "settings", "Settings" }, { "info", "Help" } }
 local tabButtons = {}
-for index, info in ipairs(TABS) do
-tabButtons[info[1]] = button(MK.sidebar, info[2], UDim2.fromOffset(6, 5 + (index - 1) * 26), UDim2.new(1, -12, 0, 23))
+do
+local y = 4
+for _, info in ipairs(TABS) do
+local tall = string.find(info[2], "\n") ~= nil
+local b = button(MK.sidebar, info[2], UDim2.fromOffset(6, y), UDim2.new(1, -12, 0, tall and 34 or 23))
+if tall then
+b.TextTruncate = Enum.TextTruncate.None
+end
+tabButtons[info[1]] = b
+y += (tall and 34 or 23) + 3
+end
 end
 local function page(name)
 return make("Frame", { Name = name, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, -26), Visible = false }, body)
@@ -606,7 +612,26 @@ local itemsPage, savedPage, movesPage, heldPage, settingsPage = page("Items"), p
 MK.infoPage = page("Info")
 MK.btoolPage = page("Btool")
 MK.animPage = page("Animate")
-MK.buildsPage = page("Builds")
+do
+local names = { { "btool", "Btool" }, { "builds", "Builds" }, { "gun", "Gun" } }
+local frames, tabs = {}, {}
+local function show(active)
+for key, frame in pairs(frames) do
+frame.Visible = key == active
+tabs[key].BackgroundColor3 = key == active and WHITE or CELL
+tabs[key].TextColor3 = key == active and BLACK or WHITE
+end
+end
+for k, info in ipairs(names) do
+frames[info[1]] = make("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 34), Size = UDim2.new(1, 0, 1, -34) }, MK.btoolPage)
+tabs[info[1]] = button(MK.btoolPage, info[2], UDim2.new((k - 1) / 3, 6, 0, 4), UDim2.new(1 / 3, -9, 0, 26))
+tabs[info[1]].Activated:Connect(function()
+show(info[1])
+end)
+end
+MK.btoolView, MK.buildsPage, MK.gunPage = frames.btool, frames.builds, frames.gun
+show("btool")
+end
 itemsPage.Visible = true
 local status = make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 8, 1, -24), Size = UDim2.new(1, -150, 0, 22), Text = "", TextColor3 = GREY, Font = Enum.Font.Gotham, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, body)
 local function cellPos(slotNumber, per, y)
@@ -796,7 +821,7 @@ local refreshSaved
 local searchBox = make("TextBox", { Position = UDim2.fromOffset(6, 4), Size = UDim2.new(1, -150, 0, 28), BackgroundColor3 = CELL, BorderSizePixel = 0, Text = "", PlaceholderText = "Search name or paste an ID...", PlaceholderColor3 = GREY, TextColor3 = WHITE, Font = Enum.Font.Gotham, TextSize = 13, ClearTextOnFocus = false }, itemsPage)
 round(searchBox)
 make("UIPadding", { PaddingLeft = UDim.new(0, 8) }, searchBox)
-MK.searchBtn = button(itemsPage, "Go", UDim2.new(1, -56, 0, 4), UDim2.fromOffset(50, 28), true)
+MK.searchBtn = button(itemsPage, "Find", UDim2.new(1, -56, 0, 4), UDim2.fromOffset(50, 28), true)
 MK.sortBtn = button(itemsPage, MK.SORTS[1][1], UDim2.new(1, -140, 0, 4), UDim2.fromOffset(78, 28))
 local function set(...)
 local result = {}
@@ -888,7 +913,7 @@ MK.hatSize, MK.tilt, MK.faceIndex = 1, 0, 1
 MK.pulse, MK.anchorMouse, MK.autoSwitch = false, false, false
 MK.movesFrames = {}
 do
-local subTabs = { { "pick", "Moves" }, { "ctl", "Controls" } }
+local subTabs = { { "pick", "Moves" }, { "ctl", "Options" } }
 local subButtons = {}
 local function paintSub(active)
 for key, b in pairs(subButtons) do
@@ -989,7 +1014,7 @@ MK.heldScroll = scroller(heldPage, UDim2.new(), UDim2.fromScale(1, 1))
 MK.heldScroll.AutomaticCanvasSize = Enum.AutomaticSize.None
 MK.heldScroll.CanvasSize = UDim2.fromOffset(0, 336)
 local scopeBtn = button(MK.heldScroll, "Editing: -", cellPos(1, 2, 4))
-MK.heldReset = button(MK.heldScroll, "Reset", cellPos(2, 2, 4))
+MK.heldReset = button(MK.heldScroll, "Reset pose", cellPos(2, 2, 4))
 MK.heldInfo = make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 34), Size = UDim2.new(1, -20, 0, 28), Text = "", TextColor3 = GREY, Font = Enum.Font.Gotham, TextSize = 11, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top }, MK.heldScroll)
 MK.HELD_FIELDS = { { "X", -30, 30 }, { "Y", -30, 30 }, { "Z", -30, 30 }, { "RX", -360, 360 }, { "RY", -360, 360 }, { "RZ", -360, 360 } }
 do
@@ -1076,8 +1101,8 @@ end
 refreshHeld()
 end)
 end
-local useAll = button(MK.heldScroll, "Use for all items", cellPos(1, 2, 254))
-local fromAll = button(MK.heldScroll, "Copy from all", cellPos(2, 2, 254))
+local useAll = button(MK.heldScroll, "Make default", cellPos(1, 2, 254))
+local fromAll = button(MK.heldScroll, "Use default", cellPos(2, 2, 254))
 useAll.Activated:Connect(function()
 local key = held.key()
 if key == "default" then
@@ -1103,7 +1128,13 @@ end)
 end
 caption(MK.heldScroll, "Every item remembers its own hold. Tap - or + to nudge, hold the button to keep going. Saved to duakno_held.json.", 288, 44)
 -- ===== SETTINGS PAGE =====
-caption(settingsPage, "Item size", 4)
+MK.settingsScroll = scroller(settingsPage, UDim2.new(), UDim2.fromScale(1, 1))
+caption(MK.settingsScroll, "Window", 4)
+MK.zoomOut = button(MK.settingsScroll, "Zoom -", cellPos(1, 2, 24))
+MK.zoomIn = button(MK.settingsScroll, "Zoom +", cellPos(2, 2, 24))
+MK.zoomResetBtn = button(MK.settingsScroll, "Reset zoom", cellPos(1, 2, 54))
+MK.sizeResetBtn = button(MK.settingsScroll, "Reset size", cellPos(2, 2, 54))
+caption(MK.settingsScroll, "Item icon size", 90)
 local sizeButtons = {}
 local function applyCellSize(w)
 cellW = w
@@ -1118,29 +1149,27 @@ refreshSaved()
 end
 end
 for k, info in ipairs({ { "Small", 72 }, { "Medium", 92 }, { "Large", 120 } }) do
-local b = button(settingsPage, info[1], cellPos(k, 3, 24))
+local b = button(MK.settingsScroll, info[1], cellPos(k, 3, 110))
 b:SetAttribute("W", info[2])
 sizeButtons[k] = b
 b.Activated:Connect(function()
 applyCellSize(info[2])
 end)
 end
-caption(settingsPage, "Window", 58)
-MK.sizeResetBtn = button(settingsPage, "Reset size", cellPos(1, 2, 78))
-MK.zoomResetBtn = button(settingsPage, "Reset zoom", cellPos(2, 2, 78))
-caption(settingsPage, "Run a game command (-gh 123, -rs, -ch ...)", 112)
-local runBox = make("TextBox", { Position = UDim2.fromOffset(6, 132), Size = UDim2.new(1, -66, 0, 28), BackgroundColor3 = CELL, BorderSizePixel = 0, Text = "", PlaceholderText = "-gh 1234", PlaceholderColor3 = GREY, TextColor3 = WHITE, Font = Enum.Font.Gotham, TextSize = 12, ClearTextOnFocus = false }, settingsPage)
+caption(MK.settingsScroll, "Run a game command (-gh 123, -rs, -ch ...)", 380)
+local runBox = make("TextBox", { Position = UDim2.fromOffset(6, 400), Size = UDim2.new(1, -66, 0, 28), BackgroundColor3 = CELL, BorderSizePixel = 0, Text = "", PlaceholderText = "-gh 1234", PlaceholderColor3 = GREY, TextColor3 = WHITE, Font = Enum.Font.Gotham, TextSize = 12, ClearTextOnFocus = false }, MK.settingsScroll)
 round(runBox)
 make("UIPadding", { PaddingLeft = UDim.new(0, 8) }, runBox)
-MK.runBtn = button(settingsPage, "Run", UDim2.new(1, -56, 0, 132), UDim2.fromOffset(50, 28), true)
-caption(settingsPage, "Command for clothes, gear and other items. Use {id}. Empty = equip on your screen only.", 168, 30)
-local templateBox = make("TextBox", { Position = UDim2.fromOffset(6, 200), Size = UDim2.new(1, -12, 0, 28), BackgroundColor3 = CELL, BorderSizePixel = 0, Text = "", PlaceholderText = "-shirt {id}", PlaceholderColor3 = GREY, TextColor3 = WHITE, Font = Enum.Font.Gotham, TextSize = 12, ClearTextOnFocus = false }, settingsPage)
+MK.runBtn = button(MK.settingsScroll, "Run", UDim2.new(1, -56, 0, 400), UDim2.fromOffset(50, 28), true)
+caption(MK.settingsScroll, "Your own command for clothes and gear. Use {id}. Leave empty for the default.", 200, 30)
+local templateBox = make("TextBox", { Position = UDim2.fromOffset(6, 232), Size = UDim2.new(1, -12, 0, 28), BackgroundColor3 = CELL, BorderSizePixel = 0, Text = "", PlaceholderText = "-shirt {id}", PlaceholderColor3 = GREY, TextColor3 = WHITE, Font = Enum.Font.Gotham, TextSize = 12, ClearTextOnFocus = false }, MK.settingsScroll)
 round(templateBox)
 make("UIPadding", { PaddingLeft = UDim.new(0, 8) }, templateBox)
 templateBox.FocusLost:Connect(function()
 cmdTemplate = templateBox.Text
 end)
-MK.offSaleBtn = button(settingsPage, "Off-sale items: ON", UDim2.fromOffset(6, 238), UDim2.new(1, -12, 0, 28))
+caption(MK.settingsScroll, "Search", 268)
+MK.offSaleBtn = button(MK.settingsScroll, "Off-sale items: ON", UDim2.fromOffset(6, 288), UDim2.new(1, -12, 0, 28))
 MK.offSaleBtn.Activated:Connect(function()
 MK.offSale = not MK.offSale
 table.clear(pageCache)
@@ -1150,15 +1179,17 @@ MK.offSaleBtn.TextColor3 = MK.offSale and BLACK or WHITE
 status.Text = "Search again to apply"
 end)
 MK.offSaleBtn.BackgroundColor3, MK.offSaleBtn.TextColor3 = WHITE, BLACK
+caption(MK.settingsScroll, "Clothes and gear", 146)
 MK.CLOTH_METHODS = { "Auto", "-gh", "-gs", "-gp", "Local only" }
 MK.clothIndex = 1
-MK.clothBtn = button(settingsPage, "Clothes method: Auto", UDim2.fromOffset(6, 272), UDim2.new(1, -12, 0, 28))
+MK.clothBtn = button(MK.settingsScroll, "Clothes method: Auto", UDim2.fromOffset(6, 166), UDim2.new(1, -12, 0, 28))
 MK.clothBtn.Activated:Connect(function()
 MK.clothIndex = MK.clothIndex % #MK.CLOTH_METHODS + 1
 MK.clothBtn.Text = "Clothes method: " .. MK.CLOTH_METHODS[MK.clothIndex]
 status.Text = "Auto = -gh, then -gs / -gp, then your screen"
 end)
-MK.socialBtn = button(settingsPage, "Wander: follow players / sit on heads: ON", UDim2.fromOffset(6, 306), UDim2.new(1, -12, 0, 28))
+caption(MK.settingsScroll, "Hat moves", 324)
+MK.socialBtn = button(MK.settingsScroll, "Wander: follow players / sit on heads: ON", UDim2.fromOffset(6, 344), UDim2.new(1, -12, 0, 28))
 MK.socialBtn.BackgroundColor3, MK.socialBtn.TextColor3 = WHITE, BLACK
 MK.socialBtn.Activated:Connect(function()
 MK.social = not (MK.social ~= false)
@@ -1209,7 +1240,7 @@ track(UserInputService.InputChanged:Connect(function(input)
 if resizing and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
 local dx = (input.Position.X - startPos.X) / uiScale.Scale
 local dy = (input.Position.Y - startPos.Y) / uiScale.Scale
-fullSize = UDim2.fromOffset(math.clamp(startSize.X + dx, 340, 1000), math.clamp(startSize.Y + dy, 280, 760))
+fullSize = UDim2.fromOffset(math.clamp(startSize.X + dx, 340, 1000), math.clamp(startSize.Y + dy, 310, 760))
 main.Size = fullSize
 end
 end))
@@ -2021,7 +2052,18 @@ end
 if not char then
 return nil
 end
+local rig, Core
+if MK.npcHeld and not (state == "wear" and orb.wearOn) then
+rig, Core = MK.npcHeld()
+end
 if state == "tool" then
+if rig then
+local hand = orb.held and Core.hand(rig)
+if hand then
+return hand * held.cframe(orb)
+end
+return rig.root * CFrame.new(0, 0.3, 0.9) * CFrame.Angles(0, math.pi, 0)
+end
 local arm = char:FindFirstChild("Right Arm") or char:FindFirstChild("RightHand")
 local root = char:FindFirstChild("HumanoidRootPart")
 if orb.held and arm then
@@ -2054,6 +2096,13 @@ local torso = char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")
 if torso then
 orb.wearPart, orb.wearOffset = torso, MK.torsoOffset(orb, torso)
 end
+end
+end
+if rig and orb.wearPart then
+local names = { Head = "Head", Torso = "Torso", UpperTorso = "Torso", ["Right Arm"] = "R Arm", ["Left Arm"] = "L Arm", ["Right Leg"] = "R Leg", ["Left Leg"] = "L Leg" }
+local key = names[orb.wearPart.Name]
+if key and rig.mid[key] then
+return Core.world(rig, key, CFrame.new(rig.mid[key]) * orb.wearOffset)
 end
 end
 if orb.wearPart then
@@ -3195,7 +3244,7 @@ if not orb.item then
 make("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = "?", TextColor3 = GREY, Font = Enum.Font.GothamBold, TextSize = 18, ZIndex = 8 }, icon)
 end
 local holder = make("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(56, 42), Size = UDim2.new(1, -60, 0, 26), ZIndex = 7 }, frame)
-for k, info in ipairs({ { "Orbit", "orbit" }, { "Wear", "wear" }, { "Tool", "tool" }, { "Drop", "drop" }, { "Del", "del" } }) do
+for k, info in ipairs({ { "Orbit", "orbit" }, { "Wear", "wear" }, { "Tool", "tool" }, { "Drop", "drop" }, { "Delete", "del" } }) do
 local b = button(holder, info[1], UDim2.new((k - 1) / 5, 2, 0, 0), UDim2.new(1 / 5, -4, 1, 0))
 b.ZIndex = 7
 b.Activated:Connect(function()
@@ -3318,15 +3367,20 @@ end
 line("[UP] Just a Baseplate item giver", true, WHITE)
 line("By DuaKNo")
 line("Basics", true, WHITE)
-line("- Items: search a name or paste item IDs, then tap Go. The button next to the search changes the sort: Relevance, Price low, Price high, Updated.")
+line("- Items: search a name or paste item IDs, then tap Find. The button next to the search changes the sort.")
 line("- Tap gives: pick Orbit, Wear or Tool, then tap an item to get it.")
-line("- Tap + on an item to save it in a folder. Your folders are in the Saved tab.")
-line("- Hat moves > Moves: Speed, Range and Spread are above the list of moves.")
-line("- Hold an item (Tool) and walk close to a player: tap the Put prompt on them to put the item on that player.")
-line("- Btool tab: get the Move tool, equip it, tap one of your items and drag the arrows (or use the X / Y / Z buttons). Anchor keeps it still and solid for you. Builds tab section: save what you built and rebuild it later. In Mine, Use for btool gives the tool that item look.")
-line("- Clear hats removes the items you are using. Reset is in the top bar. A+ and A- change the window zoom.")
+line("- Saved: tap + on an item to keep it in a folder.")
+line("- My items: change how each item is used, or delete it.")
+line("- Hat moves: pick a move in Moves. Who they follow and how they look is in Options.")
+line("- Hold pose: change how a tool item sits in your hand.")
+line("- Hold a tool item and walk close to a player, then tap Put on them.")
+line("- Builds and btool > Btool: get the Move tool, equip it and tap an item. Anchored items stay where you put them.")
+line("- Builds and btool > Builds: save what you built and load it later.")
+line("- Builds and btool > Gun: mark items as gun and bullet, then Make gun. Hold it like any tool and tap to shoot.")
+line("- Animate: mark items as body parts to make an NPC. Manage it in Animated things.")
+line("- Clear hats removes your items. Respawn resets your character. Zoom is in Settings.")
 line("- This only works on [UP] Just a Baseplate. Join its Roblox community server first.")
-local note = line("Important: if you had the maximum amount of items and cleared them, you have to tap Reset before you can use other items.", true, BLACK)
+local note = line("Important: if you had the maximum amount of items and cleared them, you have to tap Respawn before you can use other items.", true, BLACK)
 note.BackgroundTransparency = 0
 note.BackgroundColor3 = WHITE
 make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6) }, note)
@@ -3474,9 +3528,10 @@ function Core.capture(npc, list)
         bottom[e.part] = math.min(bottom[e.part] or math.huge, pos.Y - h)
         low = math.min(low or math.huge, pos.Y - h)
     end
-    npc.pivot = {}
+    npc.pivot, npc.mid, npc.low = {}, {}, {}
     for p, t in pairs(total) do
         local mid = t / num[p]
+        npc.mid[p], npc.low[p] = mid, bottom[p]
         local y = mid.Y
         if p == "R Arm" or p == "L Arm" then
             y = top[p] - (top[p] - bottom[p]) * 0.25
@@ -3582,16 +3637,38 @@ local function visit(npc, pos, k, now)
     return spot, emote, head and head.Position or target.Position, target.Position
 end
 
+function Core.pivot(npc, part)
+    local p = npc.pivot[part]
+    local a = npc.adj and npc.adj[part]
+    if p and a then
+        return p + Vector3.new(a.x or 0, a.y or 0, a.z or 0)
+    end
+    return p
+end
+
 local function turnHead(npc, target, dt)
     local yaw, pitch = 0, 0
     if target and npc.pivot.Head then
-        local d = npc.root:PointToObjectSpace(target) - npc.pivot.Head
+        local d = npc.root:PointToObjectSpace(target) - Core.pivot(npc, "Head")
         yaw = math.clamp(math.atan2(-d.X, -d.Z), -1.4, 1.4)
-        pitch = math.clamp(math.atan2(d.Y, Vector3.new(d.X, 0, d.Z).Magnitude), -0.6, 0.6)
+        pitch = math.clamp(math.atan2(d.Y, Vector3.new(d.X, 0, d.Z).Magnitude), -1, 1)
     end
     local a = math.min(dt * 8, 1)
     npc.yaw = (npc.yaw or 0) + (yaw - (npc.yaw or 0)) * a
     npc.pitch = (npc.pitch or 0) + (pitch - (npc.pitch or 0)) * a
+end
+
+function Core.aimPoint(npc)
+    if not (npc.aim and npc.pivot.Head) then
+        return nil
+    end
+    local aim = npc.aim
+    -- camera facing the NPC's front: keep up/down only instead of twisting the neck
+    if aim:Dot(npc.root.LookVector) < -0.2 then
+        local f = npc.root.LookVector
+        aim = Vector3.new(f.X, aim.Y, f.Z)
+    end
+    return npc.root:PointToWorldSpace(Core.pivot(npc, "Head")) + aim * 20
 end
 
 function Core.update(npc, dt, ignore)
@@ -3614,14 +3691,14 @@ function Core.update(npc, dt, ignore)
     end
     params.FilterDescendantsInstances = skip
     local pos, look = npc.root.Position, npc.root.LookVector
-    local dir, speed = nil, 8 * math.clamp((npc.foot or 3) / 3, 0.2, 40)
+    local dir, speed = nil, 8
     local emote, lookAt
     local now = os.clock()
     local k = math.clamp((npc.foot or 3) / 3, 0.2, 40)
     if npc.controlled then
         local v = npc.move or Vector3.zero
         if npc.fly then
-            pos += v * 45 * k * dt
+            pos += v * 45 * dt
             if v.Magnitude > 0.1 then
                 local flat = Vector3.new(v.X, 0, v.Z)
                 look = flat.Magnitude > 0.05 and flat.Unit or look
@@ -3629,24 +3706,26 @@ function Core.update(npc, dt, ignore)
             npc.root = CFrame.lookAt(pos, pos + Vector3.new(look.X, 0, look.Z))
             npc.hrp.CFrame = npc.root
             npc.vy, npc.jump = 0, false
+            turnHead(npc, Core.aimPoint(npc), dt)
             play(npc, npc.custom or DEFAULT.idle)
             return
         end
-        local step = (npc.delta or Vector3.zero) * k
+        local step = npc.delta or Vector3.zero
         npc.delta = Vector3.zero
         local dist = step.Magnitude
-        if dist > 0.01 then
+        local moving = v.Magnitude > 0.1
+        -- tiny physics jitter is ignored, so you no longer spin around while standing
+        if dist > (moving and 0.01 or 0.15) then
             if not workspace:Raycast(pos, step.Unit * (dist + k), params) then
                 pos += step
             end
-            if v.Magnitude > 0.1 then
-                local face = Vector3.new(v.X, 0, v.Z)
-                look = face.Magnitude > 0.05 and face.Unit or look
-            else
-                look = step.Unit
-            end
+            moving = true
         end
-    elseif npc.walk then
+        if moving and npc.face then
+            local turned = look:Lerp(npc.face, math.min(dt * 12, 1))
+            look = turned.Magnitude > 0.05 and turned.Unit or npc.face
+        end
+    elseif npc.walk and not npc.custom then
         local spot, face
         spot, emote, lookAt, face = visit(npc, pos, k, now)
         local mine = rootOfPlayer(me)
@@ -3656,7 +3735,7 @@ function Core.update(npc, dt, ignore)
             if spot then
                 local flat = Vector3.new(spot.X - pos.X, 0, spot.Z - pos.Z)
                 if flat.Magnitude > 0.7 * k then
-                    dir, speed = flat.Unit, 16 * k
+                    dir, speed = flat.Unit, 16
                 end
             end
             if not dir and face then
@@ -3666,7 +3745,7 @@ function Core.update(npc, dt, ignore)
         else
             local away = Vector3.new(center.X - pos.X, 0, center.Z - pos.Z)
             if away.Magnitude > range + 4 then
-                dir, speed, npc.goal = away.Unit, 16 * k, nil
+                dir, speed, npc.goal = away.Unit, 16, nil
             elseif npc.goal then
                 local flat = Vector3.new(npc.goal.X - pos.X, 0, npc.goal.Z - pos.Z)
                 if flat.Magnitude < 0.7 * k or now > npc.giveUp then
@@ -3677,7 +3756,7 @@ function Core.update(npc, dt, ignore)
             elseif now > (npc.pause or 0) then
                 local ang, d = math.random() * math.pi * 2, math.sqrt(math.random()) * range
                 npc.goal = center + Vector3.new(math.cos(ang) * d, 0, math.sin(ang) * d)
-                npc.giveUp = now + (npc.goal - pos).Magnitude / (8 * k) + 2
+                npc.giveUp = now + (npc.goal - pos).Magnitude / 8 + 2
             end
         end
     end
@@ -3697,7 +3776,7 @@ function Core.update(npc, dt, ignore)
     npc.vy = npc.vy or 0
     local grounded = floor ~= nil and pos.Y - floor < 0.3 * k and npc.vy <= 0
     if grounded and npc.jump then
-        npc.vy, grounded = 50 * k, false
+        npc.vy, grounded = 50, false
     end
     npc.jump = false
     local y = pos.Y
@@ -3707,7 +3786,7 @@ function Core.update(npc, dt, ignore)
             y += (floor - y) * math.min(dt * 15, 1)
         end
     else
-        npc.vy -= workspace.Gravity * 0.6 * k * dt
+        npc.vy -= workspace.Gravity * 0.6 * dt
         y += npc.vy * dt
         if y <= floor then
             y, npc.vy = floor, 0
@@ -3715,39 +3794,76 @@ function Core.update(npc, dt, ignore)
     end
     if npc.controlled and floor then
         -- height comes straight from your real jumps and air moves
-        y = floor + (npc.lift or 0) * k
+        y = floor + (npc.lift or 0)
         npc.vy = 0
     end
     pos = Vector3.new(pos.X, y, pos.Z)
     npc.root = CFrame.lookAt(pos, pos + Vector3.new(look.X, 0, look.Z))
     npc.hrp.CFrame = npc.root
     local airborne = floor ~= nil and pos.Y - floor > 0.6 * k
+    if npc.controlled then
+        lookAt = Core.aimPoint(npc)
+    elseif not lookAt then
+        -- look at whoever is close, otherwise glance around
+        local best = 60
+        for _, plr in ipairs(Players:GetPlayers()) do
+            local r = rootOfPlayer(plr)
+            if r and (r.Position - pos).Magnitude < best then
+                best, lookAt = (r.Position - pos).Magnitude, r.Position + Vector3.new(0, 1.5, 0)
+            end
+        end
+        if not lookAt and npc.pivot.Head then
+            local turn = CFrame.Angles(0, math.sin(now * 0.7) * 0.9, 0)
+            lookAt = npc.root:PointToWorldSpace(Core.pivot(npc, "Head")) + turn:VectorToWorldSpace(look) * 10
+        end
+    end
     turnHead(npc, lookAt, dt)
-    play(npc, emote or npc.custom or (airborne and DEFAULT.jump) or (dir and DEFAULT.walk) or DEFAULT.idle)
+    play(npc, npc.custom or emote or (airborne and DEFAULT.jump) or (dir and DEFAULT.walk) or DEFAULT.idle)
 end
 
 -- world position of one item with the current animation frame applied
 function Core.world(npc, part, rel)
-    local pivotHead = part == "Head" and not npc.controlled and npc.pivot.Head
+    local pivotHead = part == "Head" and Core.pivot(npc, "Head")
     if pivotHead then
         rel = CFrame.new(pivotHead) * CFrame.Angles(0, npc.yaw or 0, 0) * CFrame.Angles(npc.pitch or 0, 0, 0) * CFrame.new(-pivotHead) * rel
     end
-    local function delta(key, pivot)
+    local function edit(key)
+        return npc.adj and npc.adj[key]
+    end
+    local function spin(key, pivot)
+        local a = edit(key)
+        if not a then
+            return CFrame.identity
+        end
+        return CFrame.new(pivot) * CFrame.Angles(math.rad(a.rx or 0), math.rad(a.ry or 0), math.rad(a.rz or 0)) * CFrame.new(-pivot)
+    end
+    local function delta(key)
         local m = npc.motors and npc.motors[key]
+        local pivot = Core.pivot(npc, key)
         if not m or not pivot then
             return CFrame.identity
         end
         local rot = m.C0.Rotation
         local move = m.Transform.Position * (math.clamp(npc.foot / 3, 0.2, 40) - 1)
-        return CFrame.new(pivot) * rot * (m.Transform + move) * rot:Inverse() * CFrame.new(-pivot)
+        local t = m.Transform + move
+        local a = edit(key)
+        if a and a.flip then
+            t = t.Rotation:Inverse() + t.Position
+        end
+        return CFrame.new(pivot) * rot * t * rot:Inverse() * CFrame.new(-pivot) * spin(key, pivot)
     end
     if npc.pose then
         local function copy(key)
-            local p, pivot = npc.pose[key], npc.pivot[key]
-            if not p or not pivot then
+            local p, pivot = npc.pose[key], Core.pivot(npc, key)
+            if not pivot then
                 return CFrame.identity
             end
-            return CFrame.new(pivot + p[2] * math.clamp(npc.foot / 3, 0.2, 40)) * p[1] * CFrame.new(-pivot)
+            if not p then
+                return spin(key, pivot)
+            end
+            local a = edit(key)
+            local turn = a and a.flip and p[1]:Inverse() or p[1]
+            return CFrame.new(pivot + p[2] * math.clamp(npc.foot / 3, 0.2, 40)) * turn * CFrame.new(-pivot) * spin(key, pivot)
         end
         local cf = copy("Torso")
         if part ~= "Torso" then
@@ -3755,9 +3871,9 @@ function Core.world(npc, part, rel)
         end
         return npc.root * cf * rel
     end
-    local whole = delta("Torso", npc.pivot.Torso)
+    local whole = delta("Torso")
     if part ~= "Torso" then
-        whole *= delta(part, npc.pivot[part])
+        whole *= delta(part)
     end
     return npc.root * whole * rel
 end
@@ -3828,6 +3944,15 @@ function mirror(npc)
     npc.pose = pose
 end
 
+-- world CFrame of the NPC's right hand, following its animation
+function Core.hand(npc)
+    local p = npc.pivot and Core.pivot(npc, "R Arm")
+    if not (p and npc.root) then
+        return nil
+    end
+    return Core.world(npc, "R Arm", CFrame.new(p.X, npc.low["R Arm"], p.Z))
+end
+
 function Core.control(npc, on)
     if Core.stopControl then
         Core.stopControl()
@@ -3845,6 +3970,7 @@ function Core.control(npc, on)
     npc.controlled, npc.restTorso, npc.goal, npc.visit = true, nil, nil, nil
     npc.delta, npc.lift = Vector3.zero, 0
     local home, homeChar
+    local grips = {}
     local moveConn = RunService.Heartbeat:Connect(function()
         local char = me.Character
         local root = char and char:FindFirstChild("HumanoidRootPart")
@@ -3865,6 +3991,8 @@ function Core.control(npc, on)
         local hum = char:FindFirstChildOfClass("Humanoid")
         local grounded = hum and hum.FloorMaterial ~= Enum.Material.Air
         npc.lift = grounded and 0 or math.max(offset.Y, 0)
+        local f = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+        npc.face = f.Magnitude > 0.05 and f.Unit or npc.face
         -- moving the CFrame keeps velocity, so walk and jump states keep playing
         root.CFrame = root.CFrame - Vector3.new(offset.X, 0, offset.Z)
     end)
@@ -3874,6 +4002,20 @@ function Core.control(npc, on)
         flatLook = flatLook.Magnitude > 0.01 and flatLook.Unit or Vector3.new(0, 0, -1)
         local base = npc.fly and camera.CFrame.Rotation or CFrame.lookAt(Vector3.zero, flatLook)
         npc.move = base:VectorToWorldSpace(v)
+        npc.aim = camera.CFrame.LookVector
+        -- real gear tools are drawn in the NPC's hand
+        local char = me.Character
+        local tool = char and char:FindFirstChildOfClass("Tool")
+        local handle = tool and tool:FindFirstChild("Handle")
+        local arm = char and (char:FindFirstChild("Right Arm") or char:FindFirstChild("RightHand"))
+        local grip = arm and arm:FindFirstChild("RightGrip")
+        local hand = handle and Core.hand(npc)
+        if grip and hand and grip.Part1 == handle then
+            if not grips[grip] then
+                grips[grip] = grip.C0
+            end
+            grip.C0 = arm.CFrame:ToObjectSpace(hand * grips[grip])
+        end
         if npc.hrp then
             camera.CameraSubject = npc.hrp
         end
@@ -3881,6 +4023,9 @@ function Core.control(npc, on)
     Core.stopControl = function()
         Core.stopControl = nil
         moveConn:Disconnect()
+        for grip, c0 in pairs(grips) do
+            grip.C0 = c0
+        end
         RunService:UnbindFromRenderStep("DuaKNoControl")
         if body then
             body.Anchored = false
@@ -3889,7 +4034,7 @@ function Core.control(npc, on)
         if hum then
             camera.CameraSubject = hum
         end
-        npc.controlled, npc.pose, npc.move, npc.fly = false, nil, nil, false
+        npc.controlled, npc.pose, npc.move, npc.fly, npc.aim = false, nil, nil, false, nil
         npc.home, npc.vy = npc.root.Position, 0
     end
 end
@@ -4034,7 +4179,7 @@ for n, info in ipairs(data.npcs) do
         end
     end
     if #list > 0 then
-        local npc = { walk = true }
+        local npc = { walk = true, adj = info.adj }
         Core.capture(npc, list)
         npc.list = list
         table.insert(npcs, npc)
@@ -4079,11 +4224,26 @@ local function button(text, x)
     return b
 end
 local control, remove = button("Become", -115), button("Remove NPC", 5)
-local index = 0
 control.Activated:Connect(function()
-    index = (index + 1) % (#npcs + 1)
-    Core.control(npcs[index], npcs[index] ~= nil)
-    control.Text = index == 0 and "Become" or (#npcs > 1 and ("Controlling " .. index) or "Release")
+    for _, npc in ipairs(npcs) do
+        if npc.controlled then
+            Core.control(npc, false)
+            control.Text = "Become"
+            return
+        end
+    end
+    local root = me.Character and me.Character:FindFirstChild("HumanoidRootPart")
+    local best, dist = nil, math.huge
+    for _, npc in ipairs(npcs) do
+        local d = root and (npc.root.Position - root.Position).Magnitude or 0
+        if d < dist then
+            best, dist = npc, d
+        end
+    end
+    if best then
+        Core.control(best, true)
+        control.Text = "Release"
+    end
 end)
 
 genv.DuaKNoNPCStop = function()
@@ -4113,6 +4273,19 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
 
     local function alive(orb)
         return orb.bt ~= nil and orb.bt.pinned and orb.handle ~= nil and orb.handle.Parent ~= nil and table.find(orbiters, orb) ~= nil
+    end
+
+    local function owned(orb)
+        return orb.handle ~= nil and orb.handle.Parent ~= nil and table.find(orbiters, orb) ~= nil
+    end
+
+    -- an item that is still orbiting / worn / a tool gets placed where it is before it can be animated
+    local function placeInWorld(orb)
+        if not orb.bt then
+            bt.take(orb)
+        elseif not orb.bt.pinned then
+            bt.pin(orb)
+        end
     end
 
     local function members(rig)
@@ -4155,6 +4328,8 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
     function anim.add(rig, orb, part)
         orb.rig, orb.rigPart = rig, part
         if not table.find(anim.rigs, rig) then
+            anim.count = (anim.count or 0) + 1
+            rig.name = rig.name or ("NPC " .. anim.count)
             table.insert(anim.rigs, rig)
         end
     end
@@ -4193,19 +4368,55 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
         table.clear(anim.rigs)
     end
 
-    local scroll = scroller(MK.animPage, UDim2.fromOffset(6, 4), UDim2.new(1, -12, 1, -8))
-    make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, scroll)
-    local function row(order, height)
-        return make("Frame", { LayoutOrder = order, BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, height) }, scroll)
+    local createTab = button(MK.animPage, "Create", UDim2.fromOffset(6, 4), UDim2.new(0.5, -9, 0, 26), true)
+    local thingsTab = button(MK.animPage, "Animated things", UDim2.new(0.5, 3, 0, 4), UDim2.new(0.5, -9, 0, 26), false)
+    local views = {}
+    local function view(name)
+        local v = scroller(MK.animPage, UDim2.fromOffset(6, 34), UDim2.new(1, -12, 1, -38))
+        make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, v)
+        v.Visible = false
+        views[name] = v
+        return v
+    end
+    local scroll, things, joints = view("create"), view("things"), view("joints")
+    scroll.Visible = true
+    local function showView(name)
+        for n, v in pairs(views) do
+            v.Visible = n == name
+        end
+        for tabName, b in pairs({ create = createTab, things = thingsTab }) do
+            local on = tabName == name
+            b.BackgroundColor3, b.TextColor3 = on and WHITE or CELL, on and BLACK or WHITE
+        end
+    end
+    createTab.Activated:Connect(function()
+        showView("create")
+    end)
+    thingsTab.Activated:Connect(function()
+        showView("things")
+    end)
+    local function row(order, height, parent)
+        return make("Frame", { LayoutOrder = order, BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, height) }, parent or scroll)
+    end
+    local function title(parent, order, text)
+        return make("TextLabel", { LayoutOrder = order, BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, 20), Text = text, TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left }, parent)
+    end
+    -- buttons side by side in one row: { { "Text", callback, light }, ... }
+    local function buttons(parent, order, list)
+        local r = row(order, 30, parent)
+        for i, info in ipairs(list) do
+            local b = button(r, info[1], UDim2.new((i - 1) / #list, 1, 0, 0), UDim2.new(1 / #list, -2, 1, 0), info[3] == true)
+            b.Activated:Connect(info[2])
+        end
+        return r
     end
     local help = make("TextLabel", { LayoutOrder = 1, BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, 32), TextWrapped = true, TextColor3 = GREY, Font = Enum.Font.Gotham, TextSize = 11, Text = "Pick items, mark body parts, then press Animate." }, scroll)
     local function header(order, text)
         make("TextLabel", { LayoutOrder = order, BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, 20), Text = text, TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left }, scroll)
     end
-    header(2, "PICK YOUR ITEMS")
-    header(4, "NPC - mark body parts")
-    header(7, "NPC - bring it to life")
-    header(10, "Animations")
+    header(2, "1. Pick your items")
+    header(4, "2. Mark body parts")
+    header(7, "3. Bring it to life")
     header(12, "Save and share")
     local r1, r2, r3 = row(5, 30), row(6, 30), row(8, 30)
     for i, part in ipairs(PARTS) do
@@ -4215,7 +4426,8 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
         b.Activated:Connect(function()
             local n = 0
             for orb in pairs(anim.picked) do
-                if alive(orb) and not orb.rig then
+                if owned(orb) and not orb.rig then
+                    placeInWorld(orb)
                     orb.mark = part
                     n += 1
                 end
@@ -4224,18 +4436,8 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
             say(n > 0 and (n .. " item(s) marked as " .. part) or "Tap items in the list first")
         end)
     end
-    local goBtn = button(r3, "Animate", UDim2.new(0, 1, 0, 0), UDim2.new(1 / 3, -2, 1, 0), true)
-    local stopBtn = button(r3, "Stop", UDim2.new(1 / 3, 1, 0, 0), UDim2.new(1 / 3, -2, 1, 0), false)
-    local walkBtn = button(r3, "Walk: ON", UDim2.new(2 / 3, 1, 0, 0), UDim2.new(1 / 3, -2, 1, 0), false)
-
-    local visitBtn = button(row(8, 30), "Visit players: ON", UDim2.new(0, 1, 0, 0), UDim2.new(1, -2, 1, 0), false)
-    visitBtn.Activated:Connect(function()
-        anim.social = anim.social == false
-        for _, rig in ipairs(anim.rigs) do
-            rig.social, rig.visit = anim.social, nil
-        end
-        visitBtn.Text = anim.social and "Visit players: ON" or "Visit players: OFF"
-    end)
+    local goBtn = button(r3, "Animate", UDim2.new(0, 1, 0, 0), UDim2.new(0.5, -2, 1, 0), true)
+    local advBtn = button(r3, "Advanced animation", UDim2.new(0.5, 1, 0, 0), UDim2.new(0.5, -2, 1, 0), false)
 
     goBtn.Activated:Connect(function()
         bt.select(nil)
@@ -4259,61 +4461,254 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
         anim.create(map)
         say("Your NPC is alive")
     end)
-    stopBtn.Activated:Connect(function()
-        anim.stop()
-        say("Animation stopped")
-    end)
-    walkBtn.Activated:Connect(function()
-        anim.walk = not anim.walk
-        for _, rig in ipairs(anim.rigs) do
-            rig.walk, rig.goal = anim.walk, nil
-        end
-        walkBtn.Text = anim.walk and "Walk: ON" or "Walk: OFF"
-    end)
 
-    local r4, r5, r6, r7 = row(11, 30), row(9, 30), row(14, 30), row(13, 30)
-    local animBox = make("TextBox", { Position = UDim2.new(0, 1, 0, 0), Size = UDim2.new(0.6, -2, 1, 0), BackgroundColor3 = CELL, BorderSizePixel = 0, Text = "", PlaceholderText = "R6 animation ID", TextColor3 = WHITE, Font = Enum.Font.Gotham, TextSize = 12, ClearTextOnFocus = false }, r4)
-    local playBtn = button(r4, "Play", UDim2.new(0.6, 1, 0, 0), UDim2.new(0.2, -2, 1, 0), true)
-    local normalBtn = button(r4, "Normal", UDim2.new(0.8, 1, 0, 0), UDim2.new(0.2, -2, 1, 0), false)
-    local function setAll(id)
-        for _, rig in ipairs(anim.rigs) do
-            Core.setAnim(rig, id)
+    local editing, editPart, marker = nil, "R Arm", nil
+    local lastThings, refreshThings = nil, nil
+
+    local function deleteRig(rig)
+        local list = members(rig)
+        if editing == rig then
+            editing = nil
+            showView("things")
+        end
+        Core.destroy(rig)
+        local i = table.find(anim.rigs, rig)
+        if i then
+            table.remove(anim.rigs, i)
+        end
+        for _, orb in ipairs(list) do
+            setState(orb, nil)
+        end
+        say(rig.name .. " deleted, its items follow you again")
+    end
+
+    local jointTitle, flipBtn
+    local function adjust(key, amount)
+        if not editing then
+            return
+        end
+        editing.adj = editing.adj or {}
+        local a = editing.adj[editPart] or {}
+        editing.adj[editPart] = a
+        if key == "flip" then
+            a.flip = not a.flip
+        else
+            a[key] = (a[key] or 0) + amount
         end
     end
-    playBtn.Activated:Connect(function()
-        local id = animBox.Text:match("%d+")
-        if id and #anim.rigs > 0 then
-            setAll(id)
-            say("Playing " .. id)
-        else
-            say("Animate first and type an R6 animation ID")
+    local function refreshJoint()
+        if not editing then
+            return
         end
-    end)
-    normalBtn.Activated:Connect(function()
-        setAll(nil)
-    end)
+        local a = editing.adj and editing.adj[editPart] or {}
+        jointTitle.Text = string.format("%s - %s  move %.1f %.1f %.1f  turn %d %d %d", editing.name, editPart, a.x or 0, a.y or 0, a.z or 0, a.rx or 0, a.ry or 0, a.rz or 0)
+        flipBtn.Text = a.flip and "Swing: REVERSED" or "Swing: normal"
+    end
+    local function openJoints(rig)
+        editing = rig
+        showView("joints")
+        refreshJoint()
+    end
 
-    local controlBtn = button(r5, "Become NPC", UDim2.new(0, 1, 0, 0), UDim2.new(0.65, -2, 1, 0), true)
-    local flyBtn = button(r5, "Fly NPC", UDim2.new(0.65, 1, 0, 0), UDim2.new(0.35, -2, 1, 0), false)
-    flyBtn.Activated:Connect(function()
-        for _, rig in ipairs(anim.rigs) do
-            if rig.controlled then
-                rig.fly = not rig.fly
-                say(rig.fly and "Flying: move where you look" or "Fly off")
-                return
+    buttons(joints, 1, { { "< Back", function()
+        editing = nil
+        showView("things")
+    end } })
+    jointTitle = title(joints, 2, "")
+    jointTitle.TextSize = 11
+    local function partButton(name)
+        return { name, function()
+            editPart = name
+            refreshJoint()
+        end }
+    end
+    buttons(joints, 3, { partButton("Head"), partButton("Torso"), partButton("R Arm") })
+    buttons(joints, 4, { partButton("L Arm"), partButton("R Leg"), partButton("L Leg") })
+    title(joints, 5, "Where the joint is (white ball)")
+    local function nudge(text, key, sign, turn)
+        return { text, function()
+            if editing then
+                adjust(key, turn and sign * 15 or sign * 0.1 * math.max((editing.foot or 3) / 3, 0.5))
+                refreshJoint()
+            end
+        end }
+    end
+    buttons(joints, 6, { nudge("Left", "x", -1), nudge("Right", "x", 1), nudge("Down", "y", -1), nudge("Up", "y", 1), nudge("Front", "z", -1), nudge("Back", "z", 1) })
+    title(joints, 7, "How it rotates (15 degrees per tap)")
+    buttons(joints, 8, { nudge("X -", "rx", -1, true), nudge("X +", "rx", 1, true), nudge("Y -", "ry", -1, true), nudge("Y +", "ry", 1, true), nudge("Z -", "rz", -1, true), nudge("Z +", "rz", 1, true) })
+    local flipRow = buttons(joints, 9, { { "Swing: normal", function()
+        adjust("flip")
+        refreshJoint()
+    end }, { "Reset this part", function()
+        if editing and editing.adj then
+            editing.adj[editPart] = nil
+            refreshJoint()
+        end
+    end } })
+    flipBtn = flipRow:FindFirstChildOfClass("TextButton")
+
+    advBtn.Activated:Connect(function()
+        local rig = anim.rigs[#anim.rigs]
+        for _, r in ipairs(anim.rigs) do
+            if r.controlled then
+                rig = r
             end
         end
-        say("Become the NPC first")
-    end)
-    local controlIndex = 0
-    controlBtn.Activated:Connect(function()
-        bt.select(nil)
-        controlIndex = (controlIndex + 1) % (#anim.rigs + 1)
-        local rig = anim.rigs[controlIndex]
-        Core.control(rig, rig ~= nil)
-        controlBtn.Text = rig and "Release NPC" or "Become NPC"
+        if rig then
+            openJoints(rig)
+        else
+            say("Animate an NPC first")
+        end
     end)
 
+    local animBox
+    local function toggleControl(rig)
+        bt.select(nil)
+        if rig.controlled then
+            Core.control(rig, false)
+        else
+            Core.control(rig, true)
+        end
+        lastThings = nil
+    end
+    local function emoteOf(rig, id)
+        return function()
+            Core.setAnim(rig, id)
+            rig.visit = nil
+        end
+    end
+
+    refreshThings = function()
+        local key = {}
+        for _, rig in ipairs(anim.rigs) do
+            table.insert(key, rig.name .. #members(rig) .. tostring(rig.controlled) .. tostring(rig.walk) .. tostring(rig.fly))
+        end
+        table.insert(key, tostring(anim.gun ~= nil))
+        key = table.concat(key, "|")
+        if key == lastThings then
+            return
+        end
+        lastThings = key
+        local typed = animBox and animBox.Text or ""
+        for _, child in ipairs(things:GetChildren()) do
+            if not child:IsA("UIListLayout") then
+                child:Destroy()
+            end
+        end
+        local order = 0
+        local function nextOrder()
+            order += 1
+            return order
+        end
+        if #anim.rigs == 0 and not anim.gun then
+            title(things, nextOrder(), "Nothing is animated yet")
+            return
+        end
+        if #anim.rigs > 0 then
+            local r = row(nextOrder(), 28, things)
+            animBox = make("TextBox", { Size = UDim2.new(1, -2, 1, 0), BackgroundColor3 = CELL, BorderSizePixel = 0, Text = typed, PlaceholderText = "R6 emote / animation ID", TextColor3 = WHITE, Font = Enum.Font.Gotham, TextSize = 12, ClearTextOnFocus = false }, r)
+        end
+        for _, rig in ipairs(anim.rigs) do
+            title(things, nextOrder(), rig.name .. "  (" .. #members(rig) .. " items)")
+            buttons(things, nextOrder(), {
+                { rig.controlled and "Release" or "Control", function()
+                    toggleControl(rig)
+                end, true },
+                { "Bring", function()
+                    local root = rootOf(me)
+                    if root and rig.root then
+                        local f = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z).Unit
+                        local at = root.Position + f * 8
+                        rig.root = CFrame.lookAt(at, at - f)
+                        rig.home, rig.goal, rig.vy = at, nil, 0
+                    end
+                end },
+                { rig.walk and "Walk: ON" or "Walk: OFF", function()
+                    rig.walk, rig.goal = not rig.walk, nil
+                end },
+                { rig.fly and "Fly: ON" or "Fly: OFF", function()
+                    if rig.controlled then
+                        rig.fly = not rig.fly
+                    else
+                        say("Control it first")
+                    end
+                end },
+            })
+            buttons(things, nextOrder(), { { "Wave", emoteOf(rig, 128777973) }, { "Dance", emoteOf(rig, 182435998) }, { "Cheer", emoteOf(rig, 129423030) }, { "Laugh", emoteOf(rig, 129423131) } })
+            buttons(things, nextOrder(), { { "Point", emoteOf(rig, 128853357) }, { "Sit", emoteOf(rig, 178130996) }, { "Play ID", function()
+                local id = animBox and animBox.Text:match("%d+")
+                if id then
+                    emoteOf(rig, id)()
+                else
+                    say("Type an animation ID first")
+                end
+            end }, { "Stop emote", emoteOf(rig, nil) } })
+            buttons(things, nextOrder(), { { "Joints", function()
+                openJoints(rig)
+            end }, { "Delete", function()
+                deleteRig(rig)
+                lastThings = nil
+            end } })
+        end
+        if anim.gun then
+            title(things, nextOrder(), "Item Gun")
+            buttons(things, nextOrder(), { { "Delete", function()
+                anim.removeGun()
+                lastThings = nil
+            end } })
+        end
+        if #anim.rigs > 0 then
+            title(things, nextOrder(), "All NPCs")
+            buttons(things, nextOrder(), { { anim.social == false and "Visit players: OFF" or "Visit players: ON", function()
+                anim.social = anim.social == false
+                for _, rig in ipairs(anim.rigs) do
+                    rig.social, rig.visit = anim.social, nil
+                end
+                lastThings = nil
+            end }, { "Stop all", function()
+                editing = nil
+                anim.stop()
+                lastThings = nil
+            end } })
+        end
+    end
+
+    local nextThings = 0
+    track(RunService.Heartbeat:Connect(function()
+        local now = os.clock()
+        if now > nextThings then
+            nextThings = now + 0.3
+            refreshThings()
+        end
+        if editing and not table.find(anim.rigs, editing) then
+            editing = nil
+            showView("things")
+        end
+        local p = editing and joints.Visible and MK.animPage.Visible and editing.pivot and Core.pivot(editing, editPart)
+        if p then
+            if not marker or not marker.Parent then
+                marker = make("Part", { Shape = Enum.PartType.Ball, Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Material = Enum.Material.Neon, Color = WHITE, Transparency = 0.2 }, workspace.CurrentCamera)
+                table.insert(anim.tools, marker)
+            end
+            marker.Size = Vector3.one * 0.4 * math.max((editing.foot or 3) / 3, 0.6)
+            marker.CFrame = editing.root * CFrame.new(p)
+        elseif marker then
+            marker:Destroy()
+            marker = nil
+        end
+    end))
+
+    -- tool items follow the NPC you control
+    MK.npcHeld = function()
+        for _, rig in ipairs(anim.rigs) do
+            if rig.controlled and rig.root then
+                return rig, Core
+            end
+        end
+        return nil
+    end
+
+    local r6, r7 = row(14, 30), row(13, 30)
     local copyBtn = button(r6, "Copy spawn code", UDim2.new(0, 1, 0, 0), UDim2.new(1, -2, 1, 0), true)
     copyBtn.Activated:Connect(function()
         bt.select(nil)
@@ -4340,7 +4735,7 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
                 end
             end
             if #items > 0 then
-                table.insert(npcs, { items = items })
+                table.insert(npcs, { items = items, adj = rig.adj })
             end
         end
         if #npcs == 0 then
@@ -4358,8 +4753,8 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
         end
     end)
 
-    local r8 = row(16, 30)
-    local backBtn = button(r8, "Take my items back", UDim2.new(0, 1, 0, 0), UDim2.new(1, -2, 1, 0), false)
+    local r8 = row(9, 30)
+    local backBtn = button(r8, "Stop and take my items back", UDim2.new(0, 1, 0, 0), UDim2.new(1, -2, 1, 0), false)
     backBtn.Activated:Connect(function()
         bt.select(nil)
         local list = {}
@@ -4474,7 +4869,11 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
             end
             n += 1
         end
-        local build = { name = "NPC " .. n, items = out }
+        local adj = {}
+        for i, rig in ipairs(anim.rigs) do
+            adj[tostring(i)] = rig.adj
+        end
+        local build = { name = "NPC " .. n, items = out, adj = adj }
         table.insert(store.npcs, build)
         saveStore()
         refreshTools()
@@ -4484,18 +4883,30 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
         say(build.name .. " saved as a tool")
     end)
 
-    header(20, "GUN - pick items above, then mark")
-    local g1, g2 = row(21, 30), row(22, 30)
-    local markGun = button(g1, "Mark as Gun", UDim2.new(0, 1, 0, 0), UDim2.new(0.5, -2, 1, 0), false)
-    local markBullet = button(g1, "Mark as Bullet", UDim2.new(0.5, 1, 0, 0), UDim2.new(0.5, -2, 1, 0), false)
+    local gunScroll = scroller(MK.gunPage, UDim2.fromOffset(6, 4), UDim2.new(1, -12, 1, -8))
+    make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, gunScroll)
+    local function note(order, text, height)
+        make("TextLabel", { LayoutOrder = order, BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, height), TextWrapped = true, TextColor3 = GREY, Font = Enum.Font.Gotham, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, Text = text }, gunScroll)
+    end
+    title(gunScroll, 1, "1. Pick items")
+    title(gunScroll, 3, "2. Mark them")
+    note(5, "Bullets placed in front of the gun set which way it points.", 30)
+    title(gunScroll, 6, "3. Make the gun")
+    local g1, g2 = row(4, 30, gunScroll), row(7, 30, gunScroll)
+    local markGun = button(g1, "Mark as gun", UDim2.new(0, 1, 0, 0), UDim2.new(0.5, -2, 1, 0), false)
+    local markBullet = button(g1, "Mark as bullet", UDim2.new(0.5, 1, 0, 0), UDim2.new(0.5, -2, 1, 0), false)
     local makeGun = button(g2, "Make gun", UDim2.new(0, 1, 0, 0), UDim2.new(0.5, -2, 1, 0), true)
     local dropGun = button(g2, "Remove gun", UDim2.new(0.5, 1, 0, 0), UDim2.new(0.5, -2, 1, 0), false)
+    local gunList = scroller(gunScroll, UDim2.new(), UDim2.new(1, -8, 0, 120))
+    gunList.LayoutOrder = 2
+    make("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }, gunList)
     local gun = nil
 
     local function mark(kind)
         local n = 0
         for orb in pairs(anim.picked) do
-            if alive(orb) and not orb.rig then
+            if owned(orb) and not orb.rig then
+                placeInWorld(orb)
                 orb.mark = kind
                 n += 1
             end
@@ -4534,11 +4945,12 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
         end
         for _, bullet in ipairs(gun.bullets) do
             if mine(bullet.orb) then
+                placeGun(bullet.orb, gun.home * bullet.rel)
                 bullet.orb.rig, bullet.orb.rigPart = nil, nil
             end
         end
         gun.tool:Destroy()
-        gun = nil
+        gun, anim.gun = nil, nil
     end
     anim.removeGun = removeGun
     dropGun.Activated:Connect(removeGun)
@@ -4556,23 +4968,36 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
                 local dir = aim.Magnitude > 0.1 and aim.Unit or start.LookVector
                 bullet.pos, bullet.dir, bullet.die = start.Position, dir, os.clock() + 1
                 gun.ready = os.clock() + 0.15
-                gun.kick = 1
                 return
             end
         end
     end
 
     local function giveTool()
-        local tool = make("Tool", { Name = "Item Gun", RequiresHandle = false, CanBeDropped = false }, me:FindFirstChildOfClass("Backpack"))
+        -- a normal tool with an invisible handle, so your arm holds it like any other tool
+        local tool = make("Tool", { Name = "Item Gun", RequiresHandle = true, CanBeDropped = false }, nil)
+        local grip = make("Part", { Name = "Handle", Size = Vector3.one, Transparency = 1, CanCollide = false, CanTouch = false, CanQuery = false, Massless = true }, tool)
         tool.Equipped:Connect(function()
             gun.held = true
+            task.delay(0.25, function()
+                local char = me.Character
+                local arm = char and (char:FindFirstChild("Right Arm") or char:FindFirstChild("RightHand"))
+                if gun and gun.held and arm and grip.Parent and not arm:FindFirstChild("RightGrip") and not grip:FindFirstChild("DuaKNoGrip") then
+                    local weld = make("Weld", { Name = "DuaKNoGrip", Part0 = arm, Part1 = grip, C0 = CFrame.new(0, arm.Name == "Right Arm" and -1 or -0.15, 0) }, grip)
+                end
+            end)
         end)
         tool.Unequipped:Connect(function()
+            local weld = grip:FindFirstChild("DuaKNoGrip")
+            if weld then
+                weld:Destroy()
+            end
             if gun then
                 gun.held = false
             end
         end)
         tool.Activated:Connect(fire)
+        tool.Parent = me:FindFirstChildOfClass("Backpack")
         gun.tool = tool
     end
 
@@ -4612,7 +5037,7 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
         if length < 0.3 then
             forward, length = root.CFrame.LookVector, 1.5
         end
-        gun = { parts = {}, bullets = {}, ready = 0, turn = 0, kick = 0, length = length, held = false }
+        gun = { parts = {}, bullets = {}, ready = 0, turn = 0, length = length, held = false }
         gun.home = CFrame.lookAt(center, center + forward)
         gun.root = gun.home
         for _, orb in ipairs(bodies) do
@@ -4623,10 +5048,11 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
         for _, orb in ipairs(shots) do
             orb.rig, orb.rigPart = gun, "Bullet"
             orb.rigRel = gun.home:ToObjectSpace(orb.bt.cf)
-            table.insert(gun.bullets, { orb = orb, rot = gun.home:ToObjectSpace(orb.bt.cf).Rotation })
+            table.insert(gun.bullets, { orb = orb, rot = gun.home:ToObjectSpace(orb.bt.cf).Rotation, rel = orb.rigRel })
         end
+        anim.gun = gun
         giveTool()
-        say("Equip Item Gun and tap to shoot")
+        say("Gun made. Equip Item Gun and tap to shoot")
     end
 
     track(me.CharacterAdded:Connect(function()
@@ -4648,21 +5074,21 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
         if sel and sel.rig == gun then
             return
         end
-        gun.kick = math.max(gun.kick - dt * 8, 0)
         local holder = rootOf(me)
-        local offset = CFrame.new(1.5, 0, -1.6)
-        for _, rig in ipairs(anim.rigs) do
-            if rig.controlled then
-                holder, offset = { CFrame = rig.root }, CFrame.new(1.5, -0.3, -1.6)
-            end
+        local hand
+        local char = me.Character
+        local arm = char and (char:FindFirstChild("Right Arm") or char:FindFirstChild("RightHand"))
+        hand = arm and arm.CFrame * CFrame.new(0, arm.Name == "Right Arm" and -1 or -0.15, 0)
+        local rig, Core
+        if MK.npcHeld then
+            rig, Core = MK.npcHeld()
         end
-        if gun.held and holder then
-            local pos = (holder.CFrame * offset).Position
-            local aim = me:GetMouse().Hit.Position
-            if (aim - pos).Magnitude < 2 then
-                aim = pos + holder.CFrame.LookVector * 10
-            end
-            gun.cf = CFrame.lookAt(pos, aim) * CFrame.new(0, 0, gun.kick * 0.4) * CFrame.Angles(gun.kick * 0.2, 0, 0)
+        if rig then
+            holder, hand = { CFrame = rig.root }, Core.hand(rig)
+        end
+        if gun.held and hand then
+            -- same grip as a normal Roblox tool: points forward when the arm is raised
+            gun.cf = hand * CFrame.Angles(-math.pi / 2, 0, 0) * CFrame.new(0, 0, -0.5)
         else
             gun.cf = gun.home
         end
@@ -4672,6 +5098,18 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
             end
         end
         shotParams.FilterDescendantsInstances = me.Character and { me.Character } or {}
+        local under = gun.cf.Position
+        if holder then
+            local at = holder.CFrame.Position
+            local ground = workspace:Raycast(at, Vector3.new(0, -500, 0), shotParams)
+            local y = (ground and ground.Position.Y or at.Y - 3) - 30
+            -- never close enough to the void for the parts to be destroyed
+            local void = workspace.FallenPartsDestroyHeight
+            if void == void then
+                y = math.max(y, void + 30)
+            end
+            under = Vector3.new(at.X, y, at.Z)
+        end
         for _, bullet in ipairs(gun.bullets) do
             if mine(bullet.orb) then
                 if bullet.pos then
@@ -4683,14 +5121,14 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
                         bullet.pos = nil
                     end
                 else
-                    -- loaded bullets hide inside the gun
-                    placeGun(bullet.orb, gun.cf * bullet.rot)
+                    -- loaded bullets wait 30 studs under the ground, following you
+                    placeGun(bullet.orb, CFrame.new(under) * bullet.rot)
                 end
             end
         end
     end))
 
-    local list = scroller(scroll, UDim2.new(), UDim2.new(1, -8, 0, 120))
+    local list = scroller(scroll, UDim2.new(), UDim2.new(1, -8, 0, 150))
     list.LayoutOrder = 3
     make("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }, list)
     local rows, lastKey = {}, nil
@@ -4705,7 +5143,7 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
     local function refresh()
         local key, shown = {}, {}
         for _, orb in ipairs(orbiters) do
-            if alive(orb) then
+            if owned(orb) then
                 table.insert(shown, orb)
                 table.insert(key, tostring(orb.seed) .. tostring(orb.mark) .. tostring(orb.rig ~= nil) .. tostring(anim.picked[orb] == true))
             end
@@ -4720,20 +5158,22 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
         end
         table.clear(rows)
         clearBoxes()
-        for i, orb in ipairs(shown) do
-            local tag = orb.rig and (" [" .. orb.rigPart .. " - alive]") or (orb.mark and (" [" .. orb.mark .. "]") or "")
-            local on = anim.picked[orb] == true
-            local b = button(list, "          " .. tostring(orb.name) .. tag, UDim2.new(), UDim2.new(1, 0, 0, 36), on)
-            b.TextXAlignment = Enum.TextXAlignment.Left
-            b.TextTruncate = Enum.TextTruncate.AtEnd
-            make("ImageLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(2, 2), Size = UDim2.fromOffset(32, 32), ScaleType = Enum.ScaleType.Fit, Image = orb.item and string.format("rbxthumb://type=Asset&id=%.0f&w=150&h=150", orb.item.id) or "", ZIndex = b.ZIndex + 1 }, b)
-            b.LayoutOrder = i
-            b.Activated:Connect(function()
-                anim.picked[orb] = not anim.picked[orb] or nil
-            end)
-            table.insert(rows, b)
-            if on then
-                anim.boxes[orb] = make("SelectionBox", { Adornee = orb.handle, Color3 = WHITE, LineThickness = 0.03, SurfaceTransparency = 1 }, gui)
+        for place, parent in ipairs({ list, gunList }) do
+            for i, orb in ipairs(shown) do
+                local tag = orb.rig and (" [" .. orb.rigPart .. " - in use]") or (orb.mark and (" [" .. orb.mark .. "]") or "")
+                local on = anim.picked[orb] == true
+                local b = button(parent, "          " .. tostring(orb.name) .. tag, UDim2.new(), UDim2.new(1, 0, 0, 36), on)
+                b.TextXAlignment = Enum.TextXAlignment.Left
+                b.TextTruncate = Enum.TextTruncate.AtEnd
+                make("ImageLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(2, 2), Size = UDim2.fromOffset(32, 32), ScaleType = Enum.ScaleType.Fit, Image = orb.item and string.format("rbxthumb://type=Asset&id=%.0f&w=150&h=150", orb.item.id) or "", ZIndex = b.ZIndex + 1 }, b)
+                b.LayoutOrder = i
+                b.Activated:Connect(function()
+                    anim.picked[orb] = not anim.picked[orb] or nil
+                end)
+                table.insert(rows, b)
+                if on and place == 1 then
+                    anim.boxes[orb] = make("SelectionBox", { Adornee = orb.handle, Color3 = WHITE, LineThickness = 0.03, SurfaceTransparency = 1 }, gui)
+                end
             end
         end
     end
@@ -4785,7 +5225,7 @@ MK.setupBtool = function()
 local bt = { file = "duakno_btool.json", step = 1, rotStep = 15, mode = "move", want = false, adorn = {} }
 MK.bt = bt
 local order = 0
-local scroll = scroller(MK.btoolPage, UDim2.fromOffset(6, 4), UDim2.new(1, -12, 1, -8))
+local scroll = scroller(MK.btoolView, UDim2.fromOffset(6, 4), UDim2.new(1, -12, 1, -8))
 make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, scroll)
 local function row(height)
 order += 1
@@ -4794,6 +5234,11 @@ end
 local function label(text, height)
 order += 1
 return make("TextLabel", { LayoutOrder = order, BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, height or 18), Text = text, TextColor3 = GREY, Font = Enum.Font.GothamBold, TextSize = 11, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top }, scroll)
+end
+local function heading(text)
+local t = label(text, 20)
+t.TextColor3, t.TextSize = WHITE, 13
+return t
 end
 local function cols(parent, names, lights)
 local out = {}
@@ -5264,7 +5709,8 @@ bt.setMode(info[2])
 end)
 bt.barButtons[info[2]] = b
 end
-label("Btool: get the Move tool, equip it and tap one of your items. Use the Move / Rotate / Weld buttons that show up while it is equipped.", 32)
+heading("Move tool")
+label("Get the Move tool, equip it and tap one of your items. Use the Move / Rotate / Weld buttons that show up while it is equipped.", 32)
 local r1 = row()
 local getBtn, removeBtn = table.unpack(cols(r1, { "Get btool", "Remove btool" }, { true, false }))
 getBtn.Activated:Connect(function()
@@ -5286,7 +5732,7 @@ bt.giveTool()
 end
 bt.refresh()
 end)
-label("All my hats", 18)
+heading("All hats")
 local r2 = row()
 local hatBtn, anchorAllBtn, releaseAllBtn = table.unpack(cols(r2, { "Hat moves: ON", "Anchor all", "Release all" }))
 hatBtn.Activated:Connect(function()
@@ -5317,9 +5763,10 @@ end
 bt.select(nil)
 say("All hats back to hat moves")
 end)
+heading("Selected item")
 bt.selLabel = label("Selected: none", 18)
 local r3 = row()
-bt.anchorBtn, bt.modeBtn = table.unpack(cols(r3, { "Anchor: -", "Mode: Move" }))
+bt.anchorBtn, bt.modeBtn = table.unpack(cols(r3, { "Anchored: -", "Tool mode: Move" }))
 bt.anchorBtn.Activated:Connect(function()
 local orb = bt.sel
 local b = orb and orb.bt
@@ -5338,7 +5785,7 @@ bt.modeBtn.Activated:Connect(function()
 bt.setMode(bt.mode == "move" and "rotate" or (bt.mode == "rotate" and "weld" or "move"))
 end)
 local r4 = row()
-local releaseBtn, deselectBtn, unweldBtn = table.unpack(cols(r4, { "Back to hat moves", "Deselect", "Unweld" }))
+local releaseBtn, deselectBtn, unweldBtn = table.unpack(cols(r4, { "Release item", "Deselect", "Unweld" }))
 unweldBtn.Activated:Connect(function()
 local orb = bt.sel
 if orb and orb.bt and orb.bt.weld then
@@ -5361,7 +5808,7 @@ end)
 deselectBtn.Activated:Connect(function()
 bt.select(nil)
 end)
-label("Move (world axes)", 18)
+label("Move it (left / right, down / up, front / back)", 18)
 local r5 = row()
 local dirs = { { "X-", Vector3.new(-1, 0, 0) }, { "X+", Vector3.new(1, 0, 0) }, { "Y-", Vector3.new(0, -1, 0) }, { "Y+", Vector3.new(0, 1, 0) }, { "Z-", Vector3.new(0, 0, -1) }, { "Z+", Vector3.new(0, 0, 1) } }
 local dirNames = {}
@@ -5381,12 +5828,12 @@ MK.btWeldSync(orb)
 end)
 end
 local r6 = row(26)
-MK.stepper(r6, "Step", bt.step, UDim2.new(), UDim2.fromScale(1, 1), 0.05, 100, function()
+MK.stepper(r6, "Distance", bt.step, UDim2.new(), UDim2.fromScale(1, 1), 0.05, 100, function()
 return bt.step < 2 and 0.25 or 1
 end, function(n)
 bt.step = n
 end, 56)
-label("Rotation (degrees)", 18)
+label("Turn it (degrees)", 18)
 bt.rotShow = {}
 for index, name in ipairs({ "Rot X", "Rot Y", "Rot Z" }) do
 local rr = row(26)
@@ -5406,7 +5853,7 @@ MK.btWeldSync(orb)
 end, 56)
 end
 local r7 = row(26)
-MK.stepper(r7, "Rot step", bt.rotStep, UDim2.new(), UDim2.fromScale(1, 1), 1, 90, function()
+MK.stepper(r7, "Angle", bt.rotStep, UDim2.new(), UDim2.fromScale(1, 1), 1, 90, function()
 return 5
 end, function(n)
 bt.rotStep = n
@@ -5415,7 +5862,6 @@ label("Anchor = the item stays where you put it and everyone still sees it. Anch
 
 MK.setupAnim(bt)
 -- BUILDS: save what you built, rebuild it in front of you later
-label("Builds", 18)
 local BUILD_FILE = "duakno_builds.json"
 local store = { builds = {}, auto = nil, npcs = {} }
 pcall(function()
@@ -5599,8 +6045,9 @@ end
 if #bodies > 0 and #shots > 0 then
 MK.anim.buildGun(bodies, shots)
 end
-for _, map in pairs(groups) do
+for g, map in pairs(groups) do
 local rig = MK.anim.create(map)
+rig.adj = build.adj and build.adj[tostring(g)] and table.clone(build.adj[tostring(g)]) or nil
 if direct then
 rig.source = direct
 end
@@ -5620,7 +6067,7 @@ end)
 end
 local buildsScroll = scroller(MK.buildsPage, UDim2.fromOffset(6, 4), UDim2.new(1, -12, 1, -8))
 make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, buildsScroll)
-make("TextLabel", { LayoutOrder = 0, BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, 32), TextWrapped = true, Text = "Sometimes if you're not getting the item, that means you should wait 1 minute.", TextColor3 = GREY, Font = Enum.Font.Gotham, TextSize = 11 }, buildsScroll)
+make("TextLabel", { LayoutOrder = 0, BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, 72), TextWrapped = true, TextColor3 = GREY, Font = Enum.Font.Gotham, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, Text = "Save = keeps every anchored item, with welds. Load = replaces your hats. Load + keep = adds without clearing. Auto = loads when you execute. If an item does not arrive, wait 1 minute." }, buildsScroll)
 local buildRow = make("Frame", { LayoutOrder = 1, BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, 28) }, buildsScroll)
 local nameBox = make("TextBox", { Position = UDim2.new(0, 0, 0, 0), Size = UDim2.new(0.62, -4, 1, 0), BackgroundColor3 = CELL, TextColor3 = WHITE, PlaceholderText = "Build name", PlaceholderColor3 = GREY, Text = "", ClearTextOnFocus = false, Font = Enum.Font.GothamBold, TextSize = 11, BorderSizePixel = 0 }, buildRow)
 round(nameBox)
@@ -5645,13 +6092,13 @@ gun = gun or e.gun ~= nil
 end
 make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(62, 6), Size = UDim2.new(1, -66, 0, 48), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 12, Text = ((npc and gun) and "[NPC + GUN] " or npc and "[NPC] " or gun and "[GUN] " or "[BUILD] ") .. build.name .. " (" .. #build.items .. ")" }, card)
 local frame = make("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(4, 60), Size = UDim2.new(1, -8, 0, 28) }, card)
-local loadBtn = button(frame, "Build", UDim2.new(0, 0, 0, 0), UDim2.new(0.27, -2, 1, 0), true)
-local keepBtn = button(frame, "+Keep", UDim2.new(0.27, 0, 0, 0), UDim2.new(0.23, -2, 1, 0), true)
+local loadBtn = button(frame, "Load", UDim2.new(0, 0, 0, 0), UDim2.new(0.22, -2, 1, 0), true)
+local keepBtn = button(frame, "Load + keep", UDim2.new(0.22, 0, 0, 0), UDim2.new(0.32, -2, 1, 0), true)
 keepBtn.Activated:Connect(function()
 bt.loadBuild(build.name, true)
 end)
-local autoBtn = button(frame, store.auto == build.name and "Auto ON" or "Auto OFF", UDim2.new(0.5, 0, 0, 0), UDim2.new(0.33, -2, 1, 0), store.auto == build.name)
-local delBtn = button(frame, "Del", UDim2.new(0.83, 0, 0, 0), UDim2.new(0.17, 0, 1, 0), false)
+local autoBtn = button(frame, store.auto == build.name and "Auto: ON" or "Auto: OFF", UDim2.new(0.54, 0, 0, 0), UDim2.new(0.26, -2, 1, 0), store.auto == build.name)
+local delBtn = button(frame, "Delete", UDim2.new(0.8, 0, 0, 0), UDim2.new(0.2, 0, 1, 0), false)
 loadBtn.Activated:Connect(function()
 bt.loadBuild(build.name)
 end)
@@ -5696,7 +6143,6 @@ refreshBuilds()
 say("Saved build " .. name .. " (" .. #list .. " items)")
 end)
 refreshBuilds()
-label("Save = every anchored item you have now, with welds. Build = replaces your hats (reuses matching ones). +Keep = builds without clearing. Auto = does that when you execute.", 44)
 if store.auto and findBuild(store.auto) then
 task.spawn(function()
 local stop = os.clock() + 15
@@ -5714,9 +6160,9 @@ function bt.refresh(keepAdorn)
 local orb = bt.sel
 local b = orb and orb.bt
 bt.selLabel.Text = orb and ("Selected: " .. tostring(orb.name)) or "Selected: none"
-bt.anchorBtn.Text = "Anchor: " .. (b and (b.pinned and "ON" or "OFF") or "-")
+bt.anchorBtn.Text = "Anchored: " .. (b and (b.pinned and "ON" or "OFF") or "-")
 paint(bt.anchorBtn, b and b.pinned)
-bt.modeBtn.Text = "Mode: " .. MODE_NAMES[bt.mode]
+bt.modeBtn.Text = "Tool mode: " .. MODE_NAMES[bt.mode]
 bt.bar.Visible = bt.equipped == true
 for key, btn in pairs(bt.barButtons) do
 paint(btn, bt.mode == key)
@@ -5807,11 +6253,11 @@ end
 end
 
 MK.setupBtool()
-local PAGES = { items = itemsPage, saved = savedPage, moves = movesPage, held = heldPage, btool = MK.btoolPage, animate = MK.animPage, builds = MK.buildsPage, settings = settingsPage, info = MK.infoPage }
+local PAGES = { items = itemsPage, saved = savedPage, moves = movesPage, held = heldPage, btool = MK.btoolPage, animate = MK.animPage, settings = settingsPage, info = MK.infoPage }
 local function showTab(name)
 closePanel()
 CATEGORIES.tab = name
-for _, frame in ipairs({ itemsPage, savedPage, movesPage, heldPage, MK.btoolPage, MK.animPage, MK.buildsPage, settingsPage, MK.infoPage }) do
+for _, frame in ipairs({ itemsPage, savedPage, movesPage, heldPage, MK.btoolPage, MK.animPage, settingsPage, MK.infoPage }) do
 frame.Visible = false
 end
 if PAGES[name] then
@@ -6938,7 +7384,7 @@ main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.
 end
 end))
 local mini = false
-MK.topControls = { title, MK.allOrbitBtn, MK.clearHatsBtn, MK.resetBtn, MK.zoomIn, MK.zoomOut, MK.closeBtn }
+MK.topControls = { title, MK.clearHatsBtn, MK.resetBtn, MK.closeBtn }
 -- CLOSE: ask first, then shut the script down
 MK.confirm = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, BorderSizePixel = 0, Visible = false, Active = true, ZIndex = 50 }, main)
 local confirmBox = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(230, 96), BackgroundColor3 = BG, BorderSizePixel = 0, ZIndex = 51 }, MK.confirm)
@@ -6983,14 +7429,6 @@ say(sent and "Sent: -ch" or "This game has no 01_server remote")
 end)
 MK.resetBtn.Activated:Connect(function()
 resetAndRestore()
-end)
-MK.allOrbitBtn.Activated:Connect(function()
-local n = 0
-for _, orb in ipairs(orbiters) do
-setState(orb, nil)
-n += 1
-end
-say(n > 0 and ("All " .. n .. " item(s) orbiting") or "No items to orbit")
 end)
 -- SPOT PANEL: moves items that are on another player, so you can find the spot that looks right on THEIR screen
 MK.off = { x = 0, y = 0, z = 0, ry = 0 }
