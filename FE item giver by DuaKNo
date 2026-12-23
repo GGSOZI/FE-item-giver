@@ -126,6 +126,8 @@ MK.offSale = true
 -- SortType values of the catalog search
 MK.SORTS = { { "Relevance", 0 }, { "Price low", 4 }, { "Price high", 5 }, { "Updated", 3 } }
 MK.sortIndex = 1
+table.insert(MK.SORTS, { "Small first", 100 })
+table.insert(MK.SORTS, { "Big first", 101 })
 local function httpGet(url)
 if MK.requestFn then
 local ok, res = pcall(MK.requestFn, { Url = url, Method = "GET" })
@@ -451,6 +453,9 @@ end
 local function searchCatalog(keyword, cursor, cat, mode)
 cat = cat or {}
 local sortType = cat.sort or MK.SORTS[MK.sortIndex][2]
+if sortType >= 100 then
+sortType = 0
+end
 local priceSort = sortType == 4 or sortType == 5
 do
 local svcKey = "svcfirst|" .. tostring(keyword) .. "|" .. tostring(cat.name) .. "|" .. tostring(cat.cat) .. "|" .. tostring(cat.extra) .. "|" .. tostring(sortType) .. "|" .. tostring(mode) .. "|" .. tostring(MK.offSale)
@@ -589,10 +594,10 @@ MK.sidebar = make("Frame", { Position = UDim2.fromOffset(0, 36), Size = UDim2.ne
 local body = make("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(SIDE, 36), Size = UDim2.new(1, -SIDE, 1, -36) }, main)
 local resizeGrip = make("TextButton", { Text = "//", Size = UDim2.fromOffset(22, 22), Position = UDim2.new(1, -24, 1, -24), BackgroundColor3 = CELL, BackgroundTransparency = 0.2, TextColor3 = GREY, Font = Enum.Font.GothamBold, TextSize = 11, BorderSizePixel = 0, ZIndex = 20 }, main)
 round(resizeGrip, 6)
-local TABS = { { "items", "Items" }, { "saved", "Saved" }, { "mine", "Mine" }, { "moves", "Hat moves" }, { "held", "Held" }, { "btool", "Btool" }, { "animate", "Animate" }, { "settings", "Settings" }, { "info", "Info" } }
+local TABS = { { "items", "Items" }, { "saved", "Saved" }, { "mine", "Mine" }, { "moves", "Hat moves" }, { "held", "Held" }, { "btool", "Btool" }, { "animate", "Animate" }, { "builds", "Builds" }, { "settings", "Settings" }, { "info", "Info" } }
 local tabButtons = {}
 for index, info in ipairs(TABS) do
-tabButtons[info[1]] = button(MK.sidebar, info[2], UDim2.fromOffset(6, 6 + (index - 1) * 28), UDim2.new(1, -12, 0, 25))
+tabButtons[info[1]] = button(MK.sidebar, info[2], UDim2.fromOffset(6, 5 + (index - 1) * 26), UDim2.new(1, -12, 0, 23))
 end
 local function page(name)
 return make("Frame", { Name = name, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, -26), Visible = false }, body)
@@ -601,6 +606,7 @@ local itemsPage, savedPage, movesPage, heldPage, settingsPage = page("Items"), p
 MK.infoPage = page("Info")
 MK.btoolPage = page("Btool")
 MK.animPage = page("Animate")
+MK.buildsPage = page("Builds")
 itemsPage.Visible = true
 local status = make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 8, 1, -24), Size = UDim2.new(1, -150, 0, 22), Text = "", TextColor3 = GREY, Font = Enum.Font.Gotham, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, body)
 local function cellPos(slotNumber, per, y)
@@ -2027,12 +2033,6 @@ end
 return nil
 end
 local handle = orb.handle
-if orb.wearOn then
-local torso = char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso") or char:FindFirstChild("HumanoidRootPart")
-if torso and orb.wearPart ~= torso then
-orb.wearPart, orb.wearOffset = torso, MK.torsoOffset(orb, torso)
-end
-end
 if not (orb.wearPart and orb.wearPart.Parent and orb.wearPart:IsDescendantOf(char)) then
 orb.wearPart, orb.wearOffset = nil, nil
 for _, att in ipairs(handle:GetChildren()) do
@@ -2047,6 +2047,12 @@ end
 if orb.wearPart then
 break
 end
+end
+end
+if not orb.wearPart and orb.wearOn then
+local torso = char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")
+if torso then
+orb.wearPart, orb.wearOffset = torso, MK.torsoOffset(orb, torso)
 end
 end
 end
@@ -2905,6 +2911,7 @@ table.clear(giveQueue)
 table.clear(pending)
 captureUntil = 0
 local wanted, extras, taken = {}, {}, {}
+local stopsAtStart = MK.stops
 for _, i in ipairs(todo) do
 if items[i].key then
 wanted[items[i].key] = true
@@ -2931,15 +2938,16 @@ end
 if not item and single and not taken[single] and not (key and wanted[key]) then
 taken[single], item = true, items[single]
 end
+if MK.stops ~= stopsAtStart or not (item or (key and wanted[key])) then
+return
+end
 acc:SetAttribute("Orbit", true)
 lastArrival = os.clock()
 if item then
 prep(handle)
 task.spawn(capture, acc, item)
-elseif key and wanted[key] then
-throwAway(acc, handle, nil)
 else
-table.insert(extras, { acc = acc, handle = handle })
+throwAway(acc, handle, nil)
 end
 end
 MK.cleanShells()
@@ -2964,6 +2972,9 @@ end
 return list
 end
 for round = 1, 3 do
+if MK.stops ~= stopsAtStart then
+break
+end
 local ids = {}
 for _, i in ipairs(left()) do
 if items[i].key then
@@ -2981,10 +2992,13 @@ lastArrival = os.clock()
 repeat
 task.wait(0.1)
 say("Building: " .. (#todo - #left()) .. "/" .. #todo)
-until #left() == 0 or os.clock() - lastArrival > 3
+until #left() == 0 or os.clock() - lastArrival > 3 or MK.stops ~= stopsAtStart
 end
 -- anything that could not be matched by mesh is asked one at a time
 for _, i in ipairs(left()) do
+if MK.stops ~= stopsAtStart then
+break
+end
 single = i
 send({ string.format("%.0f", items[i].id) })
 local limit = os.clock() + 2.5
@@ -3005,7 +3019,7 @@ throwAway(extra.acc, extra.handle, nil)
 end
 end)
 local wait = os.clock() + 11
-while #missing() > 0 and os.clock() < wait and #missing() > #left() do
+while MK.stops == stopsAtStart and #missing() > 0 and os.clock() < wait and #missing() > #left() do
 task.wait(0.1)
 end
 end
@@ -3202,6 +3216,7 @@ end
 end)
 end
 end
+table.clear(missing)
 for _, item in ipairs(missing) do
 local frame = make("Frame", { Size = UDim2.new(1, -6, 0, 68), BackgroundColor3 = CELL, BorderSizePixel = 0, ZIndex = 6 }, panelList)
 do
@@ -3259,6 +3274,7 @@ end
 closePanel()
 end
 function MK.clearAll()
+MK.stops = (MK.stops or 0) + 1
 generation += 1
 MK.clearPreviews()
 captureUntil = 0
@@ -3318,6 +3334,42 @@ round(note, 8)
 line("Follow DuaKNo", true, WHITE)
 line("Instagram: me_duakno")
 line("Discord: discord.gg/empgqd5qpq")
+end
+function MK.buildPreview(view, build)
+task.spawn(function()
+local camera = Instance.new("Camera")
+camera.FieldOfView = 40
+camera.Parent = view
+view.CurrentCamera = camera
+local parts = {}
+for i = 1, math.min(#build.items, 30) do
+local e = build.items[i]
+if not view.Parent then
+return
+end
+pcall(function()
+for _, obj in ipairs(MK.loadObjects(tonumber(e.id)) or {}) do
+local handle = obj:FindFirstChild("Handle")
+if handle then
+local copy = handle:Clone()
+copy.Anchored = true
+copy.CFrame = CFrame.new(table.unpack(e.cf))
+copy.Parent = view
+table.insert(parts, copy)
+end
+obj:Destroy()
+end
+end)
+if #parts > 0 then
+local low, high = parts[1].Position, parts[1].Position
+for _, part in ipairs(parts) do
+low, high = low:Min(part.Position - part.Size / 2), high:Max(part.Position + part.Size / 2)
+end
+local mid, radius = (low + high) / 2, math.max((high - low).Magnitude / 2, 1)
+camera.CFrame = CFrame.lookAt(mid + Vector3.new(0.4, 0.3, 1).Unit * radius * 2.8, mid)
+end
+end
+end)
 end
 MK.setupAnim = function(bt)
     local PARTS = { "Head", "Torso", "R Arm", "L Arm", "R Leg", "L Leg" }
@@ -3475,6 +3527,73 @@ end
 
 local mirror
 
+local EMOTE = { wave = 128777973, sit = 178130996 }
+
+local function rootOfPlayer(plr)
+    return plr and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+end
+
+-- picks what to do with a random player; returns spot to go to, emote, head target
+local function visit(npc, pos, k, now)
+    local v = npc.visit
+    if not v then
+        if npc.social == false or now < (npc.nextVisit or (now + 6)) then
+            npc.nextVisit = npc.nextVisit or (now + 6)
+            return
+        end
+        local others = {}
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr ~= me and rootOfPlayer(plr) then
+                table.insert(others, plr)
+            end
+        end
+        if #others == 0 then
+            npc.nextVisit = now + 5
+            return
+        end
+        local modes = { "wave", "sit", "annoy" }
+        v = { plr = others[math.random(#others)], mode = modes[math.random(#modes)], giveUp = now + 25 }
+        npc.visit, npc.goal = v, nil
+    end
+    local target = rootOfPlayer(v.plr)
+    if not target or now > (v.stop or v.giveUp) then
+        npc.visit, npc.nextVisit = nil, now + 8 + math.random() * 10
+        return
+    end
+    local front = Vector3.new(target.CFrame.LookVector.X, 0, target.CFrame.LookVector.Z)
+    front = front.Magnitude > 0.05 and front.Unit or Vector3.new(0, 0, -1)
+    local spot = target.Position + front * (3 + 2 * k)
+    if v.mode == "annoy" then
+        spot = target.Position + Vector3.new(math.cos(now * 2.5), 0, math.sin(now * 2.5)) * (2 + 2 * k)
+    end
+    local gap = Vector3.new(spot.X - pos.X, 0, spot.Z - pos.Z).Magnitude
+    if not v.stop and gap < 2 * k + 1 then
+        v.stop = now + (v.mode == "wave" and 4 or 8)
+    end
+    local head = v.plr.Character:FindFirstChild("Head")
+    local emote
+    if v.stop and v.mode ~= "annoy" then
+        if gap < 3 * k + 2 then
+            spot, emote = nil, EMOTE[v.mode]
+        end
+    elseif v.stop and math.random() < 0.03 then
+        npc.jump = true
+    end
+    return spot, emote, head and head.Position or target.Position, target.Position
+end
+
+local function turnHead(npc, target, dt)
+    local yaw, pitch = 0, 0
+    if target and npc.pivot.Head then
+        local d = npc.root:PointToObjectSpace(target) - npc.pivot.Head
+        yaw = math.clamp(math.atan2(-d.X, -d.Z), -1.4, 1.4)
+        pitch = math.clamp(math.atan2(d.Y, Vector3.new(d.X, 0, d.Z).Magnitude), -0.6, 0.6)
+    end
+    local a = math.min(dt * 8, 1)
+    npc.yaw = (npc.yaw or 0) + (yaw - (npc.yaw or 0)) * a
+    npc.pitch = (npc.pitch or 0) + (pitch - (npc.pitch or 0)) * a
+end
+
 function Core.update(npc, dt, ignore)
     if not npc.model or not npc.model.Parent then
         npc.model, npc.hrp, npc.motors, npc.animator = skeleton()
@@ -3482,7 +3601,6 @@ function Core.update(npc, dt, ignore)
     end
     if npc.controlled then
         mirror(npc)
-        return
     end
     dt = math.min(dt, 1 / 20)
     local skip = { npc.model }
@@ -3496,38 +3614,90 @@ function Core.update(npc, dt, ignore)
     end
     params.FilterDescendantsInstances = skip
     local pos, look = npc.root.Position, npc.root.LookVector
-    local dir, speed = nil, 8
+    local dir, speed = nil, 8 * math.clamp((npc.foot or 3) / 3, 0.2, 40)
+    local emote, lookAt
     local now = os.clock()
-    if npc.walk then
-        if npc.goal then
-            local flat = Vector3.new(npc.goal.X - pos.X, 0, npc.goal.Z - pos.Z)
-            if flat.Magnitude < 0.7 or now > npc.giveUp then
-                npc.goal, npc.pause = nil, now + 1 + math.random() * 2
-            else
-                dir = flat.Unit
+    local k = math.clamp((npc.foot or 3) / 3, 0.2, 40)
+    if npc.controlled then
+        local v = npc.move or Vector3.zero
+        if npc.fly then
+            pos += v * 45 * k * dt
+            if v.Magnitude > 0.1 then
+                local flat = Vector3.new(v.X, 0, v.Z)
+                look = flat.Magnitude > 0.05 and flat.Unit or look
             end
-        elseif now > (npc.pause or 0) then
-            local a, d = math.random() * math.pi * 2, 4 + math.random() * 10
-            npc.goal = npc.home + Vector3.new(math.cos(a) * d, 0, math.sin(a) * d)
-            npc.giveUp = now + d / 8 + 2
+            npc.root = CFrame.lookAt(pos, pos + Vector3.new(look.X, 0, look.Z))
+            npc.hrp.CFrame = npc.root
+            npc.vy, npc.jump = 0, false
+            play(npc, npc.custom or DEFAULT.idle)
+            return
+        end
+        local step = (npc.delta or Vector3.zero) * k
+        npc.delta = Vector3.zero
+        local dist = step.Magnitude
+        if dist > 0.01 then
+            if not workspace:Raycast(pos, step.Unit * (dist + k), params) then
+                pos += step
+            end
+            if v.Magnitude > 0.1 then
+                local face = Vector3.new(v.X, 0, v.Z)
+                look = face.Magnitude > 0.05 and face.Unit or look
+            else
+                look = step.Unit
+            end
+        end
+    elseif npc.walk then
+        local spot, face
+        spot, emote, lookAt, face = visit(npc, pos, k, now)
+        local mine = rootOfPlayer(me)
+        local center = mine and mine.Position or npc.home
+        local range = Core.range and Core.range() or 15
+        if npc.visit then
+            if spot then
+                local flat = Vector3.new(spot.X - pos.X, 0, spot.Z - pos.Z)
+                if flat.Magnitude > 0.7 * k then
+                    dir, speed = flat.Unit, 16 * k
+                end
+            end
+            if not dir and face then
+                local flat = Vector3.new(face.X - pos.X, 0, face.Z - pos.Z)
+                look = flat.Magnitude > 0.05 and flat.Unit or look
+            end
+        else
+            local away = Vector3.new(center.X - pos.X, 0, center.Z - pos.Z)
+            if away.Magnitude > range + 4 then
+                dir, speed, npc.goal = away.Unit, 16 * k, nil
+            elseif npc.goal then
+                local flat = Vector3.new(npc.goal.X - pos.X, 0, npc.goal.Z - pos.Z)
+                if flat.Magnitude < 0.7 * k or now > npc.giveUp then
+                    npc.goal, npc.pause = nil, now + 1 + math.random() * 2
+                else
+                    dir = flat.Unit
+                end
+            elseif now > (npc.pause or 0) then
+                local ang, d = math.random() * math.pi * 2, math.sqrt(math.random()) * range
+                npc.goal = center + Vector3.new(math.cos(ang) * d, 0, math.sin(ang) * d)
+                npc.giveUp = now + (npc.goal - pos).Magnitude / (8 * k) + 2
+            end
         end
     end
     if dir then
         look = look:Lerp(dir, math.min(dt * 12, 1))
         look = Vector3.new(look.X, 0, look.Z)
         look = look.Magnitude > 0.05 and look.Unit or dir
-        if workspace:Raycast(pos, dir * 2, params) then
+        if workspace:Raycast(pos, dir * 2 * k, params) then
             npc.goal = nil
+            npc.jump = npc.jump or npc.visit ~= nil
         else
             pos += dir * speed * dt
         end
     end
     local hit = workspace:Raycast(pos + Vector3.new(0, 0.5, 0), Vector3.new(0, -500, 0), params)
-    local floor = hit and hit.Position.Y + npc.foot
+    local floor = hit and hit.Position.Y + npc.foot - (emote == EMOTE.sit and 1.5 * k or 0)
     npc.vy = npc.vy or 0
-    local grounded = floor ~= nil and pos.Y - floor < 0.3 and npc.vy <= 0
+    local grounded = floor ~= nil and pos.Y - floor < 0.3 * k and npc.vy <= 0
     if grounded and npc.jump then
-        npc.vy, grounded = 50, false
+        npc.vy, grounded = 50 * k, false
     end
     npc.jump = false
     local y = pos.Y
@@ -3537,28 +3707,39 @@ function Core.update(npc, dt, ignore)
             y += (floor - y) * math.min(dt * 15, 1)
         end
     else
-        npc.vy -= workspace.Gravity * 0.6 * dt
+        npc.vy -= workspace.Gravity * 0.6 * k * dt
         y += npc.vy * dt
         if y <= floor then
             y, npc.vy = floor, 0
         end
     end
+    if npc.controlled and floor then
+        -- height comes straight from your real jumps and air moves
+        y = floor + (npc.lift or 0) * k
+        npc.vy = 0
+    end
     pos = Vector3.new(pos.X, y, pos.Z)
     npc.root = CFrame.lookAt(pos, pos + Vector3.new(look.X, 0, look.Z))
     npc.hrp.CFrame = npc.root
-    local airborne = floor ~= nil and pos.Y - floor > 0.6
-    play(npc, npc.custom or (airborne and DEFAULT.jump) or (dir and DEFAULT.walk) or DEFAULT.idle)
+    local airborne = floor ~= nil and pos.Y - floor > 0.6 * k
+    turnHead(npc, lookAt, dt)
+    play(npc, emote or npc.custom or (airborne and DEFAULT.jump) or (dir and DEFAULT.walk) or DEFAULT.idle)
 end
 
 -- world position of one item with the current animation frame applied
 function Core.world(npc, part, rel)
+    local pivotHead = part == "Head" and not npc.controlled and npc.pivot.Head
+    if pivotHead then
+        rel = CFrame.new(pivotHead) * CFrame.Angles(0, npc.yaw or 0, 0) * CFrame.Angles(npc.pitch or 0, 0, 0) * CFrame.new(-pivotHead) * rel
+    end
     local function delta(key, pivot)
         local m = npc.motors and npc.motors[key]
         if not m or not pivot then
             return CFrame.identity
         end
         local rot = m.C0.Rotation
-        return CFrame.new(pivot) * rot * m.Transform * rot:Inverse() * CFrame.new(-pivot)
+        local move = m.Transform.Position * (math.clamp(npc.foot / 3, 0.2, 40) - 1)
+        return CFrame.new(pivot) * rot * (m.Transform + move) * rot:Inverse() * CFrame.new(-pivot)
     end
     if npc.pose then
         local function copy(key)
@@ -3566,7 +3747,7 @@ function Core.world(npc, part, rel)
             if not p or not pivot then
                 return CFrame.identity
             end
-            return CFrame.new(pivot + p[2]) * p[1] * CFrame.new(-pivot)
+            return CFrame.new(pivot + p[2] * math.clamp(npc.foot / 3, 0.2, 40)) * p[1] * CFrame.new(-pivot)
         end
         local cf = copy("Torso")
         if part ~= "Torso" then
@@ -3590,6 +3771,31 @@ local LIMBS = {
     ["L Leg"] = { "Left Leg", "LeftUpperLeg", Vector3.new(-0.5, -2, 0), Vector3.new(-0.5, -1, 0) },
 }
 
+local MOVES = { idle = true, walk = true, run = true, jump = true, fall = true, climb = true, sit = true, toolnone = true, swim = true, swimidle = true }
+-- true while you play an emote or any animation that is not normal movement
+local function customAnim(char, hum)
+    local animate = char:FindFirstChild("Animate")
+    if not animate or animate.Disabled then
+        return true
+    end
+    local normal = {}
+    for _, group in ipairs(animate:GetChildren()) do
+        if MOVES[group.Name] then
+            for _, a in ipairs(group:GetChildren()) do
+                if a:IsA("Animation") then
+                    normal[a.AnimationId] = true
+                end
+            end
+        end
+    end
+    for _, t in ipairs(hum:GetPlayingAnimationTracks()) do
+        if t.Animation and not normal[t.Animation.AnimationId] and t.WeightCurrent > 0.1 then
+            return true
+        end
+    end
+    return false
+end
+
 function mirror(npc)
     local char = me.Character
     local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -3600,6 +3806,11 @@ function mirror(npc)
         return
     end
     local whole = hrp.CFrame:ToObjectSpace(torso.CFrame)
+    -- copy walk, jump and ability anims too; only a picked NPC anim overrides it
+    if npc.custom and not customAnim(char, hum) then
+        npc.pose = nil
+        return
+    end
     npc.restTorso = npc.restTorso or (r6 and Vector3.zero or whole.Position)
     local pose = { Torso = { whole.Rotation, whole.Position - npc.restTorso } }
     for part, info in pairs(LIMBS) do
@@ -3615,22 +3826,6 @@ function mirror(npc)
         end
     end
     npc.pose = pose
-    local mine = r6 and 3 or (hum.HipHeight + hrp.Size.Y / 2)
-    npc.root = hrp.CFrame * CFrame.new(0, npc.foot - mine, 0)
-end
-
-local function setHidden(hidden)
-    local char = me.Character
-    if not char then
-        return
-    end
-    for _, d in ipairs(char:GetDescendants()) do
-        local acc = d:FindFirstAncestorOfClass("Accessory")
-        -- the NPC hats live in my character too, never hide those
-        if d:IsA("BasePart") and not (acc and acc:GetAttribute("Orbit")) then
-            d.LocalTransparencyModifier = hidden and 1 or 0
-        end
-    end
 end
 
 function Core.control(npc, on)
@@ -3640,20 +3835,62 @@ function Core.control(npc, on)
     if not on then
         return
     end
-    npc.controlled, npc.restTorso = true, nil
-    RunService:BindToRenderStep("DuaKNoControl", Enum.RenderPriority.Last.Value, function()
-        setHidden(true)
+    local camera = workspace.CurrentCamera
+    local body = me.Character and me.Character:FindFirstChild("HumanoidRootPart")
+    local controls
+    pcall(function()
+        controls = require(me.PlayerScripts:WaitForChild("PlayerModule", 3)):GetControls()
+    end)
+    -- your body walks and jumps for real, then snaps back to its spot every frame
+    npc.controlled, npc.restTorso, npc.goal, npc.visit = true, nil, nil, nil
+    npc.delta, npc.lift = Vector3.zero, 0
+    local home, homeChar
+    local moveConn = RunService.Heartbeat:Connect(function()
+        local char = me.Character
+        local root = char and char:FindFirstChild("HumanoidRootPart")
+        if not root then
+            return
+        end
+        if homeChar ~= char then
+            homeChar, home, body = char, root.Position, root
+        end
+        if npc.fly then
+            root.Anchored = true
+            npc.delta, npc.lift = Vector3.zero, 0
+            return
+        end
+        root.Anchored = false
+        local offset = root.Position - home
+        npc.delta += Vector3.new(offset.X, 0, offset.Z)
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        local grounded = hum and hum.FloorMaterial ~= Enum.Material.Air
+        npc.lift = grounded and 0 or math.max(offset.Y, 0)
+        -- moving the CFrame keeps velocity, so walk and jump states keep playing
+        root.CFrame = root.CFrame - Vector3.new(offset.X, 0, offset.Z)
+    end)
+    RunService:BindToRenderStep("DuaKNoControl", Enum.RenderPriority.Camera.Value - 1, function()
+        local v = controls and controls:GetMoveVector() or Vector3.zero
+        local flatLook = Vector3.new(camera.CFrame.LookVector.X, 0, camera.CFrame.LookVector.Z)
+        flatLook = flatLook.Magnitude > 0.01 and flatLook.Unit or Vector3.new(0, 0, -1)
+        local base = npc.fly and camera.CFrame.Rotation or CFrame.lookAt(Vector3.zero, flatLook)
+        npc.move = base:VectorToWorldSpace(v)
+        if npc.hrp then
+            camera.CameraSubject = npc.hrp
+        end
     end)
     Core.stopControl = function()
         Core.stopControl = nil
+        moveConn:Disconnect()
         RunService:UnbindFromRenderStep("DuaKNoControl")
-        setHidden(false)
-        local pos, look = npc.root.Position, npc.root.LookVector
-        look = Vector3.new(look.X, 0, look.Z)
-        look = look.Magnitude > 0.05 and look.Unit or Vector3.new(0, 0, -1)
-        npc.root = CFrame.lookAt(pos, pos + look)
-        npc.controlled, npc.pose, npc.goal = false, nil, nil
-        npc.home, npc.vy = pos, 0
+        if body then
+            body.Anchored = false
+        end
+        local hum = me.Character and me.Character:FindFirstChildOfClass("Humanoid")
+        if hum then
+            camera.CameraSubject = hum
+        end
+        npc.controlled, npc.pose, npc.move, npc.fly = false, nil, nil, false
+        npc.home, npc.vy = npc.root.Position, 0
     end
 end
 
@@ -3688,6 +3925,9 @@ if genv.DuaKNoNPCStop then
 end
 local setHidden = sethiddenproperty or set_hidden_property
 local conns, hats, npcs = {}, {}, {}
+Core.range = function()
+    return data.range or 15
+end
 local char = me.Character or me.CharacterAdded:Wait()
 local myRoot = char:WaitForChild("HumanoidRootPart")
 local remote = game:GetService("ReplicatedStorage"):WaitForChild("01_server", 10)
@@ -3867,6 +4107,9 @@ remove.Activated:Connect(genv.DuaKNoNPCStop)
 table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
 ]=====]
     local Core = loadstring(CORE)()
+    Core.range = function()
+        return MK.range
+    end
 
     local function alive(orb)
         return orb.bt ~= nil and orb.bt.pinned and orb.handle ~= nil and orb.handle.Parent ~= nil and table.find(orbiters, orb) ~= nil
@@ -3918,7 +4161,7 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
 
     -- map is { [orb] = partName }
     function anim.create(map)
-        local rig = { walk = anim.walk }
+        local rig = { walk = anim.walk, social = anim.social }
         for orb, part in pairs(map) do
             if alive(orb) then
                 anim.add(rig, orb, part)
@@ -3959,9 +4202,9 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
     local function header(order, text)
         make("TextLabel", { LayoutOrder = order, BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, 20), Text = text, TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left }, scroll)
     end
-    header(2, "STEP 1 - Pick your items")
-    header(4, "STEP 2 - Mark them as")
-    header(7, "STEP 3 - Bring it to life")
+    header(2, "PICK YOUR ITEMS")
+    header(4, "NPC - mark body parts")
+    header(7, "NPC - bring it to life")
     header(10, "Animations")
     header(12, "Save and share")
     local r1, r2, r3 = row(5, 30), row(6, 30), row(8, 30)
@@ -3985,11 +4228,20 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
     local stopBtn = button(r3, "Stop", UDim2.new(1 / 3, 1, 0, 0), UDim2.new(1 / 3, -2, 1, 0), false)
     local walkBtn = button(r3, "Walk: ON", UDim2.new(2 / 3, 1, 0, 0), UDim2.new(1 / 3, -2, 1, 0), false)
 
+    local visitBtn = button(row(8, 30), "Visit players: ON", UDim2.new(0, 1, 0, 0), UDim2.new(1, -2, 1, 0), false)
+    visitBtn.Activated:Connect(function()
+        anim.social = anim.social == false
+        for _, rig in ipairs(anim.rigs) do
+            rig.social, rig.visit = anim.social, nil
+        end
+        visitBtn.Text = anim.social and "Visit players: ON" or "Visit players: OFF"
+    end)
+
     goBtn.Activated:Connect(function()
         bt.select(nil)
         local map, have = {}, {}
         for _, orb in ipairs(orbiters) do
-            if orb.mark and not orb.rig and alive(orb) then
+            if table.find(PARTS, orb.mark) and not orb.rig and alive(orb) then
                 map[orb] = orb.mark
                 have[orb.mark] = true
             end
@@ -4041,7 +4293,18 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
         setAll(nil)
     end)
 
-    local controlBtn = button(r5, "Become NPC", UDim2.new(0, 1, 0, 0), UDim2.new(1, -2, 1, 0), true)
+    local controlBtn = button(r5, "Become NPC", UDim2.new(0, 1, 0, 0), UDim2.new(0.65, -2, 1, 0), true)
+    local flyBtn = button(r5, "Fly NPC", UDim2.new(0.65, 1, 0, 0), UDim2.new(0.35, -2, 1, 0), false)
+    flyBtn.Activated:Connect(function()
+        for _, rig in ipairs(anim.rigs) do
+            if rig.controlled then
+                rig.fly = not rig.fly
+                say(rig.fly and "Flying: move where you look" or "Fly off")
+                return
+            end
+        end
+        say("Become the NPC first")
+    end)
     local controlIndex = 0
     controlBtn.Activated:Connect(function()
         bt.select(nil)
@@ -4084,7 +4347,7 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
             say("Animate an NPC first")
             return
         end
-        local code = "local DATA = [==[" .. HttpService:JSONEncode({ npcs = npcs }) .. "]==]\n"
+        local code = "local DATA = [==[" .. HttpService:JSONEncode({ npcs = npcs, range = MK.range }) .. "]==]\n"
             .. "local Core = (function()\n" .. CORE .. "end)()\n" .. RUNNER
         local clip = setclipboard or toclipboard
         if clip and pcall(clip, code) then
@@ -4220,6 +4483,212 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
         end
         say(build.name .. " saved as a tool")
     end)
+
+    header(20, "GUN - pick items above, then mark")
+    local g1, g2 = row(21, 30), row(22, 30)
+    local markGun = button(g1, "Mark as Gun", UDim2.new(0, 1, 0, 0), UDim2.new(0.5, -2, 1, 0), false)
+    local markBullet = button(g1, "Mark as Bullet", UDim2.new(0.5, 1, 0, 0), UDim2.new(0.5, -2, 1, 0), false)
+    local makeGun = button(g2, "Make gun", UDim2.new(0, 1, 0, 0), UDim2.new(0.5, -2, 1, 0), true)
+    local dropGun = button(g2, "Remove gun", UDim2.new(0.5, 1, 0, 0), UDim2.new(0.5, -2, 1, 0), false)
+    local gun = nil
+
+    local function mark(kind)
+        local n = 0
+        for orb in pairs(anim.picked) do
+            if alive(orb) and not orb.rig then
+                orb.mark = kind
+                n += 1
+            end
+        end
+        table.clear(anim.picked)
+        say(n > 0 and (n .. " item(s) marked as " .. kind) or "Tap items in the list first")
+    end
+    markGun.Activated:Connect(function()
+        mark("Gun")
+    end)
+    markBullet.Activated:Connect(function()
+        mark("Bullet")
+    end)
+
+    local function placeGun(orb, cf)
+        orb.bt.weld = nil
+        orb.bt.collide = false
+        orb.bt.cf = cf
+        orb.cf = cf
+        orb.handle.CFrame = cf
+    end
+
+    local function mine(orb)
+        return gun ~= nil and orb.rig == gun and alive(orb)
+    end
+
+    local function removeGun()
+        if not gun then
+            return
+        end
+        for _, part in ipairs(gun.parts) do
+            if mine(part.orb) then
+                placeGun(part.orb, gun.home * part.rel)
+                part.orb.rig, part.orb.rigPart = nil, nil
+            end
+        end
+        for _, bullet in ipairs(gun.bullets) do
+            if mine(bullet.orb) then
+                bullet.orb.rig, bullet.orb.rigPart = nil, nil
+            end
+        end
+        gun.tool:Destroy()
+        gun = nil
+    end
+    anim.removeGun = removeGun
+    dropGun.Activated:Connect(removeGun)
+
+    local function fire()
+        if not gun or os.clock() < gun.ready or not gun.cf then
+            return
+        end
+        for _ = 1, #gun.bullets do
+            gun.turn = gun.turn % #gun.bullets + 1
+            local bullet = gun.bullets[gun.turn]
+            if not bullet.pos and mine(bullet.orb) then
+                local start = gun.cf * CFrame.new(0, 0, -gun.length)
+                local aim = me:GetMouse().Hit.Position - start.Position
+                local dir = aim.Magnitude > 0.1 and aim.Unit or start.LookVector
+                bullet.pos, bullet.dir, bullet.die = start.Position, dir, os.clock() + 1
+                gun.ready = os.clock() + 0.15
+                gun.kick = 1
+                return
+            end
+        end
+    end
+
+    local function giveTool()
+        local tool = make("Tool", { Name = "Item Gun", RequiresHandle = false, CanBeDropped = false }, me:FindFirstChildOfClass("Backpack"))
+        tool.Equipped:Connect(function()
+            gun.held = true
+        end)
+        tool.Unequipped:Connect(function()
+            if gun then
+                gun.held = false
+            end
+        end)
+        tool.Activated:Connect(fire)
+        gun.tool = tool
+    end
+
+    makeGun.Activated:Connect(function()
+        bt.select(nil)
+        local bodies, shots = {}, {}
+        for _, orb in ipairs(orbiters) do
+            if alive(orb) and not orb.rig then
+                if orb.mark == "Gun" then
+                    table.insert(bodies, orb)
+                elseif orb.mark == "Bullet" then
+                    table.insert(shots, orb)
+                end
+            end
+        end
+        anim.buildGun(bodies, shots)
+    end)
+
+    function anim.buildGun(bodies, shots)
+        local root = rootOf(me)
+        if #bodies == 0 or #shots == 0 or not root then
+            say("Mark at least 1 Gun and 1 Bullet")
+            return
+        end
+        removeGun()
+        local function avg(list)
+            local sum = Vector3.zero
+            for _, orb in ipairs(list) do
+                sum += orb.bt.cf.Position
+            end
+            return sum / #list
+        end
+        local center = avg(bodies)
+        -- bullets placed in front of the barrel tell which way the gun points
+        local forward = avg(shots) - center
+        local length = forward.Magnitude
+        if length < 0.3 then
+            forward, length = root.CFrame.LookVector, 1.5
+        end
+        gun = { parts = {}, bullets = {}, ready = 0, turn = 0, kick = 0, length = length, held = false }
+        gun.home = CFrame.lookAt(center, center + forward)
+        gun.root = gun.home
+        for _, orb in ipairs(bodies) do
+            orb.rig, orb.rigPart = gun, "Gun"
+            orb.rigRel = gun.home:ToObjectSpace(orb.bt.cf)
+            table.insert(gun.parts, { orb = orb, rel = orb.rigRel })
+        end
+        for _, orb in ipairs(shots) do
+            orb.rig, orb.rigPart = gun, "Bullet"
+            orb.rigRel = gun.home:ToObjectSpace(orb.bt.cf)
+            table.insert(gun.bullets, { orb = orb, rot = gun.home:ToObjectSpace(orb.bt.cf).Rotation })
+        end
+        giveTool()
+        say("Equip Item Gun and tap to shoot")
+    end
+
+    track(me.CharacterAdded:Connect(function()
+        me:WaitForChild("Backpack")
+        if gun then
+            gun.held = false
+            giveTool()
+        end
+    end))
+
+    local shotParams = RaycastParams.new()
+    shotParams.FilterType = Enum.RaycastFilterType.Exclude
+    shotParams.RespectCanCollide = true
+    track(RunService.PreSimulation:Connect(function(dt)
+        if not gun then
+            return
+        end
+        local sel = bt.equipped and bt.sel
+        if sel and sel.rig == gun then
+            return
+        end
+        gun.kick = math.max(gun.kick - dt * 8, 0)
+        local holder = rootOf(me)
+        local offset = CFrame.new(1.5, 0, -1.6)
+        for _, rig in ipairs(anim.rigs) do
+            if rig.controlled then
+                holder, offset = { CFrame = rig.root }, CFrame.new(1.5, -0.3, -1.6)
+            end
+        end
+        if gun.held and holder then
+            local pos = (holder.CFrame * offset).Position
+            local aim = me:GetMouse().Hit.Position
+            if (aim - pos).Magnitude < 2 then
+                aim = pos + holder.CFrame.LookVector * 10
+            end
+            gun.cf = CFrame.lookAt(pos, aim) * CFrame.new(0, 0, gun.kick * 0.4) * CFrame.Angles(gun.kick * 0.2, 0, 0)
+        else
+            gun.cf = gun.home
+        end
+        for _, part in ipairs(gun.parts) do
+            if mine(part.orb) then
+                placeGun(part.orb, gun.cf * part.rel)
+            end
+        end
+        shotParams.FilterDescendantsInstances = me.Character and { me.Character } or {}
+        for _, bullet in ipairs(gun.bullets) do
+            if mine(bullet.orb) then
+                if bullet.pos then
+                    local move = bullet.dir * 140 * dt
+                    local hit = workspace:Raycast(bullet.pos, move, shotParams)
+                    bullet.pos = hit and hit.Position or bullet.pos + move
+                    placeGun(bullet.orb, CFrame.lookAt(bullet.pos, bullet.pos + bullet.dir) * bullet.rot)
+                    if hit or os.clock() > bullet.die then
+                        bullet.pos = nil
+                    end
+                else
+                    -- loaded bullets hide inside the gun
+                    placeGun(bullet.orb, gun.cf * bullet.rot)
+                end
+            end
+        end
+    end))
 
     local list = scroller(scroll, UDim2.new(), UDim2.new(1, -8, 0, 120))
     list.LayoutOrder = 3
@@ -4991,9 +5460,9 @@ local list, index = {}, {}
 for _, orb in ipairs(orbiters) do
 local b = orb.bt
 if b and b.pinned and orb.item and orb.item.id and orb.handle.Parent then
-table.insert(list, { id = string.format("%.0f", orb.item.id), name = tostring(orb.item.name or orb.name), key = MK.hatKey(orb.handle), cf = { frame:ToObjectSpace(MK.anim.restCf(orb)):GetComponents() } })
+table.insert(list, { id = string.format("%.0f", orb.item.id), name = tostring(orb.item.name or orb.name), key = MK.hatKey(orb.handle), gun = (orb.rigPart == "Gun" or orb.rigPart == "Bullet") and orb.rigPart or nil, cf = { frame:ToObjectSpace(MK.anim.restCf(orb)):GetComponents() } })
 index[orb] = #list
-if orb.rig then
+if orb.rig and table.find(MK.anim.rigs, orb.rig) then
 list[#list].anim = { rig = table.find(MK.anim.rigs, orb.rig), part = orb.rigPart }
 end
 end
@@ -5078,7 +5547,13 @@ end
 end
 return list
 end
+local stops = MK.stops
 MK.fetchExact(items, missing)
+if MK.stops ~= stops then
+loadingBuild = false
+say("Build stopped")
+return
+end
 if not direct then
 for i, e in ipairs(build.items) do
 e.key = e.key or items[i].key
@@ -5115,6 +5590,15 @@ groups[g] = groups[g] or {}
 groups[g][orb] = e.anim.part
 end
 end
+local bodies, shots = {}, {}
+for i, e in ipairs(build.items) do
+if e.gun and orbOf[i] then
+table.insert(e.gun == "Gun" and bodies or shots, orbOf[i])
+end
+end
+if #bodies > 0 and #shots > 0 then
+MK.anim.buildGun(bodies, shots)
+end
 for _, map in pairs(groups) do
 local rig = MK.anim.create(map)
 if direct then
@@ -5128,18 +5612,21 @@ local names = {}
 for _, i in ipairs(lost) do
 table.insert(names, tostring(items[i].name))
 end
-say("Build done, " .. #lost .. " missing: " .. table.concat(names, ", "))
+say("Missing " .. #lost .. " - wait 1 minute and try again: " .. table.concat(names, ", "))
 else
 say("Build ready: " .. tostring(name))
 end
 end)
 end
-local buildRow = row(28)
+local buildsScroll = scroller(MK.buildsPage, UDim2.fromOffset(6, 4), UDim2.new(1, -12, 1, -8))
+make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, buildsScroll)
+make("TextLabel", { LayoutOrder = 0, BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, 32), TextWrapped = true, Text = "Sometimes if you're not getting the item, that means you should wait 1 minute.", TextColor3 = GREY, Font = Enum.Font.Gotham, TextSize = 11 }, buildsScroll)
+local buildRow = make("Frame", { LayoutOrder = 1, BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, 28) }, buildsScroll)
 local nameBox = make("TextBox", { Position = UDim2.new(0, 0, 0, 0), Size = UDim2.new(0.62, -4, 1, 0), BackgroundColor3 = CELL, TextColor3 = WHITE, PlaceholderText = "Build name", PlaceholderColor3 = GREY, Text = "", ClearTextOnFocus = false, Font = Enum.Font.GothamBold, TextSize = 11, BorderSizePixel = 0 }, buildRow)
 round(nameBox)
 local saveBuildBtn = button(buildRow, "Save build", UDim2.new(0.62, 2, 0, 0), UDim2.new(0.38, -2, 1, 0), true)
 order += 1
-local buildList = make("Frame", { LayoutOrder = order, BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, -8, 0, 0) }, scroll)
+local buildList = make("Frame", { LayoutOrder = 2, BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, -8, 0, 0) }, buildsScroll)
 make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, buildList)
 local function refreshBuilds()
 for _, child in ipairs(buildList:GetChildren()) do
@@ -5148,15 +5635,23 @@ child:Destroy()
 end
 end
 for index, build in ipairs(store.builds) do
-local frame = make("Frame", { LayoutOrder = index, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 28) }, buildList)
-make("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(0.4, -4, 1, 0), Text = build.name .. " (" .. #build.items .. ")", TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, frame)
-local loadBtn = button(frame, "Build", UDim2.new(0.4, 0, 0, 0), UDim2.new(0.15, -2, 1, 0), true)
-local keepBtn = button(frame, "+Keep", UDim2.new(0.55, 0, 0, 0), UDim2.new(0.15, -2, 1, 0), true)
+local card = make("Frame", { LayoutOrder = index, BackgroundColor3 = CELL, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 92) }, buildList)
+local view = make("ViewportFrame", { Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(52, 52), BackgroundColor3 = BG, BorderSizePixel = 0 }, card)
+MK.buildPreview(view, build)
+local npc, gun = false, false
+for _, e in ipairs(build.items) do
+npc = npc or e.anim ~= nil
+gun = gun or e.gun ~= nil
+end
+make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(62, 6), Size = UDim2.new(1, -66, 0, 48), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 12, Text = ((npc and gun) and "[NPC + GUN] " or npc and "[NPC] " or gun and "[GUN] " or "[BUILD] ") .. build.name .. " (" .. #build.items .. ")" }, card)
+local frame = make("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(4, 60), Size = UDim2.new(1, -8, 0, 28) }, card)
+local loadBtn = button(frame, "Build", UDim2.new(0, 0, 0, 0), UDim2.new(0.27, -2, 1, 0), true)
+local keepBtn = button(frame, "+Keep", UDim2.new(0.27, 0, 0, 0), UDim2.new(0.23, -2, 1, 0), true)
 keepBtn.Activated:Connect(function()
 bt.loadBuild(build.name, true)
 end)
-local autoBtn = button(frame, store.auto == build.name and "Auto ON" or "Auto OFF", UDim2.new(0.7, 0, 0, 0), UDim2.new(0.19, -2, 1, 0), store.auto == build.name)
-local delBtn = button(frame, "Del", UDim2.new(0.89, 0, 0, 0), UDim2.new(0.11, 0, 1, 0), false)
+local autoBtn = button(frame, store.auto == build.name and "Auto ON" or "Auto OFF", UDim2.new(0.5, 0, 0, 0), UDim2.new(0.33, -2, 1, 0), store.auto == build.name)
+local delBtn = button(frame, "Del", UDim2.new(0.83, 0, 0, 0), UDim2.new(0.17, 0, 1, 0), false)
 loadBtn.Activated:Connect(function()
 bt.loadBuild(build.name)
 end)
@@ -5312,11 +5807,11 @@ end
 end
 
 MK.setupBtool()
-local PAGES = { items = itemsPage, saved = savedPage, moves = movesPage, held = heldPage, btool = MK.btoolPage, animate = MK.animPage, settings = settingsPage, info = MK.infoPage }
+local PAGES = { items = itemsPage, saved = savedPage, moves = movesPage, held = heldPage, btool = MK.btoolPage, animate = MK.animPage, builds = MK.buildsPage, settings = settingsPage, info = MK.infoPage }
 local function showTab(name)
 closePanel()
 CATEGORIES.tab = name
-for _, frame in ipairs({ itemsPage, savedPage, movesPage, heldPage, MK.btoolPage, MK.animPage, settingsPage, MK.infoPage }) do
+for _, frame in ipairs({ itemsPage, savedPage, movesPage, heldPage, MK.btoolPage, MK.animPage, MK.buildsPage, settingsPage, MK.infoPage }) do
 frame.Visible = false
 end
 if PAGES[name] then
@@ -6041,8 +6536,67 @@ end
 found.busy = false
 end)
 end
+function MK.sizeOf(id)
+MK.sizes = MK.sizes or {}
+if MK.sizes[id] then
+return MK.sizes[id]
+end
+local size
+pcall(function()
+for _, obj in ipairs(MK.loadObjects(id) or {}) do
+local handle = obj:FindFirstChild("Handle")
+if handle and not size then
+local v = handle.Size
+local mesh = handle:FindFirstChildOfClass("SpecialMesh")
+if mesh and mesh.MeshId ~= "" then
+pcall(function()
+local part = game:GetService("AssetService"):CreateMeshPartAsync(Content.fromUri(mesh.MeshId))
+v = part.Size * mesh.Scale
+part:Destroy()
+end)
+end
+size = math.max(v.X, v.Y, v.Z)
+end
+obj:Destroy()
+end
+end)
+MK.sizes[id] = size
+return size
+end
+function MK.sortCellsBySize(bigFirst)
+MK.sizeRun = (MK.sizeRun or 0) + 1
+local run = MK.sizeRun
+local queue = {}
+for _, cell in ipairs(list:GetChildren()) do
+if cell:IsA("TextButton") and cell.LayoutOrder > 0 and tonumber(cell:GetAttribute("Id")) then
+table.insert(queue, cell)
+end
+end
+task.spawn(function()
+for n, cell in ipairs(queue) do
+if run ~= MK.sizeRun then
+return
+end
+if cell.Parent then
+local size = MK.sizeOf(tonumber(cell:GetAttribute("Id")))
+if size and cell.Parent then
+cell.LayoutOrder = math.max(1, math.floor(bigFirst and (100000 - size * 100) or (1 + size * 100)))
+local tag = cell:FindFirstChild("SizeTag") or make("TextLabel", { Name = "SizeTag", Position = UDim2.fromOffset(2, 2), Size = UDim2.fromOffset(52, 13), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold, TextSize = 9, ZIndex = cell.ZIndex + 3 }, cell)
+tag.Text = size >= 20 and "MASSIVE" or size >= 9 and "GIANT" or size >= 4 and "BIG" or size <= 1.5 and "SMALL" or "NORMAL"
+end
+end
+if n % 4 == 0 then
+task.wait()
+end
+end
+end)
+end
 function MK.sortCellsByPrice(allowUpdated)
 local sortId = MK.SORTS[MK.sortIndex][2]
+if sortId >= 100 then
+MK.sortCellsBySize(sortId == 101)
+return
+end
 local byId = sortId == 3 and allowUpdated
 if sortId ~= 4 and sortId ~= 5 and not byId then
 return
@@ -6330,6 +6884,7 @@ MK.searchBtn.Activated:Connect(search)
 MK.sortBtn.Activated:Connect(function()
 MK.sortIndex = MK.sortIndex % #MK.SORTS + 1
 MK.sortBtn.Text = MK.SORTS[MK.sortIndex][1]
+MK.sizeRun = (MK.sizeRun or 0) + 1
 MK.sortBtn.BackgroundColor3 = MK.sortIndex == 1 and CELL or WHITE
 MK.sortBtn.TextColor3 = MK.sortIndex == 1 and WHITE or BLACK
 search()
@@ -6522,6 +7077,7 @@ end)
 end
 genv.ItemSearcherCleanup = function()
 if MK.anim then
+MK.anim.removeGun()
 for _, tool in ipairs(MK.anim.tools) do
 tool:Destroy()
 end
