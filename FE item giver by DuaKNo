@@ -552,7 +552,11 @@ tag = make("TextLabel", { Name = "IdTag", AnchorPoint = Vector2.new(0, 1), Posit
 end
 tag.Text = string.format("%.0f", tonumber(id) or 0)
 end
+MK.ICONS = { ["Animate"] = "🎬", ["Advanced animation"] = "🦴", ["Load"] = "📦", ["Load + keep"] = "➕", ["Rename"] = "✏️", ["Delete"] = "🗑️", ["Delete all items"] = "🗑️", ["Share build"] = "📤", ["Share codes"] = "🔑", ["Refresh"] = "🔄", ["Done"] = "✅", ["Copy code"] = "📋", ["Copy spawn code"] = "📋", ["Download"] = "💾", ["Save build"] = "💾", ["Save NPC as tool"] = "💾", ["R6 NPC maker  >"] = "🧍", ["R15 NPC maker  >"] = "🕺", ["VR NPC maker  >"] = "🥽", ["Start VR"] = "🥽", ["Gun maker  >"] = "🔫", ["Make gun"] = "🔫", ["Remove gun"] = "🗑️", ["Control"] = "🎮", ["Release"] = "✋", ["Wave"] = "👋", ["Dance"] = "💃", ["Cheer"] = "🎉", ["Laugh"] = "😂", ["Sit"] = "🪑", ["Clear hats"] = "🧹", ["Respawn"] = "♻️", ["Write it"] = "✍️", ["Stop writing"] = "⏹️" }
 local function button(parent, text, pos, size, light)
+if MK.ICONS[text] then
+text = MK.ICONS[text] .. " " .. text
+end
 local b = make("TextButton", {
 Position = pos, Size = size, Text = text,
 BackgroundColor3 = light and WHITE or CELL,
@@ -617,7 +621,9 @@ if info[3] then
 make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, y + 2), Size = UDim2.new(1, -16, 0, 14), Text = info[3], TextColor3 = WHITE, Font = Enum.Font.GothamBlack, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left }, MK.sidebar)
 y += 17
 end
-local b = button(MK.sidebar, info[2], UDim2.fromOffset(6, y), UDim2.new(1, -12, 0, 26))
+local icons = { current = "⚡", items = "🎩", saved = "⭐", mine = "🎒", moves = "🌀", held = "✋", btool = "🧱", animate = "🎬", share = "🌐", settings = "⚙️", info = "❓" }
+local b = button(MK.sidebar, icons[info[1]] .. " " .. info[2], UDim2.fromOffset(6, y), UDim2.new(1, -12, 0, 26))
+b.TextSize = 10
 b.TextXAlignment = Enum.TextXAlignment.Left
 b.BackgroundTransparency, b.TextColor3 = 1, GREY
 make("UIPadding", { PaddingLeft = UDim.new(0, 8) }, b)
@@ -633,7 +639,7 @@ mine = { "My items", "Everything you have right now" },
 moves = { "Hat moves", "Choose how your hats move around" },
 held = { "Hold pose", "Change how a tool item sits in your hand" },
 btool = { "Builds and btool", "Place items, save builds, make a gun" },
-animate = { "Animate", "Make an NPC or a gun" },
+animate = { "Animate", "Make an NPC, a VR body or a gun" },
 share = { "Find / Share", "Post your creations and load other people's" },
 settings = { "Settings", "Window, items and commands" },
 info = { "Help", "How everything works" },
@@ -953,7 +959,7 @@ MK.hatSize, MK.tilt, MK.faceIndex = 1, 0, 1
 MK.pulse, MK.anchorMouse, MK.autoSwitch = false, false, false
 MK.movesFrames = {}
 do
-local subTabs = { { "pick", "Moves" }, { "ctl", "Options" } }
+local subTabs = { { "pick", "🌀 Moves" }, { "ctl", "⚙️ Options" }, { "write", "✍️ Write" } }
 local subButtons = {}
 local function paintSub(active)
 for key, b in pairs(subButtons) do
@@ -964,7 +970,7 @@ end
 end
 for k, info in ipairs(subTabs) do
 MK.movesFrames[info[1]] = make("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 38), Size = UDim2.new(1, 0, 1, -38), Visible = false }, movesPage)
-local b = button(movesPage, info[2], UDim2.new((k - 1) / 2, 6, 0, 4), UDim2.new(1 / 2, -9, 0, 28))
+local b = button(movesPage, info[2], UDim2.new((k - 1) / 3, 6, 0, 4), UDim2.new(1 / 3, -9, 0, 28))
 subButtons[info[1]] = b
 b.Activated:Connect(function()
 paintSub(info[1])
@@ -1315,14 +1321,6 @@ table.insert(history.list, { id = item.id, name = item.name, price = item.price 
 history.save()
 end
 end
-pcall(function()
-if isfile and isfile(history.file) then
-for _, item in ipairs(HttpService:JSONDecode(readfile(history.file))) do
-history.seen[string.format("%.0f", item.id)] = true
-table.insert(history.list, item)
-end
-end
-end)
 local MODES = { "Orbit", "Wander", "Halo", "Wings", "Tail", "Tornado", "Sphere", "Snake", "Helix", "Galaxy", "Heart", "Star", "Figure 8", "Crown", "Shield", "Rain", "Pulse", "Atom", "Saturn", "Cube", "Knot", "Black hole", "Fireworks", "Wave", "Butterfly", "Dragon", "Lightning", "Pyramid", "Spiral", "Gyro", "Comet", "Angel", "Bubbles", "Free roll" }
 local HEIGHTS = { 0, 3, 8, -2 }
 local SPINS = { { "ON", 2 }, { "Fast", 8 }, { "Rev", -3 }, { "OFF", 0 } }
@@ -1887,7 +1885,7 @@ function MK.walkSync(orb)
 local b = orb.bt
 local handle = orb.handle
 local proxy = orb.walkPart
-if orb.rig or not (b and b.pinned and handle and handle.Parent and table.find(orbiters, orb)) then
+if orb.rig or (b and b.writing) or not (b and b.pinned and handle and handle.Parent and table.find(orbiters, orb)) then
 if proxy then
 MK.walkOwner[proxy] = nil
 pcall(proxy.Destroy, proxy)
@@ -1958,7 +1956,10 @@ if (cur.Position - cf.Position).Magnitude > 0.03 or cur.LookVector:Dot(cf.LookVe
 handle.CFrame = cf
 end
 else
-handle.CFrame = jitter and (cf + jitter) or cf
+local goal = jitter and (cf + jitter) or cf
+if handle.CFrame ~= goal then
+handle.CFrame = goal
+end
 end
 end
 function MK.solid(orb)
@@ -3240,6 +3241,17 @@ history.save()
 end)
 end
 if #orbiters > 0 then
+local wipe = row("Delete all items", function() end)
+MK.sure(wipe, function()
+for i = #orbiters, 1, -1 do
+local orb = table.remove(orbiters, i)
+setState(orb, nil)
+throwAway(orb.acc, orb.handle, orb.item)
+end
+MK.mineSel = nil
+closePanel()
+openPanel("mine")
+end)
 local all = make("Frame", { Size = UDim2.new(1, -6, 0, 28), BackgroundTransparency = 1 }, panelList)
 for k, info in ipairs({ { "All Orbit", "orbit" }, { "All Wear", "wear" }, { "All Tool", "tool" }, { "All Drop", "drop" } }) do
 local b = button(all, info[1], UDim2.new((k - 1) / 4, 2, 0, 0), UDim2.new(1 / 4, -4, 1, 0), true)
@@ -3263,73 +3275,59 @@ end
 task.wait(0.25)
 end
 end)
-for _, orb in ipairs(orbiters) do
-local frame = make("Frame", { Size = UDim2.new(1, -6, 0, orb.item and 100 or 72), BackgroundColor3 = CELL, BorderSizePixel = 0, ZIndex = 6 }, panelList)
-if orb.item then
-local on = MK.bt and MK.bt.saved and MK.bt.saved.id == tonumber(orb.item.id)
-local useBtn = button(frame, on and "Btool look: selected" or "Use for btool", UDim2.fromOffset(56, 72), UDim2.new(1, -60, 0, 24), on)
-useBtn.ZIndex = 7
-useBtn.Activated:Connect(function()
-MK.bt.useItem(orb.item)
-closePanel()
-openPanel("mine")
-end)
+local picked = MK.mineSel
+if not table.find(orbiters, picked) then
+picked, MK.mineSel = nil, nil
 end
+if picked then
+local frame = make("Frame", { Size = UDim2.new(1, -6, 0, 100), BackgroundColor3 = CELL, BorderSizePixel = 0, ZIndex = 6 }, panelList)
 round(frame, 6)
-do
-local text, color = MK.statusText(orb)
-MK.statusLabels[orb] = make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(58, 22), Size = UDim2.new(1, -64, 0, 16), Text = text, TextColor3 = color, Font = Enum.Font.Gotham, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 7 }, frame)
-end
-make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(58, 2), Size = UDim2.new(1, -64, 0, 20), Text = orb.item and string.format("ID %.0f - %s", tonumber(orb.item.id) or 0, tostring(orb.name)) or orb.name, TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 7 }, frame)
-local icon = make("ImageLabel", { BackgroundColor3 = BG, BorderSizePixel = 0, Position = UDim2.fromOffset(4, 5), Size = UDim2.fromOffset(48, 48), ScaleType = Enum.ScaleType.Fit, Image = orb.item and string.format("rbxthumb://type=Asset&id=%.0f&w=150&h=150", orb.item.id) or "", ZIndex = 7 }, frame)
-round(icon, 6)
-if not orb.item then
-make("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = "?", TextColor3 = GREY, Font = Enum.Font.GothamBold, TextSize = 18, ZIndex = 8 }, icon)
-end
-local holder = make("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(56, 42), Size = UDim2.new(1, -60, 0, 26), ZIndex = 7 }, frame)
+make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 2), Size = UDim2.new(1, -16, 0, 20), Text = picked.item and string.format("ID %.0f - %s", tonumber(picked.item.id) or 0, tostring(picked.name)) or picked.name, TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 7 }, frame)
+local text, color = MK.statusText(picked)
+MK.statusLabels[picked] = make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 22), Size = UDim2.new(1, -16, 0, 16), Text = text, TextColor3 = color, Font = Enum.Font.Gotham, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 7 }, frame)
+local holder = make("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(2, 42), Size = UDim2.new(1, -4, 0, 26), ZIndex = 7 }, frame)
 for k, info in ipairs({ { "Orbit", "orbit" }, { "Wear", "wear" }, { "Tool", "tool" }, { "Drop", "drop" }, { "Delete", "del" } }) do
 local b = button(holder, info[1], UDim2.new((k - 1) / 5, 2, 0, 0), UDim2.new(1 / 5, -4, 1, 0))
 b.ZIndex = 7
 b.Activated:Connect(function()
 if info[2] == "del" then
-local index = table.find(orbiters, orb)
+local index = table.find(orbiters, picked)
 if index then
-setState(orb, nil)
+setState(picked, nil)
 table.remove(orbiters, index)
-throwAway(orb.acc, orb.handle, orb.item)
+throwAway(picked.acc, picked.handle, picked.item)
 end
 closePanel()
 openPanel("mine")
 elseif info[2] == "orbit" then
-setState(orb, nil)
+setState(picked, nil)
 else
-setState(orb, info[2])
+setState(picked, info[2])
 end
 end)
 end
-end
-table.clear(missing)
-for _, item in ipairs(missing) do
-local frame = make("Frame", { Size = UDim2.new(1, -6, 0, 68), BackgroundColor3 = CELL, BorderSizePixel = 0, ZIndex = 6 }, panelList)
-do
-local on = MK.bt and MK.bt.saved and MK.bt.saved.id == tonumber(item.id)
-local useBtn = button(frame, on and "Btool look: selected" or "Use for btool", UDim2.fromOffset(40, 38), UDim2.new(1, -44, 0, 24), on)
+if picked.item then
+local on = MK.bt and MK.bt.saved and MK.bt.saved.id == tonumber(picked.item.id)
+local useBtn = button(frame, on and "Btool look: selected" or "Use for btool", UDim2.fromOffset(4, 72), UDim2.new(1, -8, 0, 24), on)
 useBtn.ZIndex = 7
 useBtn.Activated:Connect(function()
-MK.bt.useItem(item)
+MK.bt.useItem(picked.item)
 closePanel()
 openPanel("mine")
 end)
 end
-round(frame, 6)
-local icon = make("ImageLabel", { BackgroundColor3 = BG, BorderSizePixel = 0, Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(30, 30), ScaleType = Enum.ScaleType.Fit, Image = string.format("rbxthumb://type=Asset&id=%.0f&w=150&h=150", item.id), ZIndex = 7 }, frame)
-round(icon, 5)
-local b = button(frame, string.format("Equip back: ID %.0f - %s", tonumber(item.id) or 0, tostring(item.name)), UDim2.fromOffset(40, 4), UDim2.new(1, -44, 0, 30))
-b.ZIndex = 7
-b.Activated:Connect(function()
+end
+local grid = make("Frame", { Size = UDim2.new(1, -6, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, ZIndex = 6 }, panelList)
+make("UIGridLayout", { CellSize = UDim2.fromOffset(52, 52), CellPadding = UDim2.fromOffset(4, 4) }, grid)
+for _, orb in ipairs(orbiters) do
+local cell = make("ImageButton", { BackgroundColor3 = orb == picked and WHITE or CELL, BorderSizePixel = 0, ScaleType = Enum.ScaleType.Fit, Image = orb.item and string.format("rbxthumb://type=Asset&id=%.0f&w=150&h=150", orb.item.id) or "", ZIndex = 7 }, grid)
+round(cell, 6)
+cell.Activated:Connect(function()
+MK.mineSel = orb ~= picked and orb or nil
+local at = panelList.CanvasPosition
 closePanel()
-equipBack(item)
-reopenMine()
+openPanel("mine")
+panelList.CanvasPosition = at
 end)
 end
 end
@@ -3420,7 +3418,7 @@ line("- Hold a tool item and walk close to a player, then tap Put on them.")
 line("- Builds and btool > Btool: get the Move tool, equip it and tap an item. Anchored items stay where you put them.")
 line("- Builds and btool > Builds: save what you built and load it later.")
 line("- Animate > Gun maker: mark items as gun and bullet, then Make gun. Hold it like any tool and tap to shoot.")
-line("- Animate > NPC creator: mark items as body parts to make an NPC. Your animated things are listed on the Animate page.")
+line("- Animate > R6 / R15 NPC maker: mark items as body parts to make an NPC. Your animated things are listed on the Animate page.")
 line("- Find / Share: tap Share build, pick one and press Done. Search and tap any card to load it.")
 line("- Clear hats removes your items. Respawn resets your character. Zoom is in Settings.")
 line("- This only works on [UP] Just a Baseplate. Join its Roblox community server first.")
@@ -3661,7 +3659,18 @@ function Core.capture(npc, list)
     for _, e in ipairs(list) do
         npc.r15 = npc.r15 or IS15[e.part] == true
     end
-    local center = avg("Torso") or avg("UpperTorso") or avg("LowerTorso") or (npc.root and npc.root.Position) or list[1].cf.Position
+    local center = avg("Torso") or avg("UpperTorso") or avg("LowerTorso")
+    if not center then
+        -- no torso: guess where it would be from the first piece you did use
+        local usual = { Head = Vector3.new(0, 1.5, 0), ["R Arm"] = Vector3.new(1.5, 0, 0), ["L Arm"] = Vector3.new(-1.5, 0, 0), ["R Leg"] = Vector3.new(0.5, -2, 0), ["L Leg"] = Vector3.new(-0.5, -2, 0) }
+        for _, d in ipairs(R15) do
+            if d.name ~= "Head" then
+                usual[d.name] = d.center
+            end
+        end
+        local first = list[1]
+        center = avg(first.part) - (usual[first.part] or Vector3.zero)
+    end
     local right = Vector3.zero
     for _, pair in ipairs({ { "R Arm", "L Arm" }, { "R Leg", "L Leg" }, { "RightUpperArm", "LeftUpperArm" }, { "RightUpperLeg", "LeftUpperLeg" }, { "RightHand", "LeftHand" }, { "RightFoot", "LeftFoot" } }) do
         local a, b = avg(pair[1]), avg(pair[2])
@@ -3716,6 +3725,14 @@ function Core.capture(npc, list)
     if npc.pivot.Head and npc.mid.Head and top.Torso then
         local h = npc.pivot.Head
         npc.pivot.Head = Vector3.new(h.X, math.min(npc.mid.Head.Y, math.max(h.Y, top.Torso)), h.Z)
+    end
+    local legs = false
+    for p in pairs(total) do
+        legs = legs or string.find(p, "Leg") ~= nil or string.find(p, "Foot") ~= nil
+    end
+    if not legs then
+        -- keep normal standing height when there are no legs
+        low = math.min(low or -3, -3)
     end
     npc.foot = -(low or -3)
     npc.home, npc.goal, npc.vy = center, nil, 0
@@ -3879,6 +3896,7 @@ function Core.update(npc, dt, ignore)
                 local flat = Vector3.new(v.X, 0, v.Z)
                 look = flat.Magnitude > 0.05 and flat.Unit or look
             end
+            look = npc.face or look
             npc.root = CFrame.lookAt(pos, pos + Vector3.new(look.X, 0, look.Z))
             npc.hrp.CFrame = npc.root
             npc.vy, npc.jump = 0, false
@@ -3892,15 +3910,15 @@ function Core.update(npc, dt, ignore)
         local moving = v.Magnitude > 0.1
         -- tiny physics jitter is ignored, so you no longer spin around while standing
         if dist > (moving and 0.01 or 0.15) then
-            if not workspace:Raycast(pos, step.Unit * (dist + k), params) then
+            if (Core.noclip and Core.noclip()) or not workspace:Raycast(pos, step.Unit * (dist + k), params) then
                 pos += step
             end
             moving = true
         end
         npc.moving = moving
-        if moving and npc.face then
-            local turned = look:Lerp(npc.face, math.min(dt * 12, 1))
-            look = turned.Magnitude > 0.05 and turned.Unit or npc.face
+        -- always face where your body faces, so shift lock turns the NPC even standing still
+        if npc.face then
+            look = npc.face
         end
     elseif npc.walk and not npc.custom then
         local spot, face
@@ -4190,6 +4208,8 @@ function Core.control(npc, on)
         if npc.fly then
             root.Anchored = true
             npc.delta, npc.lift = Vector3.zero, 0
+            local turn = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+            npc.face = turn.Magnitude > 0.05 and turn.Unit or npc.face
             return
         end
         root.Anchored = false
@@ -4202,6 +4222,27 @@ function Core.control(npc, on)
         npc.face = f.Magnitude > 0.05 and f.Unit or npc.face
         -- moving the CFrame keeps velocity, so walk and jump states keep playing
         root.CFrame = root.CFrame - Vector3.new(offset.X, 0, offset.Z)
+    end)
+    -- noclip: your body goes through walls, and so does the NPC
+    local solid = {}
+    local function solidAgain()
+        for part in pairs(solid) do
+            part.CanCollide = true
+        end
+        table.clear(solid)
+    end
+    local clipConn = RunService.PreSimulation:Connect(function()
+        local char = me.Character
+        if not (Core.noclip and Core.noclip()) then
+            solidAgain()
+            return
+        end
+        for _, part in ipairs(char and char:GetChildren() or {}) do
+            if part:IsA("BasePart") and part.CanCollide then
+                solid[part] = true
+                part.CanCollide = false
+            end
+        end
     end)
     RunService:BindToRenderStep("DuaKNoControl", Enum.RenderPriority.Camera.Value - 1, function()
         local v = controls and controls:GetMoveVector() or Vector3.zero
@@ -4230,6 +4271,8 @@ function Core.control(npc, on)
     Core.stopControl = function()
         Core.stopControl = nil
         moveConn:Disconnect()
+        clipConn:Disconnect()
+        solidAgain()
         for grip, c0 in pairs(grips) do
             grip.C0 = c0
         end
@@ -4477,6 +4520,9 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
     Core.range = function()
         return MK.range
     end
+    Core.noclip = function()
+        return anim.noclip == true
+    end
 
     local function alive(orb)
         return orb.bt ~= nil and orb.bt.pinned and orb.handle ~= nil and orb.handle.Parent ~= nil and table.find(orbiters, orb) ~= nil
@@ -4498,7 +4544,7 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
     local function members(rig)
         local list = {}
         for _, orb in ipairs(orbiters) do
-            if orb.rig == rig and alive(orb) then
+            if orb.rig == rig and orb.bt and orb.bt.pinned and orb.handle and orb.handle.Parent then
                 table.insert(list, orb)
             end
         end
@@ -4575,8 +4621,10 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
         table.clear(anim.rigs)
     end
 
-    local npcBtn = button(MK.animPage, "NPC creator  >", UDim2.fromOffset(6, 2), UDim2.new(0.5, -9, 0, 32), false)
-    local gunBtn = button(MK.animPage, "Gun maker  >", UDim2.new(0.5, 3, 0, 2), UDim2.new(0.5, -9, 0, 32), false)
+    local npcBtn = button(MK.animPage, "R6 NPC maker  >", UDim2.fromOffset(6, 2), UDim2.new(1, -12, 0, 30), false)
+    local npc15Btn = button(MK.animPage, "R15 NPC maker  >", UDim2.fromOffset(6, 36), UDim2.new(1, -12, 0, 30), false)
+    local vrBtn = button(MK.animPage, "VR NPC maker  >", UDim2.fromOffset(6, 70), UDim2.new(1, -12, 0, 30), false)
+    local gunBtn = button(MK.animPage, "Gun maker  >", UDim2.fromOffset(6, 104), UDim2.new(1, -12, 0, 30), false)
 
     -- builder windows: each one floats on its own, drags, minimizes and stays when the menu is closed
     local showView, npcWin, jointWin, gunWin, scroll, joints, gunScroll, things
@@ -4589,8 +4637,11 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
         return v
     end
     local function refreshButtons()
-        for key, b in pairs({ create = npcBtn, gun = gunBtn }) do
+        for b, key in pairs({ [npcBtn] = "create", [npc15Btn] = "create", [vrBtn] = "vr", [gunBtn] = "gun" }) do
             local on = windows[key] ~= nil and windows[key].frame.Visible
+            if on and key == "create" then
+                on = (anim.r15 == true) == (b == npc15Btn)
+            end
             b.BackgroundColor3, b.TextColor3 = on and WHITE or CELL, on and BLACK or WHITE
         end
     end
@@ -4620,12 +4671,12 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
         make("UIScale", { Scale = scale }, frame)
         local bar = make("Frame", { Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = BAR, BorderSizePixel = 0, Active = true }, frame)
         round(bar, 12)
-        make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -130, 1, 0), Text = text, TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, bar)
+        local heading = make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -130, 1, 0), Text = text, TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, bar)
         local menuBtn = button(bar, "Menu", UDim2.new(1, -116, 0, 4), UDim2.fromOffset(48, 28))
         local miniBtn = button(bar, "-", UDim2.new(1, -64, 0, 4), UDim2.fromOffset(28, 28))
         local closeBtn = button(bar, "X", UDim2.new(1, -32, 0, 4), UDim2.fromOffset(28, 28))
         local content = make("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 36), Size = UDim2.new(1, 0, 1, -36) }, frame)
-        local w = { frame = frame, content = content }
+        local w = { frame = frame, content = content, heading = heading }
         function w.open()
             zTop += 1
             frame.ZIndex = zTop
@@ -4672,13 +4723,14 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
         windows[name] = w
         return w
     end
-    npcWin = window("create", "NPC creator", 440, 340, 0)
+    npcWin = window("create", "R6 NPC maker", 440, 340, 0)
+    MK.vrWin = window("vr", "VR NPC maker", 440, 340, 15)
     jointWin = window("joints", "Advanced animation", 270, 330, 60)
     gunWin = window("gun", "Gun maker", 270, 330, 30)
     scroll = view("create", npcWin.content, UDim2.fromOffset(8, 160), UDim2.fromOffset(208, 138))
     joints = view("joints", jointWin.content, UDim2.fromOffset(8, 6), UDim2.new(1, -12, 1, -12))
     gunScroll = view("gun", gunWin.content, UDim2.fromOffset(8, 6), UDim2.new(1, -12, 1, -12))
-    things = view("things", MK.animPage, UDim2.fromOffset(6, 40), UDim2.new(1, -12, 1, -42))
+    things = view("things", MK.animPage, UDim2.fromOffset(6, 140), UDim2.new(1, -12, 1, -142))
     showView = function(name)
         if windows[name] then
             windows[name].open()
@@ -4693,8 +4745,23 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
             windows[name].open()
         end
     end
+    local function maker(r15)
+        if windows.create.frame.Visible and (anim.r15 == true) == r15 then
+            hideWindow("create")
+        else
+            anim.r15 = r15
+            MK.showBody(r15)
+            windows.create.open()
+        end
+    end
     npcBtn.Activated:Connect(function()
-        toggle("create")
+        maker(false)
+    end)
+    npc15Btn.Activated:Connect(function()
+        maker(true)
+    end)
+    vrBtn.Activated:Connect(function()
+        toggle("vr")
     end)
     gunBtn.Activated:Connect(function()
         toggle("gun")
@@ -4765,12 +4832,10 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
         bodyPart(page15, name .. "LowerLeg", short .. " lower leg", legX, 206, 42, 48)
         bodyPart(page15, name .. "Foot", short .. " foot", legX, 256, 42, 30)
     end
-    local modeBtn = button(bodyFrame, "Body: R6  (tap for R15)", UDim2.fromOffset(6, 4), UDim2.new(1, -12, 0, 22), true)
-    modeBtn.Activated:Connect(function()
-        anim.r15 = not anim.r15
-        page6.Visible, page15.Visible = not anim.r15, anim.r15 == true
-        modeBtn.Text = anim.r15 and "Body: R15  (tap for R6)" or "Body: R6  (tap for R15)"
-    end)
+    MK.showBody = function(r15)
+        page6.Visible, page15.Visible = not r15, r15
+        npcWin.heading.Text = r15 and "R15 NPC maker" or "R6 NPC maker"
+    end
     local nextBody = 0
     track(RunService.Heartbeat:Connect(function()
         if not npcWin.frame.Visible or os.clock() < nextBody then
@@ -4862,7 +4927,6 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
         bt.select(nil)
         local r15 = anim.r15 == true
         local spot = slots(r15)
-        local need = r15 and { "UpperTorso", "LowerTorso" } or REQUIRED
         local map, have = {}, {}
         for _, orb in ipairs(orbiters) do
             if orb.mark and spot[orb.mark] and not orb.rig and alive(orb) then
@@ -4870,17 +4934,15 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
                 have[orb.mark] = true
             end
         end
-        local lack = {}
-        for _, part in ipairs(need) do
-            if not have[part] then
-                table.insert(lack, part)
-            end
-        end
-        if #lack > 0 then
-            say("Still need: " .. table.concat(lack, ", "))
+        if not next(map) then
+            say("Mark at least one item on the body first")
             return
         end
-        local built = isBuilt(map, spot, r15 and "UpperTorso" or "Torso")
+        local ref = r15 and "UpperTorso" or "Torso"
+        if not have[ref] then
+            ref = select(2, next(map))
+        end
+        local built = isBuilt(map, spot, ref)
         if not built then
             assemble(map, spot)
         end
@@ -5033,6 +5095,7 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
             table.insert(key, rig.name .. #members(rig) .. tostring(rig.controlled) .. tostring(rig.walk) .. tostring(rig.fly))
         end
         table.insert(key, tostring(anim.gun ~= nil))
+        table.insert(key, tostring(anim.noclip == true))
         key = table.concat(key, "|")
         if key == lastThings then
             return
@@ -5107,6 +5170,11 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
             end } })
         end
         if #anim.rigs > 0 then
+            title(things, nextOrder(), "While controlling")
+            buttons(things, nextOrder(), { { anim.noclip and "Noclip: ON" or "Noclip: OFF", function()
+                anim.noclip = not anim.noclip
+                lastThings = nil
+            end } })
             title(things, nextOrder(), "All NPCs")
             buttons(things, nextOrder(), { { anim.social == false and "Visit players: OFF" or "Visit players: ON", function()
                 anim.social = anim.social == false
@@ -5421,6 +5489,42 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
     make("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }, gunList)
     local gun = nil
 
+    local GUNFILE = "duakno_gun.json"
+    local set = { speed = 140, delay = 0.15, time = 1, count = 1, spread = 0 }
+    pcall(function()
+        if isfile and isfile(GUNFILE) then
+            for k, v in pairs(HttpService:JSONDecode(readfile(GUNFILE))) do
+                if type(set[k]) == "number" and type(v) == "number" then
+                    set[k] = v
+                end
+            end
+        end
+    end)
+    do
+        title(gunScroll, 8, "4. Settings (type a number)")
+        local function setting(order, text, key, low, high)
+            local r = row(order, 28, gunScroll)
+            make("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(0.66, -4, 1, 0), Text = text, TextColor3 = GREY, Font = Enum.Font.Gotham, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left }, r)
+            local input = make("TextBox", { Position = UDim2.fromScale(0.66, 0), Size = UDim2.new(0.34, -2, 1, 0), BackgroundColor3 = CELL, BorderSizePixel = 0, Text = tostring(set[key]), TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 12, ClearTextOnFocus = false }, r)
+            round(input)
+            input.FocusLost:Connect(function()
+                local n = tonumber(input.Text)
+                if n and n == n then
+                    set[key] = math.clamp(n, low, high)
+                end
+                input.Text = tostring(set[key])
+                if writefile then
+                    pcall(writefile, GUNFILE, HttpService:JSONEncode(set))
+                end
+            end)
+        end
+        setting(9, "Bullet speed", "speed", 10, 2000)
+        setting(10, "Seconds between shots", "delay", 0.03, 5)
+        setting(11, "Seconds a bullet flies", "time", 0.1, 10)
+        setting(12, "Bullets per shot", "count", 1, 30)
+        setting(13, "Spread (degrees)", "spread", 0, 45)
+    end
+
     local function mark(kind)
         local n = 0
         for orb in pairs(anim.picked) do
@@ -5478,6 +5582,7 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
         if not gun or os.clock() < gun.ready or not gun.cf then
             return
         end
+        local left = math.floor(set.count)
         for _ = 1, #gun.bullets do
             gun.turn = gun.turn % #gun.bullets + 1
             local bullet = gun.bullets[gun.turn]
@@ -5485,9 +5590,16 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
                 local start = gun.cf * CFrame.new(0, 0, -gun.length)
                 local aim = me:GetMouse().Hit.Position - start.Position
                 local dir = aim.Magnitude > 0.1 and aim.Unit or start.LookVector
-                bullet.pos, bullet.dir, bullet.die = start.Position, dir, os.clock() + 1
-                gun.ready = os.clock() + 0.15
-                return
+                if set.spread > 0 then
+                    local a = math.rad(set.spread)
+                    dir = (CFrame.lookAt(Vector3.zero, dir) * CFrame.Angles((math.random() * 2 - 1) * a, (math.random() * 2 - 1) * a, 0)).LookVector
+                end
+                bullet.pos, bullet.dir, bullet.die = start.Position, dir, os.clock() + set.time
+                gun.ready = os.clock() + set.delay
+                left -= 1
+                if left <= 0 then
+                    return
+                end
             end
         end
     end
@@ -5632,7 +5744,7 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
         for _, bullet in ipairs(gun.bullets) do
             if mine(bullet.orb) then
                 if bullet.pos then
-                    local move = bullet.dir * 140 * dt
+                    local move = bullet.dir * set.speed * dt
                     local hit = workspace:Raycast(bullet.pos, move, shotParams)
                     bullet.pos = hit and hit.Position or bullet.pos + move
                     placeGun(bullet.orb, CFrame.lookAt(bullet.pos, bullet.pos + bullet.dir) * bullet.rot)
@@ -5701,7 +5813,12 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
         local now = os.clock()
         if now > nextRefresh then
             nextRefresh = now + 0.2
-            refresh()
+            if MK.builderOpen() then
+                refresh()
+            elseif next(anim.boxes) then
+                clearBoxes()
+                lastKey = nil
+            end
         end
         if #anim.rigs == 0 then
             return
@@ -6436,7 +6553,7 @@ end
 -- a change is recorded once it stops moving, so a whole drag is one step
 local nextLook = 0
 track(RunService.Heartbeat:Connect(function()
-if os.clock() < nextLook then
+if os.clock() < nextLook or #orbiters == 0 then
 return
 end
 nextLook = os.clock() + 0.35
@@ -7208,8 +7325,8 @@ urlBox.Text = url
 mem.url = url
 remember()
 end)
--- only the owner sees this. The password is never written inside the script
-if me.Name:lower() == "duakno" then
+-- safe to show: the server checks the password, and it is never written inside the script
+do
 local ownerBox = box(codes, mem.admin ~= "" and "Owner password saved (type to change)" or "Owner password (lets you delete any post)", UDim2.fromOffset(6, 140), UDim2.new(1, -12, 0, 28))
 ownerBox.FocusLost:Connect(function()
 if ownerBox.Text ~= "" then
@@ -7239,8 +7356,9 @@ local sort, pageAt, PER = 1, 1, 20
 local draw
 
 local function removePost(post)
-local secret = mem.keys[post.id] or mem.admin
-if secret == "" then
+local secret = mem.admin ~= "" and mem.admin or mem.keys[post.id]
+if not secret then
+say("Old post: set the owner password in Share codes first")
 return
 end
 say("Deleting...")
@@ -7256,7 +7374,7 @@ end
 draw()
 say("Deleted")
 else
-say("Server said no. Check the password or your rules")
+say("Server said no: publish the new rules and check admin matches")
 end
 end)
 end
@@ -7301,7 +7419,7 @@ mem.favs[post.id] = not f.fav or nil
 remember()
 draw()
 end)
-if not npoint() and (mem.keys[post.id] or mem.admin ~= "") then
+if not npoint() and (mem.keys[post.id] or mem.admin ~= "" or f.by == me.Name or me.Name:lower() == "duakno") then
 local del = button(b, "X", UDim2.fromOffset(2, 2), UDim2.fromOffset(34, 22))
 del.ZIndex = 3
 MK.sure(del, function()
@@ -7538,6 +7656,934 @@ wasVisible = visible
 end))
 end
 
+-- ===== WRITE: your items spell words in the air =====
+MK.setupWrite = function()
+-- letters on a 4 wide, 6 tall grid. plain numbers are straight lines (x y x y),
+-- "a cx cy rx ry from to" is a true curve, ";" continues the same line, "/" starts a new one
+local FONT = {
+A = "0 0 2 6 4 0/0.7 2 3.3 2",
+B = "0 0 0 6 2.4 6;a 2.4 4.5 1.5 1.5 90 -90;0 3/0 3 2.4 3;a 2.4 1.5 1.6 1.5 90 -90;0 0",
+C = "a 2.2 3 2.2 3 45 315",
+D = "0 0 0 6 1.5 6;a 1.5 3 2.5 3 90 -90;0 0",
+E = "4 6 0 6 0 0 4 0/0 3 3 3", F = "4 6 0 6 0 0/0 3 3 3",
+G = "a 2.2 3 2.2 3 45 320;3.9 3 2.4 3",
+H = "0 0 0 6/4 0 4 6/0 3 4 3",
+I = "0.8 6 3.2 6/2 6 2 0/0.8 0 3.2 0",
+J = "3.5 6 3.5 1.8;a 1.75 1.8 1.75 1.8 0 -180",
+K = "0 0 0 6/4 6 0 2.4/1.4 3.6 4 0",
+L = "0 6 0 0 3.6 0", M = "0 0 0 6 2 2.5 4 6 4 0", N = "0 0 0 6 4 0 4 6",
+O = "a 2 3 2 3 90 450",
+P = "0 0 0 6 2.4 6;a 2.4 4.4 1.6 1.6 90 -90;0 2.8",
+Q = "a 2 3 2 3 90 450/2.6 1.6 4.2 -0.2",
+R = "0 0 0 6 2.4 6;a 2.4 4.4 1.6 1.6 90 -90;0 2.8/1.8 2.8 4 0",
+S = "a 2 4.5 1.9 1.5 30 270;a 2 1.5 2 1.5 90 -150",
+T = "0 6 4 6/2 6 2 0",
+U = "0 6 0 2;a 2 2 2 2 180 360;4 6",
+V = "0 6 2 0 4 6", W = "0 6 1 0 2 4 3 0 4 6", X = "0 0 4 6/0 6 4 0",
+Y = "0 6 2 3 4 6/2 3 2 0", Z = "0 6 4 6 0 0 4 0",
+["0"] = "a 2 3 1.8 3 90 450",
+["1"] = "0.8 4.8 2.2 6 2.2 0/0.8 0 3.6 0",
+["2"] = "a 2 4.3 1.8 1.7 160 -25;0 0 4 0",
+["3"] = "a 1.9 4.5 1.7 1.5 150 -90;a 1.9 1.5 1.9 1.5 90 -150",
+["4"] = "3 0 3 6 0 1.8 4 1.8",
+["5"] = "3.6 6 0.4 6 0.2 3.4;a 1.9 2 1.9 2 135 -140",
+["6"] = "a 2 4 2 2 40 180;0 2;a 2 2 2 2 180 540",
+["7"] = "0 6 4 6 1.2 0",
+["8"] = "a 2 4.5 1.6 1.5 270 630;a 2 1.5 2 1.5 90 -270",
+["9"] = "a 2 4 2 2 0 360;4 2;a 2 2 2 2 0 -140",
+["!"] = "2 6 2 1.8/a 2 0.3 0.3 0.3 90 450",
+["?"] = "a 2 4.4 1.8 1.6 160 -60;2 2.2 2 1.6/a 2 0.3 0.3 0.3 90 450",
+["-"] = "0.6 3 3.4 3", ["."] = "a 2 0.3 0.3 0.3 90 450",
+}
+local set = { size = 6, gap = 1, far = 12, speed = 8, turn = 0, tilt = 0, solid = false, across = true }
+local page_ = scroller(MK.movesFrames.write, UDim2.new(), UDim2.fromScale(1, 1))
+page_.AutomaticCanvasSize = Enum.AutomaticSize.None
+page_.CanvasSize = UDim2.fromOffset(0, 424)
+local input = make("TextBox", { Position = UDim2.fromOffset(6, 2), Size = UDim2.new(1, -18, 0, 30), BackgroundColor3 = CELL, BorderSizePixel = 0, Text = "", PlaceholderText = "Word or long phrase", PlaceholderColor3 = GREY, TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 13, ClearTextOnFocus = false }, page_)
+round(input)
+caption(page_, "✨ Item with trails/particles recommended", 36)
+local preview = make("Frame", { Position = UDim2.fromOffset(6, 58), Size = UDim2.new(1, -18, 0, 70), BackgroundColor3 = Color3.fromRGB(18, 18, 18), BorderSizePixel = 0 }, page_)
+round(preview)
+local go = button(page_, "Write it", UDim2.fromOffset(6, 134), UDim2.new(0.5, -12, 0, 30), true)
+local stopBtn = button(page_, "Stop writing", UDim2.new(0.5, 0, 0, 134), UDim2.new(0.5, -12, 0, 30))
+
+-- the points of one line of a letter
+local function trace(stroke, x)
+local points = {}
+local function add(px, py)
+local point = Vector2.new(x + px, py)
+local last = points[#points]
+if not last or (point - last).Magnitude > 0.05 then
+table.insert(points, point)
+end
+end
+for command in string.gmatch(stroke, "[^;]+") do
+local n = {}
+for value in string.gmatch(command, "%-?%d*%.?%d+") do
+table.insert(n, tonumber(value))
+end
+if string.find(command, "a", 1, true) then
+local cx, cy, rx, ry, from, to = table.unpack(n)
+local steps = math.max(math.ceil(math.abs(to - from) / 12), 1)
+for i = 0, steps do
+local angle = math.rad(from + (to - from) * i / steps)
+add(cx + math.cos(angle) * rx, cy + math.sin(angle) * ry)
+end
+else
+for i = 1, #n - 1, 2 do
+add(n[i], n[i + 1])
+end
+end
+end
+return points
+end
+-- a text as letters, every letter a list of lines, centered, in grid units. long phrases wrap
+local function layout(text)
+local rows, row = {}, ""
+for word in string.gmatch(text, "%S+") do
+while #word > 21 do
+if row ~= "" then
+table.insert(rows, row)
+row = ""
+end
+table.insert(rows, string.sub(word, 1, 21))
+word = string.sub(word, 22)
+end
+if row == "" then
+row = word
+elseif #row + 1 + #word <= 21 then
+row = row .. " " .. word
+else
+table.insert(rows, row)
+row = word
+end
+end
+if row ~= "" then
+table.insert(rows, row)
+end
+local letters, widest = {}, 1
+local gap = set.gap * 1.5
+for r, line in ipairs(rows) do
+local x, mine = 0, {}
+local up = (#rows - r) * 8
+for i = 1, #line do
+local shape = FONT[string.upper(string.sub(line, i, i))]
+if shape then
+local strokes = {}
+for stroke in string.gmatch(shape, "[^/]+") do
+local points = trace(stroke, x)
+if #points > 1 then
+local closed = #points > 2 and (points[1] - points[#points]).Magnitude < 0.06
+table.insert(strokes, { points = points, closed = closed })
+end
+end
+table.insert(mine, strokes)
+x += 4 + gap
+else
+x += 3 + gap
+end
+end
+local width = math.max(x - gap, 1)
+widest = math.max(widest, width)
+local shift = Vector2.new(-width / 2, up)
+for _, strokes in ipairs(mine) do
+for _, stroke in ipairs(strokes) do
+for k, point in ipairs(stroke.points) do
+stroke.points[k] = point + shift
+end
+end
+table.insert(letters, strokes)
+end
+end
+return letters, widest, math.max(#rows * 8 - 2, 6)
+end
+local function measure(points)
+local at, total = { 0 }, 0
+for i = 2, #points do
+total += (points[i] - points[i - 1]).Magnitude
+at[i] = total
+end
+return { points = points, at = at, total = math.max(total, 0.001) }
+end
+local function pointOn(path, d)
+local points, at = path.points, path.at
+for i = 2, #points do
+if d <= at[i] then
+local len = at[i] - at[i - 1]
+return points[i - 1]:Lerp(points[i], len > 0 and (d - at[i - 1]) / len or 0)
+end
+end
+return points[#points]
+end
+-- hands out "count" workers to things of different lengths, longest first
+local function share(lengths, count)
+local got = {}
+for i = 1, #lengths do
+got[i] = 0
+end
+for n = 1, count do
+local best, score = 1, -1
+for i, len in ipairs(lengths) do
+local v = got[i] == 0 and 1e6 + len or len / (got[i] + 1)
+if v > score then
+best, score = i, v
+end
+end
+got[best] += 1
+end
+return got
+end
+-- every item gets one letter, and inside it its own line to trace
+local function plan(letters, count)
+local jobs, lengths = {}, {}
+for i, strokes in ipairs(letters) do
+local sum = 0
+for _, stroke in ipairs(strokes) do
+stroke.length = measure(stroke.points).total
+sum += stroke.length
+end
+lengths[i] = sum
+end
+for i, items in ipairs(share(lengths, count)) do
+local strokes = letters[i]
+if items >= #strokes then
+local each = {}
+for k, stroke in ipairs(strokes) do
+each[k] = stroke.length
+end
+for k, n in ipairs(share(each, items)) do
+local path = measure(strokes[k].points)
+for m = 1, n do
+table.insert(jobs, { path = path, closed = strokes[k].closed, phase = (m - 1) / n })
+end
+end
+else
+-- fewer items than lines: one item walks over to the next line
+for m = 1, items do
+local points = {}
+for k = m, #strokes, items do
+for _, point in ipairs(strokes[k].points) do
+table.insert(points, point)
+end
+end
+table.insert(jobs, { path = measure(points), closed = false, phase = 0 })
+end
+end
+end
+return jobs
+end
+
+local LONG, WORKERS = 6, 21
+
+local function isLong(w)
+return #w.letters >= LONG or #w.letters > #w.list
+end
+
+-- the longer the text, the faster the items move
+local function boost(w)
+return math.clamp(1 + (#w.letters - 5) * 0.15, 1, 8)
+end
+
+-- one worker per letter. with more letters than workers they take turns
+local function crew(w)
+local count = math.min(#w.list, WORKERS, #w.letters)
+local paths = {}
+for i, strokes in ipairs(w.letters) do
+local each = {}
+for k, stroke in ipairs(strokes) do
+each[k] = measure(stroke.points)
+end
+paths[i] = each
+end
+w.paths, w.workers, w.nextLetter = paths, {}, count
+for i = 1, count do
+w.workers[i] = { letter = i, stroke = 1, d = 0, dir = 1 }
+end
+end
+
+local function freeLetter(w)
+local taken = {}
+for _, job in ipairs(w.workers) do
+taken[job.letter] = true
+end
+for _ = 1, #w.paths do
+w.nextLetter = w.nextLetter % #w.paths + 1
+if not taken[w.nextLetter] then
+return w.nextLetter
+end
+end
+return nil
+end
+
+local function travel(job, from, to, under)
+local route
+if under then
+route = { from, Vector2.new(from.X, under), Vector2.new(to.X, under), to }
+else
+route = { from, to }
+end
+job.route, job.d = measure(route), 0
+end
+
+-- returns the grid point, the direction of movement and whether the item is travelling
+local function work(w, job, step, under)
+local path = w.paths[job.letter][job.stroke]
+if job.route then
+job.d += step * (#job.route.points > 2 and 3 or 2)
+if job.d < job.route.total then
+return pointOn(job.route, job.d), nil, true
+end
+job.route, job.d = nil, 0
+end
+job.d += step * job.dir
+if job.d > path.total or job.d < 0 then
+local strokes = w.paths[job.letter]
+local edge = job.d < 0 and 0 or path.total
+local from = pointOn(path, edge)
+if job.stroke < #strokes then
+job.stroke += 1
+job.dir = 1
+travel(job, from, strokes[job.stroke].points[1])
+return from, nil, true
+end
+local nextOne = #w.paths > #w.workers and freeLetter(w)
+if nextOne then
+job.letter, job.stroke, job.dir = nextOne, 1, 1
+travel(job, from, w.paths[nextOne][1].points[1], under)
+return from, nil, true
+end
+if #strokes > 1 then
+job.stroke, job.dir = 1, 1
+travel(job, from, strokes[1].points[1])
+return from, nil, true
+end
+-- only one line: loops go round, open lines go back and forth
+if (path.points[1] - path.points[#path.points]).Magnitude < 0.06 then
+job.d = 0
+else
+job.dir = -job.dir
+job.d = edge
+end
+end
+local at = pointOn(path, job.d)
+local ahead = pointOn(path, math.min(job.d + 0.2, path.total))
+local behind = pointOn(path, math.max(job.d - 0.2, 0))
+return at, ahead - behind, false
+end
+
+-- how deep "underground" is, in grid units
+local function depth(w, unit)
+local params = RaycastParams.new()
+params.FilterType = Enum.RaycastFilterType.Exclude
+params.RespectCanCollide = true
+params.FilterDescendantsInstances = { me.Character }
+local hit = Workspace:Raycast(w.base.Position, Vector3.new(0, -500, 0), params)
+local floor = hit and (hit.Position.Y - w.base.Position.Y) or -4
+return (floor - 5) / unit
+end
+
+local dots, typing = {}, 0
+local function drawPreview()
+local letters, width, height = layout(input.Text:sub(1, 120))
+local used = 0
+local scale = math.min(260 / width, 58 / height, 9)
+for _, strokes in ipairs(letters) do
+for _, stroke in ipairs(strokes) do
+local path = measure(stroke.points)
+for i = 0, math.ceil(path.total * 1.5) do
+if used >= 320 then
+break
+end
+local at = pointOn(path, math.min(i / 1.5, path.total))
+used += 1
+local dot = dots[used]
+if not dot then
+dot = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(4, 4), BackgroundColor3 = WHITE, BorderSizePixel = 0 }, preview)
+round(dot, 4)
+dots[used] = dot
+end
+dot.Position = UDim2.new(0.5, at.X * scale, 0, 64 - at.Y * scale)
+dot.Visible = true
+end
+end
+end
+for i = used + 1, #dots do
+dots[i].Visible = false
+end
+end
+
+local writing = nil -- the word being written right now
+local leaving = nil -- items gliding back after "Stop writing"
+local function soft(orb)
+if orb.bt and orb.bt.collide then
+orb.bt.collide = false
+MK.solid(orb)
+orb.handle.CanCollide = false
+end
+end
+local function stop(instant)
+local w = writing
+writing = nil
+if not w then
+return
+end
+local root = rootOf(me)
+local back = { list = {}, mine = w.mine, before = w.before, home = w.home, from = {}, age = 0 }
+for _, orb in ipairs(w.list) do
+if orb.bt == w.mine[orb] and table.find(orbiters, orb) then
+soft(orb)
+if instant or not root then
+setState(orb, w.before[orb])
+else
+back.from[orb] = orb.bt.cf
+table.insert(back.list, orb)
+end
+end
+end
+leaving = #back.list > 0 and back or nil
+end
+
+local function start()
+local root = rootOf(me)
+local text = input.Text:sub(1, 120)
+local letters = layout(text)
+if not root or #letters == 0 then
+say("Type letters or numbers first")
+return
+end
+stop(true)
+if leaving then
+for _, orb in ipairs(leaving.list) do
+if orb.bt == leaving.mine[orb] then
+setState(orb, leaving.before[orb])
+end
+end
+leaving = nil
+end
+local list = {}
+for _, orb in ipairs(orbiters) do
+local placed = orb.bt and (orb.bt.vr or not orb.bt.writing)
+if not placed and not orb.rig and orb.handle and orb.handle.Parent then
+table.insert(list, orb)
+end
+end
+local needed = #letters >= 6 and 1 or #letters
+if #list < needed then
+say("You need at least " .. needed .. " items for this word, you have " .. #list)
+return
+end
+if #letters >= 6 then
+for i = #list, math.min(#letters, 21) + 1, -1 do
+list[i] = nil
+end
+end
+local f = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z).Unit
+local at = root.Position + f * set.far
+local w = { list = list, mine = {}, before = {}, home = {}, from = {}, cur = {}, angle = {}, last = {}, base = CFrame.lookAt(at, at + f), t = 0, age = 0, gap = set.gap, text = text, letters = letters }
+for _, orb in ipairs(list) do
+w.before[orb] = orb.state
+local now = orb.handle.CFrame
+w.from[orb] = now
+w.home[orb] = root.CFrame:ToObjectSpace(now)
+setState(orb, nil)
+orb.bt = { pinned = true, collide = false, writing = true, cf = now }
+w.mine[orb] = orb.bt
+end
+writing = w
+say("Writing " .. text .. " with " .. #list .. " items. Move one with btool to move it all")
+end
+
+local function move(orb, cf)
+orb.bt.cf = cf
+orb.cf = cf
+orb.handle.CFrame = cf
+end
+
+track(RunService.Heartbeat:Connect(function(dt)
+dt = math.min(dt, 0.1)
+local b = leaving
+if b then
+b.age += dt
+local root = rootOf(me)
+local glide = math.clamp(b.age / 1.2, 0, 1)
+glide = glide * glide * (3 - 2 * glide)
+for i = #b.list, 1, -1 do
+local orb = b.list[i]
+if orb.bt ~= b.mine[orb] or not (orb.handle and orb.handle.Parent) then
+table.remove(b.list, i)
+elseif root then
+move(orb, b.from[orb]:Lerp(root.CFrame * b.home[orb], glide))
+end
+end
+if glide >= 1 or not root or #b.list == 0 then
+for _, orb in ipairs(b.list) do
+setState(orb, b.before[orb])
+end
+leaving = nil
+end
+end
+local w = writing
+if not w then
+return
+end
+-- an item that was deleted or given another job leaves the word
+local changed = w.jobs == nil or w.gap ~= set.gap
+for i = #w.list, 1, -1 do
+local orb = w.list[i]
+if orb.bt ~= w.mine[orb] or not (orb.handle and orb.handle.Parent) then
+table.remove(w.list, i)
+changed = true
+end
+end
+if #w.list == 0 then
+writing = nil
+return
+end
+if changed then
+w.gap = set.gap
+w.letters = layout(w.text)
+w.jobs = plan(w.letters, #w.list)
+w.long = isLong(w)
+if w.long then
+crew(w)
+end
+end
+-- if btool moved one of them, the whole word follows it
+for _, orb in ipairs(w.list) do
+local last, now = w.last[orb], orb.bt.cf
+if last and ((now.Position - last.Position).Magnitude > 0.01 or now.LookVector:Dot(last.LookVector) < 0.9999 or now.UpVector:Dot(last.UpVector) < 0.9999) then
+local moved = now * last:Inverse()
+w.base = moved * w.base
+for other, cf in pairs(w.from) do
+w.from[other] = moved * cf
+end
+break
+end
+end
+local mbt = MK.bt
+-- hold still while you are editing it
+if not (mbt and mbt.equipped and mbt.sel and w.mine[mbt.sel] ~= nil) then
+w.t += dt * set.speed * (w.long and boost(w) or 1)
+w.age += dt
+end
+local glide = math.clamp(w.age / 1.5, 0, 1)
+glide = glide * glide * (3 - 2 * glide)
+local unit = set.size / 6
+-- a little smoothing, so changing size or spacing never makes items jump
+local ease = 1 - math.exp(-dt * 16)
+local under = w.long and depth(w, unit) or 0
+local moving = not (mbt and mbt.equipped and mbt.sel and w.mine[mbt.sel] ~= nil)
+for i, orb in ipairs(w.list) do
+local job
+if w.long then
+job = w.workers[i]
+else
+job = w.jobs[i]
+end
+if job then
+local at, heading, travelling
+if w.long then
+local step = moving and math.abs(set.speed) * boost(w) * dt / unit or 0
+at, heading, travelling = work(w, job, step, under)
+else
+local total = job.path.total
+local d
+if job.closed then
+d = (w.t / unit + job.phase * total) % total
+else
+-- there and back again, never jumping to the start
+d = (w.t / unit + job.phase * total * 2) % (total * 2)
+if d > total then
+d = total * 2 - d
+end
+end
+at = pointOn(job.path, d)
+heading = pointOn(job.path, math.min(d + 0.2, total)) - pointOn(job.path, math.max(d - 0.2, 0))
+end
+local goal = Vector3.new(at.X * unit, at.Y * unit, 0)
+local cur = w.cur[orb]
+-- fast long words need almost no smoothing or the corners get cut
+cur = cur and cur:Lerp(goal, w.long and 1 - math.exp(-dt * 45) or ease) or goal
+w.cur[orb] = cur
+-- brush: the item stands across the way it moves (flat line = upright item, upright line = flat item)
+local angle = w.angle[orb] or 0
+if travelling then
+angle = 0
+elseif heading and heading.Magnitude > 0.001 then
+local want = math.atan2(heading.Y, heading.X) + (set.across and math.pi / 2 or 0)
+want += math.pi * math.floor((angle - want) / math.pi + 0.5)
+angle += (want - angle) * (1 - math.exp(-dt * 22))
+end
+w.angle[orb] = angle
+if orb.bt.collide ~= set.solid then
+orb.bt.collide = set.solid
+MK.solid(orb)
+end
+-- lay the longest side of the hat flat, left to right, with its front to you
+local size = orb.handle.Size
+local flat = CFrame.identity
+if size.Y > size.X * 1.15 and size.Y >= size.Z then
+flat = CFrame.Angles(0, 0, math.pi / 2)
+elseif size.Z > size.X * 1.15 and size.Z > size.Y then
+flat = CFrame.Angles(0, math.pi / 2, 0)
+end
+local fix = CFrame.Angles(0, 0, math.rad(set.tilt)) * CFrame.Angles(0, math.rad(set.turn), 0)
+local cf = w.base * CFrame.new(cur) * CFrame.Angles(0, 0, angle) * CFrame.Angles(0, math.pi, 0) * fix * flat
+if glide < 1 then
+cf = w.from[orb]:Lerp(cf, glide)
+end
+w.last[orb] = cf
+move(orb, cf)
+end
+end
+end))
+
+local function number(label, key, y, low, high, step)
+MK.stepper(page_, label, set[key], UDim2.fromOffset(6, y), UDim2.new(1, -18, 0, 26), low, high, function()
+return step
+end, function(v)
+set[key] = v
+if key == "gap" then
+drawPreview()
+end
+end, 78)
+end
+number("📏 Size", "size", 172, 1, 200, 1)
+number("↔️ Spacing", "gap", 202, 0, 6, 0.5)
+number("📍 Range", "far", 232, 3, 300, 2)
+number("💨 Speed", "speed", 262, -100, 100, 2)
+number("🔄 Turn", "turn", 292, -180, 180, 90)
+number("📐 Tilt", "tilt", 322, -180, 180, 90)
+local solidBtn = button(page_, "Collide: OFF", UDim2.fromOffset(6, 352), UDim2.new(1, -18, 0, 28))
+solidBtn.Activated:Connect(function()
+set.solid = not set.solid
+solidBtn.Text = set.solid and "Collide: ON" or "Collide: OFF"
+if set.solid then
+say("Solid letters: set Speed to 0 so they don't push you")
+end
+end)
+local brushBtn = button(page_, "Brush: Turns across the line", UDim2.fromOffset(6, 386), UDim2.new(1, -18, 0, 28))
+brushBtn.Activated:Connect(function()
+set.across = not set.across
+brushBtn.Text = set.across and "Brush: Turns across the line" or "Brush: Follows the line"
+end)
+input:GetPropertyChangedSignal("Text"):Connect(function()
+typing += 1
+local mine = typing
+task.delay(0.25, function()
+if mine == typing then
+drawPreview()
+end
+end)
+end)
+go.Activated:Connect(start)
+stopBtn.Activated:Connect(function()
+stop(false)
+end)
+end
+
+-- ===== VR CREATOR: 1 head + 2 arms made from your items =====
+MK.setupVR = function()
+local win = MK.vrWin
+local camera = Workspace.CurrentCamera
+local slots = { head = nil, right = nil, left = nil }
+local ORDER = { { "head", "Head" }, { "right", "Right arm" }, { "left", "Left arm" } }
+local buttons, labels = {}, {}
+local active, picked, seen = nil, nil, nil
+
+local function usable(orb)
+return table.find(orbiters, orb) and orb.handle and orb.handle.Parent and not orb.rig
+end
+
+local list = scroller(win.content, UDim2.fromOffset(8, 30), UDim2.fromOffset(208, 232))
+make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, list)
+make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 6), Size = UDim2.fromOffset(208, 20), Text = "Tap an item, then a body part", TextColor3 = GREY, Font = Enum.Font.GothamBold, TextSize = 11 }, win.content)
+local startBtn = button(win.content, "Start VR", UDim2.fromOffset(8, 266), UDim2.fromOffset(208, 32), true)
+
+local body = make("Frame", { Position = UDim2.fromOffset(222, 6), Size = UDim2.fromOffset(210, 292), BackgroundColor3 = Color3.fromRGB(18, 18, 18), BorderSizePixel = 0 }, win.content)
+round(body)
+local ghost = make("Frame", { Position = UDim2.fromOffset(68, 112), Size = UDim2.fromOffset(74, 100), BackgroundTransparency = 1, BorderSizePixel = 0 }, body)
+round(ghost)
+make("UIStroke", { Color = WHITE, Transparency = 0.8, Thickness = 1.5 }, ghost)
+
+local function paint()
+for _, info in ipairs(ORDER) do
+local key = info[1]
+local orb = slots[key]
+local set_ = orb ~= nil and usable(orb) and true or false
+labels[key].Text = info[2] .. "\n" .. (set_ and tostring(orb.name) or "Auto")
+labels[key].TextColor3 = set_ and BLACK or WHITE
+buttons[key].BackgroundColor3 = set_ and WHITE or CELL
+end
+end
+
+local function redrawList()
+local mark = tostring(picked)
+for _, orb in ipairs(orbiters) do
+if usable(orb) then
+mark = mark .. tostring(orb)
+end
+end
+if mark == seen then
+return
+end
+seen = mark
+for _, child in ipairs(list:GetChildren()) do
+if child:IsA("TextButton") then
+child:Destroy()
+end
+end
+for i, orb in ipairs(orbiters) do
+if usable(orb) then
+local b = button(list, tostring(orb.name), UDim2.new(), UDim2.new(1, -8, 0, 28), picked == orb)
+b.LayoutOrder = i
+b.Activated:Connect(function()
+picked = picked ~= orb and orb or nil
+redrawList()
+end)
+end
+end
+end
+
+local function bodyPart(key, x, y, w, h)
+local b = button(body, "", UDim2.fromOffset(x, y), UDim2.fromOffset(w, h))
+make("UIStroke", { Color = WHITE, Transparency = 0.3, Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
+buttons[key] = b
+labels[key] = make("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, -4, 1, 0), Position = UDim2.fromOffset(2, 0), Text = "", TextWrapped = true, TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 11 }, b)
+b.Activated:Connect(function()
+if picked and usable(picked) then
+for other, chosen in pairs(slots) do
+if chosen == picked then
+slots[other] = nil
+end
+end
+slots[key] = picked
+picked = nil
+else
+slots[key] = nil
+end
+paint()
+redrawList()
+end)
+end
+bodyPart("head", 70, 32, 70, 70)
+bodyPart("left", 12, 112, 50, 130)
+bodyPart("right", 148, 112, 50, 130)
+paint()
+
+local nextDraw = 0
+track(RunService.Heartbeat:Connect(function()
+if win.frame.Visible and os.clock() > nextDraw then
+nextDraw = os.clock() + 0.3
+redrawList()
+paint()
+end
+end))
+
+local function stop()
+local v = active
+if not v then
+return
+end
+active = nil
+for _, conn in ipairs(v.conns) do
+conn:Disconnect()
+end
+for orb, info in pairs(v.mine) do
+if orb.handle then
+orb.handle.LocalTransparencyModifier = 0
+end
+if orb.bt == info.bt and table.find(orbiters, orb) then
+setState(orb, info.before)
+end
+end
+v.hud:Destroy()
+me.CameraMaxZoomDistance = v.maxZoom
+me.CameraMinZoomDistance = v.minZoom
+me.CameraMode = v.mode
+main.Visible = true
+end
+MK.vrStop = stop
+
+local function stick(hud, text, position)
+local base = make("Frame", { Position = position, Size = UDim2.fromOffset(120, 120), BackgroundColor3 = BG, BackgroundTransparency = 0.45, BorderSizePixel = 0, Active = true }, hud)
+round(base, 60)
+local knob = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(52, 52), BackgroundColor3 = WHITE, TextColor3 = BLACK, Text = text, Font = Enum.Font.GothamBold, TextSize = 18, BorderSizePixel = 0 }, base)
+round(knob, 26)
+local state = { value = Vector2.zero, punch = 0 }
+local finger, origin, began, moved = nil, nil, 0, false
+table.insert(active.conns, base.InputBegan:Connect(function(input)
+if not finger and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1) then
+finger, origin, began, moved = input, input.Position, os.clock(), false
+end
+end))
+table.insert(active.conns, UserInputService.InputChanged:Connect(function(input)
+local mouse = finger and finger.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseMovement
+if finger and (input == finger or mouse) then
+local d = Vector2.new(input.Position.X - origin.X, input.Position.Y - origin.Y)
+if d.Magnitude > 8 then
+moved = true
+end
+if d.Magnitude > 45 then
+d = d.Unit * 45
+end
+knob.Position = UDim2.new(0.5, d.X, 0.5, d.Y)
+state.value = d / 45
+end
+end))
+table.insert(active.conns, UserInputService.InputEnded:Connect(function(input)
+local mouse = finger and finger.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseButton1
+if finger and (input == finger or mouse) then
+if not moved and os.clock() - began < 0.3 then
+state.punch = os.clock()
+end
+finger = nil
+state.value = Vector2.zero
+knob.Position = UDim2.fromScale(0.5, 0.5)
+end
+end))
+return state
+end
+
+local function alignForward(handle)
+local size = handle.Size
+if size.Y >= size.X and size.Y >= size.Z then
+return CFrame.Angles(math.pi / 2, 0, 0)
+elseif size.X >= size.Z then
+return CFrame.Angles(0, math.pi / 2, 0)
+end
+return CFrame.identity
+end
+
+local function begin()
+stop()
+local used = {}
+for _, info in ipairs(ORDER) do
+local orb = slots[info[1]]
+if orb and usable(orb) then
+used[orb] = true
+else
+slots[info[1]] = nil
+end
+end
+for _, info in ipairs(ORDER) do
+if not slots[info[1]] then
+for _, orb in ipairs(orbiters) do
+if not used[orb] and usable(orb) and not (orb.bt and orb.bt.pinned) then
+slots[info[1]], used[orb] = orb, true
+break
+end
+end
+end
+if not slots[info[1]] then
+say("VR needs 3 items: 1 head and 2 arms")
+return
+end
+end
+local hud = make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, gui)
+local v = { conns = {}, mine = {}, hud = hud, first = true, mode = me.CameraMode, minZoom = me.CameraMinZoomDistance, maxZoom = me.CameraMaxZoomDistance }
+active = v
+for _, info in ipairs(ORDER) do
+local orb = slots[info[1]]
+local before, now = orb.state, orb.handle.CFrame
+setState(orb, nil)
+orb.bt = { pinned = true, collide = false, writing = true, vr = true, cf = now }
+orb.cf = now
+v.mine[orb] = { bt = orb.bt, before = before }
+end
+paint()
+
+local left = stick(hud, "L", UDim2.new(0, 24, 0.4, -60))
+local right = stick(hud, "R", UDim2.new(1, -144, 0.4, -60))
+local viewBtn = button(hud, "3rd person", UDim2.new(0.5, -105, 0, 8), UDim2.fromOffset(100, 32), true)
+local exitBtn = button(hud, "Exit VR", UDim2.new(0.5, 5, 0, 8), UDim2.fromOffset(100, 32))
+
+local function view(first)
+v.first = first
+if first then
+me.CameraMode = Enum.CameraMode.LockFirstPerson
+else
+me.CameraMode = Enum.CameraMode.Classic
+me.CameraMaxZoomDistance = math.max(v.maxZoom, 40)
+me.CameraMinZoomDistance = 12
+task.delay(0.15, function()
+if active == v and not v.first then
+me.CameraMinZoomDistance = 0.5
+end
+end)
+end
+viewBtn.Text = first and "3rd person" or "1st person"
+end
+table.insert(v.conns, viewBtn.Activated:Connect(function()
+view(not v.first)
+end))
+table.insert(v.conns, exitBtn.Activated:Connect(stop))
+main.Visible = false
+win.frame.Visible = false
+view(true)
+
+local function reach(state)
+local t = (os.clock() - state.punch) / 0.35
+return t < 1 and math.sin(t * math.pi) * 3 or 0
+end
+
+local function place(orb, cf, dt)
+local info = v.mine[orb]
+if not info or orb.bt ~= info.bt or not usable(orb) then
+return false
+end
+local goal = orb.bt.cf:Lerp(cf, 1 - math.exp(-dt * 30))
+if (goal.Position - cf.Position).Magnitude > 12 then
+goal = cf
+end
+orb.bt.cf, orb.cf = goal, goal
+orb.handle.CFrame = goal
+return true
+end
+
+table.insert(v.conns, RunService.RenderStepped:Connect(function(dt)
+camera = Workspace.CurrentCamera
+local char = me.Character
+local head = char and char:FindFirstChild("Head")
+if not head then
+return
+end
+local pad = { l = Vector2.zero, r = Vector2.zero }
+for _, input in ipairs(UserInputService:GetGamepadState(Enum.UserInputType.Gamepad1)) do
+local axis = Vector2.new(input.Position.X, -input.Position.Y)
+if axis.Magnitude > 0.2 then
+if input.KeyCode == Enum.KeyCode.Thumbstick1 then
+pad.l = axis
+elseif input.KeyCode == Enum.KeyCode.Thumbstick2 then
+pad.r = axis
+end
+end
+if input.KeyCode == Enum.KeyCode.ButtonL2 and input.Position.Z > 0.5 and os.clock() - left.punch > 0.4 then
+left.punch = os.clock()
+elseif input.KeyCode == Enum.KeyCode.ButtonR2 and input.Position.Z > 0.5 and os.clock() - right.punch > 0.4 then
+right.punch = os.clock()
+end
+end
+local eye = CFrame.new(head.Position) * camera.CFrame.Rotation
+local alive = place(slots.head, eye, dt)
+slots.head.handle.LocalTransparencyModifier = v.first and 1 or 0
+local function arm(orb, state, side, extra)
+local move = state.value.Magnitude > 0 and state.value or extra
+local cf = eye * CFrame.new(side * 1.5 + move.X * 2.2, -1.2 - move.Y * 2.5, -2.6 - reach(state))
+return place(orb, cf * alignForward(orb.handle), dt)
+end
+alive = arm(slots.right, right, 1, pad.r) and alive
+alive = arm(slots.left, left, -1, pad.l) and alive
+if not alive then
+say("A VR item was lost, VR stopped")
+stop()
+end
+end))
+say("VR on. Drag L / R to move arms, tap to punch")
+end
+startBtn.Activated:Connect(begin)
+end
+
 -- ===== CURRENT: everything running right now =====
 MK.setupCurrent = function()
 local bt = MK.bt
@@ -7677,6 +8723,8 @@ end
 MK.setupBtool()
 MK.setupShare()
 MK.setupCurrent()
+MK.setupWrite()
+MK.setupVR()
 local PAGES = { items = itemsPage, saved = savedPage, moves = movesPage, held = heldPage, btool = MK.btoolPage, animate = MK.animPage, share = MK.sharePage, current = MK.currentPage, settings = settingsPage, info = MK.infoPage }
 local function showTab(name)
 closePanel()
@@ -8244,6 +9292,9 @@ tap(item)
 end)
 end
 local function clearList()
+if MK.partPrev then
+MK.partPrev.Visible = false
+end
 shown = 0
 nextCursor = nil
 MK.shownIds = {}
@@ -8544,27 +9595,42 @@ for i, entry in ipairs(cells) do
 entry.cell.LayoutOrder = i
 end
 end
-function MK.showParticles(filterText)
+MK.partPrev = button(itemsPage, "< Back", UDim2.new(1, -196, 1, 2), UDim2.fromOffset(80, 22))
+MK.partPrev.Visible = false
+function MK.showParticles(filterText, pageNum)
 token += 1
 local mine = token
 loading = false
-moreBtn.Text = "Find more"
-moreBtn.Visible = true
 clearList()
 local want = normalize(filterText or "")
-local records = {}
+local all = {}
 for name in string.gmatch(PARTICLE_TEXT, "[^|]+") do
 if want == "" or string.find(normalize(name), want, 1, true) then
-table.insert(records, MK.addNameCell(name))
+table.insert(all, { name = name })
 end
 end
 for _, item in ipairs(found.list) do
 if want == "" or string.find(normalize(item.name), want, 1, true) then
-addCell({ id = item.id, name = item.name, price = item.price })
+table.insert(all, { item = item })
 end
 end
+local pages = math.max(math.ceil(#all / 50), 1)
+MK.partPage, MK.partPages = math.clamp(pageNum or 1, 1, pages), pages
+local records = {}
+for i = (MK.partPage - 1) * 50 + 1, math.min(MK.partPage * 50, #all) do
+local e = all[i]
+if e.name then
+table.insert(records, MK.addNameCell(e.name))
+else
+addCell({ id = e.item.id, name = e.item.name, price = e.item.price })
+end
+end
+moreBtn.Text = MK.partPage < pages and "Next 50" or "Find more"
+moreBtn.Visible = true
+MK.partPrev.Visible = MK.partPage > 1
 MK.sortCellsByPrice()
-say(shown .. " effect items (pictures load in background)")
+local where = "Page " .. MK.partPage .. " of " .. pages .. " (" .. #all .. " effect items)"
+say(where)
 task.spawn(function()
 for _, record in ipairs(records) do
 if mine ~= token then
@@ -8583,10 +9649,13 @@ end
 end
 if mine == token then
 MK.sortCellsByPrice()
-say(shown .. " effect items - tap to get")
+say(where .. " - tap to get")
 end
 end)
 end
+MK.partPrev.Activated:Connect(function()
+MK.showParticles(MK.partText, MK.partPage - 1)
+end)
 MK.PINNED_IDS = {
 117311153426168, 116940095199813, 5593848751, 5505301521, 14763456943, 2649326901,
 33070696, 24112667, 24114402, 305888394, 215718515, 1744060292,
@@ -8783,6 +9852,7 @@ local function search()
 keyword = (searchBox.Text:gsub("^%s+", ""):gsub("%s+$", ""))
 closePanel()
 if CATEGORIES[catIndex].builtin then
+MK.partText = keyword
 MK.showParticles(keyword)
 return
 end
@@ -8815,7 +9885,11 @@ search()
 end
 moreBtn.Activated:Connect(function()
 if CATEGORIES[catIndex].builtin then
+if MK.partPage < MK.partPages then
+MK.showParticles(MK.partText, MK.partPage + 1)
+else
 found.scan()
+end
 return
 end
 if MK.retryLoad then
@@ -8986,6 +10060,9 @@ panelSpot.Visible = false
 end)
 end
 genv.ItemSearcherCleanup = function()
+if MK.vrStop then
+MK.vrStop()
+end
 if MK.anim then
 MK.anim.removeGun()
 for _, tool in ipairs(MK.anim.tools) do
