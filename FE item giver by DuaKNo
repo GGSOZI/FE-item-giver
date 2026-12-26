@@ -552,7 +552,7 @@ tag = make("TextLabel", { Name = "IdTag", AnchorPoint = Vector2.new(0, 1), Posit
 end
 tag.Text = string.format("%.0f", tonumber(id) or 0)
 end
-MK.ICONS = { ["Animate"] = "🎬", ["Advanced animation"] = "🦴", ["Load"] = "📦", ["Load + keep"] = "➕", ["Rename"] = "✏️", ["Delete"] = "🗑️", ["Delete all items"] = "🗑️", ["Share build"] = "📤", ["Share codes"] = "🔑", ["Refresh"] = "🔄", ["Done"] = "✅", ["Copy code"] = "📋", ["Copy spawn code"] = "📋", ["Download"] = "💾", ["Save build"] = "💾", ["Save NPC as tool"] = "💾", ["R6 NPC maker  >"] = "🧍", ["R15 NPC maker  >"] = "🕺", ["VR NPC maker  >"] = "🥽", ["Start VR"] = "🥽", ["Gun maker  >"] = "🔫", ["Make gun"] = "🔫", ["Remove gun"] = "🗑️", ["Control"] = "🎮", ["Release"] = "✋", ["Wave"] = "👋", ["Dance"] = "💃", ["Cheer"] = "🎉", ["Laugh"] = "😂", ["Sit"] = "🪑", ["Clear hats"] = "🧹", ["Respawn"] = "♻️", ["Write it"] = "✍️", ["Stop writing"] = "⏹️" }
+MK.ICONS = { ["Animate"] = "🎬", ["Advanced animation"] = "🦴", ["Load"] = "📦", ["Load + keep"] = "➕", ["Rename"] = "✏️", ["Delete"] = "🗑️", ["Delete all items"] = "🗑️", ["Share build"] = "📤", ["Share codes"] = "🔑", ["Refresh"] = "🔄", ["Done"] = "✅", ["Copy code"] = "📋", ["Copy spawn code"] = "📋", ["Download"] = "💾", ["Save build"] = "💾", ["Save NPC as tool"] = "💾", ["R6 NPC maker  >"] = "🧍", ["R15 NPC maker  >"] = "🕺", ["VR auto hands  >"] = "🥽", ["Start VR"] = "🥽", ["Gun maker  >"] = "🔫", ["Make gun"] = "🔫", ["Remove gun"] = "🗑️", ["Control"] = "🎮", ["Release"] = "✋", ["Wave"] = "👋", ["Dance"] = "💃", ["Cheer"] = "🎉", ["Laugh"] = "😂", ["Sit"] = "🪑", ["Clear hats"] = "🧹", ["Respawn"] = "♻️", ["Write it"] = "✍️", ["Stop writing"] = "⏹️" }
 local function button(parent, text, pos, size, light)
 if MK.ICONS[text] then
 text = MK.ICONS[text] .. " " .. text
@@ -2857,7 +2857,7 @@ catcher:Disconnect()
 end
 catcherChar = char
 catcher = char.ChildAdded:Connect(function(child)
-if child:IsA("Accessory") and not child:GetAttribute("DuaKNoPreview") and os.clock() < captureUntil then
+if child:IsA("Accessory") and not child:GetAttribute("DuaKNoPreview") and not child:GetAttribute("DuaKNoLocal") and os.clock() < captureUntil then
 child:SetAttribute("Orbit", true)
 local early = child:FindFirstChild("Handle")
 if early and early:IsA("BasePart") then
@@ -2926,6 +2926,27 @@ end
 end)
 end)
 end
+-- games that refuse -gh: load the hat yourself (only you can see it)
+function MK.localGive(item)
+task.spawn(function()
+local char = me.Character
+local objects = MK.loadObjects(item.id)
+local acc = objects and objects[1]
+local handle = acc and acc:IsA("Accessory") and acc:FindFirstChild("Handle")
+if not (char and handle) then
+say("Could not load " .. tostring(item.name))
+return
+end
+MK.dropPreview(item.id)
+acc:SetAttribute("Orbit", true)
+acc:SetAttribute("DuaKNoLocal", true)
+prep(handle)
+handle.CFrame = char:GetPivot()
+acc.Parent = char
+say("Local copy (only you see it): " .. tostring(item.name))
+capture(acc, item)
+end)
+end
 local function give(item)
 history.add(item)
 if item.as == "tool" and not item.restore and not item.regiving then
@@ -2963,7 +2984,13 @@ continue
 end
 local remote = MK.ReplicatedStorage:FindFirstChild("01_server")
 if not remote then
-say("This game has no 01_server remote")
+say("This game has no 01_server remote, loading local copies")
+for _, nextItem in ipairs(batch) do
+MK.localGive(nextItem)
+end
+for _, nextItem in ipairs(giveQueue) do
+MK.localGive(nextItem)
+end
 table.clear(giveQueue)
 break
 end
@@ -2988,7 +3015,7 @@ nextItem.retried = nil
 if autoReset and dirty and resetAndRestore and os.clock() - lastReset > 30 then
 resetAndRestore(nextItem)
 else
-say("Game did not give " .. tostring(nextItem.name) .. " (hat limit?) - tap Reset")
+MK.localGive(nextItem)
 end
 end
 end
@@ -3637,6 +3664,45 @@ local TO15 = {
     [129423131] = 507770818, [128853357] = 507770453, [178130996] = 2506281703,
 }
 
+local MAX_HEALTH = 200
+-- death: ragdoll (3s), sink (0.7s), stay underground (6s), rise (1.2s)
+local FALL, SINK, UNDER, RISE = 3, 0.7, 6, 1.2
+local RESPAWN = FALL + SINK + UNDER + RISE
+local REAL = { Head = "Head", Torso = "Torso", ["R Arm"] = "Right Arm", ["L Arm"] = "Left Arm", ["R Leg"] = "Right Leg", ["L Leg"] = "Left Leg" }
+local REST = {
+    Head = Vector3.new(0, 1.5, 0), Torso = Vector3.zero,
+    ["R Arm"] = Vector3.new(1.5, 0, 0), ["L Arm"] = Vector3.new(-1.5, 0, 0),
+    ["R Leg"] = Vector3.new(0.5, -2, 0), ["L Leg"] = Vector3.new(-0.5, -2, 0),
+}
+
+-- clickable, invisible limbs. 0.999 (not 1) so we can tell when an eat script hides one
+local function addHumanoid(model, r15)
+    for _, p in ipairs(model:GetChildren()) do
+        if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" then
+            p.Transparency, p.CanQuery, p.CanTouch = 0.999, true, true
+        end
+    end
+    local hum = Instance.new("Humanoid")
+    hum.RigType = r15 and Enum.HumanoidRigType.R15 or Enum.HumanoidRigType.R6
+    hum.EvaluateStateMachine = false
+    hum.RequiresNeck = false
+    hum.BreakJointsOnDeath = false
+    hum.MaxHealth, hum.Health = MAX_HEALTH, MAX_HEALTH
+    hum.NameDisplayDistance = 0
+    hum.HealthDisplayDistance = 80
+    hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.DisplayWhenDamaged
+    hum.Parent = model
+    local animator = Instance.new("Animator")
+    animator.Parent = hum
+    local click = Instance.new("ClickDetector")
+    click.MaxActivationDistance = 40
+    click.MouseClick:Connect(function()
+        hum:TakeDamage(20)
+    end)
+    click.Parent = model
+    return hum, animator
+end
+
 -- invisible local R6 skeleton: Roblox plays any R6 animation on it and we copy the joints
 local function skeleton(r15)
     local model = Instance.new("Model")
@@ -3665,13 +3731,10 @@ local function skeleton(r15)
             m.Parent = made[d.name]
             motors[d.name] = m
         end
-        local controller = Instance.new("AnimationController")
-        controller.Parent = model
-        local animator = Instance.new("Animator")
-        animator.Parent = controller
+        local hum, animator = addHumanoid(model, true)
         model.PrimaryPart = hrp
         model.Parent = workspace
-        return model, hrp, motors, animator
+        return model, hrp, motors, animator, hum
     end
     local torso = part("Torso", Vector3.new(2, 2, 1))
     local motors = {}
@@ -3689,13 +3752,10 @@ local function skeleton(r15)
     joint("L Arm", "Left Shoulder", torso, part("Left Arm", Vector3.new(1, 2, 1)), CFrame.new(-1, 0.5, 0) * l, CFrame.new(0.5, 0.5, 0) * l)
     joint("R Leg", "Right Hip", torso, part("Right Leg", Vector3.new(1, 2, 1)), CFrame.new(1, -1, 0) * r, CFrame.new(0.5, 1, 0) * r)
     joint("L Leg", "Left Hip", torso, part("Left Leg", Vector3.new(1, 2, 1)), CFrame.new(-1, -1, 0) * l, CFrame.new(-0.5, 1, 0) * l)
-    local controller = Instance.new("AnimationController")
-    controller.Parent = model
-    local animator = Instance.new("Animator")
-    animator.Parent = controller
+    local hum, animator = addHumanoid(model, false)
     model.PrimaryPart = hrp
     model.Parent = workspace
-    return model, hrp, motors, animator
+    return model, hrp, motors, animator, hum
 end
 
 local function halfHeight(cf, size)
@@ -3921,10 +3981,102 @@ function Core.aimPoint(npc)
     return npc.root:PointToWorldSpace(Core.pivot(npc, "Head")) + aim * 20
 end
 
+function Core.query(npc, on)
+    for _, p in ipairs(npc.model and npc.model:GetChildren() or {}) do
+        if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" then
+            p.CanQuery = on
+        end
+    end
+end
+
+local function dropBody(npc)
+    if npc.model then
+        npc.model:Destroy()
+    end
+    if npc.ragdoll then
+        npc.ragdoll:Destroy()
+    end
+    npc.model, npc.hum, npc.ragdoll = nil, nil, nil
+end
+
+-- like resetting: the joints break and every limb drops and rolls
+local function breakApart(npc)
+    local folder = Instance.new("Folder")
+    folder.Name = "DuaKNoRagdoll"
+    local back = -npc.root.LookVector
+    for _, d in ipairs(npc.model:GetDescendants()) do
+        if d:IsA("JointInstance") then
+            d:Destroy()
+        end
+    end
+    for _, p in ipairs(npc.model:GetChildren()) do
+        if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" then
+            p.Parent = folder
+            p.Anchored, p.CanCollide, p.CanQuery, p.Massless = false, true, false, false
+            p.AssemblyLinearVelocity = back * math.random(4, 12) + Vector3.new(math.random(-6, 6), math.random(6, 16), math.random(-6, 6))
+            p.AssemblyAngularVelocity = Vector3.new(math.random(-8, 8), math.random(-8, 8), math.random(-8, 8))
+        end
+    end
+    folder.Parent = workspace
+    npc.ragdoll = folder
+end
+
 function Core.update(npc, dt, ignore)
-    if not npc.model or not npc.model.Parent then
-        npc.model, npc.hrp, npc.motors, npc.animator = skeleton(npc.r15)
+    if npc.deadAt then
+        if os.clock() - npc.deadAt < RESPAWN then
+            if npc.ragdoll and os.clock() - npc.deadAt >= FALL then
+                for _, p in ipairs(npc.ragdoll:GetChildren()) do
+                    p.Anchored = true
+                end
+            end
+            return
+        end
+        dropBody(npc)
+        npc.deadAt, npc.eaten, npc.held, npc.health = nil, nil, nil, nil
+    end
+    if not (npc.model and npc.model.Parent and npc.hum and npc.hum.Parent) then
+        dropBody(npc)
+        npc.model, npc.hrp, npc.motors, npc.animator, npc.hum = skeleton(npc.r15)
+        npc.model.Name = npc.name or "NPC"
+        npc.hum.Health = npc.health or MAX_HEALTH
+        npc.hrp.CFrame = npc.root
         npc.tracks, npc.current = {}, nil
+        npc.rest = {}
+        for _, p in ipairs(npc.model:GetChildren()) do
+            if p:IsA("BasePart") then
+                npc.rest[p.Name] = npc.hrp.CFrame:ToObjectSpace(p.CFrame)
+            end
+        end
+    end
+    local hum = npc.hum
+    if hum.Health <= 0 then
+        -- the eat script sets PlatformStand, so an eaten NPC vanishes instead of falling over
+        npc.deadAt, npc.eaten, npc.held = os.clock(), hum.PlatformStand, false
+        if npc.controlled and Core.stopControl then
+            Core.stopControl()
+        end
+        Core.query(npc, false)
+        if not npc.eaten then
+            breakApart(npc)
+        end
+        return
+    end
+    npc.health = hum.Health
+    if hum.PlatformStand then
+        -- someone is eating it: leave the body alone and let the items follow it
+        if not npc.held then
+            npc.held = true
+            if npc.controlled and Core.stopControl then
+                Core.stopControl()
+            end
+        end
+        return
+    end
+    if npc.held then
+        -- eating was cancelled; the eat script removed the Animator, so build a fresh body
+        npc.held = false
+        dropBody(npc)
+        return
     end
     if npc.controlled then
         mirror(npc)
@@ -3967,7 +4119,7 @@ function Core.update(npc, dt, ignore)
         local moving = v.Magnitude > 0.1
         -- tiny physics jitter is ignored, so you no longer spin around while standing
         if dist > (moving and 0.01 or 0.15) then
-            if (Core.noclip and Core.noclip()) or not workspace:Raycast(pos, step.Unit * (dist + k), params) then
+            if npc.clip or (Core.noclip and Core.noclip()) or not workspace:Raycast(pos, step.Unit * (dist + k), params) then
                 pos += step
             end
             moving = true
@@ -4075,6 +4227,52 @@ end
 
 -- world position of one item with the current animation frame applied
 function Core.world(npc, part, rel)
+    local hidden = npc.root and CFrame.new(npc.root.X, npc.root.Y + 5000, npc.root.Z)
+    local sunk = 0
+    if npc.deadAt then
+        local t = os.clock() - npc.deadAt
+        local depth = (npc.foot or 3) * 2 + 8
+        local up = (t - FALL - SINK - UNDER) / RISE
+        if npc.eaten or up >= 0 then
+            -- underground, then straight back up standing
+            up = math.clamp(up, 0, 1)
+            return npc.root * rel - Vector3.new(0, depth * (1 - up * up * (3 - 2 * up)), 0)
+        end
+        sunk = depth * math.clamp((t - FALL) / SINK, 0, 1)
+    end
+    local limbs = npc.deadAt and npc.ragdoll
+    if limbs and npc.rest then
+        local name = REAL[part] or part
+        local limb = limbs:FindFirstChild(name)
+        if not limb then
+            name = npc.r15 and "UpperTorso" or "Torso"
+            limb = limbs:FindFirstChild(name)
+        end
+        if limb and npc.rest[name] then
+            return limb.CFrame * npc.rest[name]:Inverse() * rel - Vector3.new(0, sunk, 0)
+        end
+    end
+    if npc.held and npc.model and REAL[part] then
+        local body = npc.model:FindFirstChild(REAL[part])
+        if not body then
+            return hidden
+        end
+        if body.Transparency >= 1 then
+            -- head gets ripped off: follow the thrown copy if the eat script made one
+            local fx = part == "Head" and workspace:FindFirstChild("EatNPCBlood")
+            body = fx and fx:FindFirstChild("Head")
+            if not body then
+                return hidden
+            end
+        end
+        local full = part == "Head" and 1 or 2
+        local k = body.Size.Y / full
+        if k <= 0.06 then
+            return hidden
+        end
+        local offset = rel.Position - REST[part] * math.clamp(npc.foot / 3, 0.2, 40)
+        return body.CFrame * CFrame.new(offset * k) * rel.Rotation
+    end
     local pivotHead = part == "Head" and Core.pivot(npc, "Head")
     if pivotHead then
         rel = CFrame.new(pivotHead) * CFrame.Angles(0, npc.yaw or 0, 0) * CFrame.Angles(npc.pitch or 0, 0, 0) * CFrame.new(-pivotHead) * rel
@@ -4115,7 +4313,8 @@ function Core.world(npc, part, rel)
         for _, k in ipairs(keys) do
             cf *= step(k)
         end
-        return npc.root * cf * rel
+        local world = npc.root * cf * rel
+        return world
     end
     if npc.pose then
         return chain(function(key)
@@ -4142,6 +4341,12 @@ local LIMBS = {
     ["R Leg"] = { "Right Leg", "RightUpperLeg", Vector3.new(0.5, -2, 0), Vector3.new(0.5, -1, 0) },
     ["L Leg"] = { "Left Leg", "LeftUpperLeg", Vector3.new(-0.5, -2, 0), Vector3.new(-0.5, -1, 0) },
 }
+
+-- which way a body faces on the ground, still correct when it looks straight up or down
+local function heading(cf)
+    local f = Vector3.yAxis:Cross(cf.RightVector)
+    return f.Magnitude > 0.05 and f.Unit or nil
+end
 
 local MOVES = { idle = true, walk = true, run = true, jump = true, fall = true, climb = true, sit = true, toolnone = true, swim = true, swimidle = true }
 -- true while you play an emote or any animation that is not normal movement
@@ -4178,6 +4383,10 @@ function mirror(npc)
         return
     end
     local whole = hrp.CFrame:ToObjectSpace(torso.CFrame)
+    -- your fly tilts the whole body (HumanoidRootPart), so carry that tilt over too
+    local forward = heading(hrp.CFrame)
+    local tilt = forward and CFrame.lookAt(Vector3.zero, forward):ToObjectSpace(hrp.CFrame).Rotation or CFrame.identity
+    whole = CFrame.new(whole.Position) * (tilt * whole.Rotation)
     -- copy walk, jump and ability anims too; only a picked NPC anim overrides it
     if npc.custom and not customAnim(char, hum) then
         npc.pose = nil
@@ -4275,7 +4484,7 @@ function Core.control(npc, on)
         local hum = char:FindFirstChildOfClass("Humanoid")
         local grounded = hum and hum.FloorMaterial ~= Enum.Material.Air
         npc.lift = grounded and 0 or math.max(offset.Y, 0)
-        local f = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+        local f = Vector3.yAxis:Cross(root.CFrame.RightVector)
         npc.face = f.Magnitude > 0.05 and f.Unit or npc.face
         -- moving the CFrame keeps velocity, so walk and jump states keep playing
         root.CFrame = root.CFrame - Vector3.new(offset.X, 0, offset.Z)
@@ -4301,6 +4510,17 @@ function Core.control(npc, on)
             end
         end
     end)
+    local clippedAt = -1
+    local function checkClip()
+        local char = me.Character
+        local torso = char and (char:FindFirstChild("Torso") or char:FindFirstChild("UpperTorso"))
+        if torso and not torso.CanCollide then
+            clippedAt = os.clock()
+        end
+        npc.clip = os.clock() - clippedAt < 0.5
+    end
+    local stepConn = RunService.Stepped:Connect(checkClip)
+    local beatConn = RunService.Heartbeat:Connect(checkClip)
     RunService:BindToRenderStep("DuaKNoControl", Enum.RenderPriority.Camera.Value - 1, function()
         local v = controls and controls:GetMoveVector() or Vector3.zero
         local flatLook = Vector3.new(camera.CFrame.LookVector.X, 0, camera.CFrame.LookVector.Z)
@@ -4329,6 +4549,9 @@ function Core.control(npc, on)
         Core.stopControl = nil
         moveConn:Disconnect()
         clipConn:Disconnect()
+        stepConn:Disconnect()
+        beatConn:Disconnect()
+        npc.clip = nil
         solidAgain()
         for grip, c0 in pairs(grips) do
             grip.C0 = c0
@@ -4571,7 +4794,11 @@ genv.DuaKNoNPCStop = function()
     genv.DuaKNoNPCStop = nil
 end
 remove.Activated:Connect(genv.DuaKNoNPCStop)
-table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
+table.insert(conns, me.CharacterAdded:Connect(function(c)
+    if not c:GetAttribute("DuaKNoSwap") then
+        genv.DuaKNoNPCStop()
+    end
+end))
 ]=====]
     local Core = loadstring(CORE)()
     Core.range = function()
@@ -4680,8 +4907,9 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
 
     local npcBtn = button(MK.animPage, "R6 NPC maker  >", UDim2.fromOffset(6, 2), UDim2.new(1, -12, 0, 30), false)
     local npc15Btn = button(MK.animPage, "R15 NPC maker  >", UDim2.fromOffset(6, 36), UDim2.new(1, -12, 0, 30), false)
-    local vrBtn = button(MK.animPage, "VR NPC maker  >", UDim2.fromOffset(6, 70), UDim2.new(1, -12, 0, 30), false)
+    local vrBtn = button(MK.animPage, "VR auto hands  >", UDim2.fromOffset(6, 70), UDim2.new(1, -12, 0, 30), false)
     local gunBtn = button(MK.animPage, "Gun maker  >", UDim2.fromOffset(6, 104), UDim2.new(1, -12, 0, 30), false)
+    MK.gorillaBtn = button(MK.animPage, "Gorilla VR hands  >", UDim2.fromOffset(6, 138), UDim2.new(1, -12, 0, 30), false)
 
     -- builder windows: each one floats on its own, drags, minimizes and stays when the menu is closed
     local showView, npcWin, jointWin, gunWin, scroll, joints, gunScroll, things
@@ -4694,7 +4922,7 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
         return v
     end
     local function refreshButtons()
-        for b, key in pairs({ [npcBtn] = "create", [npc15Btn] = "create", [vrBtn] = "vr", [gunBtn] = "gun" }) do
+        for b, key in pairs({ [npcBtn] = "create", [npc15Btn] = "create", [vrBtn] = "vr", [gunBtn] = "gun", [MK.gorillaBtn] = "gorilla" }) do
             local on = windows[key] ~= nil and windows[key].frame.Visible
             if on and key == "create" then
                 on = (anim.r15 == true) == (b == npc15Btn)
@@ -4781,13 +5009,14 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
         return w
     end
     npcWin = window("create", "R6 NPC maker", 440, 340, 0)
-    MK.vrWin = window("vr", "VR NPC maker", 440, 340, 15)
+    MK.vrWin = window("vr", "VR auto hands", 440, 340, 15)
+    MK.gorillaWin = window("gorilla", "Gorilla VR hands", 440, 340, 20)
     jointWin = window("joints", "Advanced animation", 270, 330, 60)
     gunWin = window("gun", "Gun maker", 270, 330, 30)
     scroll = view("create", npcWin.content, UDim2.fromOffset(8, 160), UDim2.fromOffset(208, 138))
     joints = view("joints", jointWin.content, UDim2.fromOffset(8, 6), UDim2.new(1, -12, 1, -12))
     gunScroll = view("gun", gunWin.content, UDim2.fromOffset(8, 6), UDim2.new(1, -12, 1, -12))
-    things = view("things", MK.animPage, UDim2.fromOffset(6, 140), UDim2.new(1, -12, 1, -142))
+    things = view("things", MK.animPage, UDim2.fromOffset(6, 174), UDim2.new(1, -12, 1, -176))
     showView = function(name)
         if windows[name] then
             windows[name].open()
@@ -4816,6 +5045,9 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
     end)
     npc15Btn.Activated:Connect(function()
         maker(true)
+    end)
+    MK.gorillaBtn.Activated:Connect(function()
+        toggle("gorilla")
     end)
     vrBtn.Activated:Connect(function()
         toggle("vr")
@@ -5072,10 +5304,6 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
         if editing == rig then
             editing = nil
             showView("things")
-        end
-        if rig.body then
-            rig.body.model:Destroy()
-            rig.body = nil
         end
         Core.destroy(rig)
         local i = table.find(anim.rigs, rig)
@@ -5927,110 +6155,24 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
     end
 
     do
-    -- a local body with a Humanoid, so the NPC has health and can be hit
-    local function makeBody(rig)
-        local model = Instance.new("Model")
-        model.Name = tostring(rig.name or "NPC")
-        local part = Instance.new("Part")
-        part.Name, part.Size, part.Transparency = "HumanoidRootPart", Vector3.new(4, 5, 2), 1
-        part.Anchored, part.CanCollide = true, false
-        part.Parent = model
-        local head = part:Clone()
-        head.Name, head.Size, head.CanQuery = "Head", Vector3.one, false
-        head.Parent = model
-        local hum = Instance.new("Humanoid")
-        hum.RequiresNeck, hum.BreakJointsOnDeath = false, false
-        hum.MaxHealth, hum.Health = 100, 100
-        hum.Parent = model
-        model.PrimaryPart = part
-        local click = Instance.new("ClickDetector")
-        click.MaxActivationDistance = 40
-        click.MouseClick:Connect(function()
-            hum:TakeDamage(20)
-        end)
-        click.Parent = part
-        model.Parent = Workspace
-        table.insert(anim.tools, model)
-        rig.body = { model = model, part = part, head = head, hum = hum, nextHit = 0 }
-        return rig.body
-    end
-    local function setCf(orb, cf)
-        if orb.bt then
-            orb.bt.cf, orb.cf = cf, cf
-            orb.handle.CFrame = cf
-        end
-    end
-    -- true while the NPC is dying or coming back
+    -- your VR hands hurt it when they swing into it
     local function life(rig, dt, now)
-        local body = rig.body
-        if not (body and body.model.Parent) then
-            body = makeBody(rig)
+        Core.query(rig, bt.equipped ~= true)
+        local hum, root = rig.hum, rig.root
+        if not (hum and root) then
+            return
         end
-        local root = rig.root
-        body.part.CFrame = root
-        body.part.CanQuery = bt.equipped ~= true
-        body.head.CFrame = root * CFrame.new(0, 3, 0)
-        local dead = rig.dead
-        if not dead then
-            -- your VR hands hurt it when they swing into it
-            for _, orb in ipairs(orbiters) do
-                if orb.bt and orb.bt.vr then
-                    local p = orb.handle.Position
-                    local moved = orb.lastHit and (p - orb.lastHit).Magnitude / math.max(dt, 0.001) or 0
-                    orb.lastHit = p
-                    if moved > 18 and now > body.nextHit and (p - root.Position).Magnitude < 5 then
-                        body.nextHit = now + 0.5
-                        body.hum:TakeDamage(25)
-                    end
+        for _, orb in ipairs(orbiters) do
+            if orb.bt and orb.bt.vr then
+                local p = orb.handle.Position
+                local moved = orb.lastHit and (p - orb.lastHit).Magnitude / math.max(dt, 0.001) or 0
+                orb.lastHit = p
+                if moved > 18 and now > (rig.nextHit or 0) and (p - root.Position).Magnitude < 5 then
+                    rig.nextHit = now + 0.5
+                    hum:TakeDamage(25)
                 end
             end
-            if body.hum.Health > 0 then
-                return false
-            end
-            local params = RaycastParams.new()
-            params.FilterType = Enum.RaycastFilterType.Exclude
-            local skip = { body.model, me.Character }
-            for _, orb in ipairs(orbiters) do
-                table.insert(skip, orb.handle)
-            end
-            params.FilterDescendantsInstances = skip
-            local hit = Workspace:Raycast(root.Position, Vector3.new(0, -100, 0), params)
-            dead = { t = 0, floor = hit and hit.Position.Y or root.Position.Y - 3, from = {} }
-            for _, orb in ipairs(members(rig)) do
-                if orb.bt then
-                    local drift = Vector3.new(math.random() - 0.5, 0, math.random() - 0.5) * 4
-                    dead.from[orb] = { cf = orb.bt.cf, drift = drift }
-                end
-            end
-            rig.dead = dead
         end
-        dead.t += dt
-        local t = dead.t
-        if t < 7 then
-            -- 0-1.5s fall apart, 1.5-2.5s sink, then stay hidden for 5s
-            local fall = math.clamp(t / 0.8, 0, 1)
-            local sink = math.clamp(t - 1.5, 0, 1) * 15
-            for orb, info in pairs(dead.from) do
-                local p = info.cf.Position
-                local low = dead.floor + 0.4
-                local y = p.Y + (low - p.Y) * fall * fall
-                setCf(orb, CFrame.new(Vector3.new(p.X, y - sink, p.Z) + info.drift * fall) * info.cf.Rotation * CFrame.Angles(fall * 1.5, 0, fall))
-            end
-        else
-            local up = math.clamp((t - 7) / 1.2, 0, 1)
-            place(rig, true)
-            for _, orb in ipairs(members(rig)) do
-                if orb.bt then
-                    setCf(orb, orb.bt.cf - Vector3.new(0, 15 * (1 - up), 0))
-                end
-            end
-            if up >= 1 then
-                rig.dead = nil
-                body.model:Destroy()
-                rig.body = nil
-            end
-        end
-        return true
     end
 
     local nextRefresh = 0
@@ -6052,19 +6194,11 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
         for _, orb in ipairs(orbiters) do
             table.insert(ignore, orb.handle)
         end
-        for _, rig in ipairs(anim.rigs) do
-            if rig.body then
-                table.insert(ignore, rig.body.model)
-            end
-        end
         for i = #anim.rigs, 1, -1 do
             local rig = anim.rigs[i]
             if #members(rig) == 0 then
                 rig.empty = rig.empty or now
                 if now - rig.empty > 15 then
-                    if rig.body then
-                        rig.body.model:Destroy()
-                    end
                     Core.destroy(rig)
                     table.remove(anim.rigs, i)
                 end
@@ -6081,10 +6215,9 @@ table.insert(conns, me.CharacterAdded:Connect(genv.DuaKNoNPCStop))
                         rig.editing = false
                         capture(rig)
                     end
-                    if not (rig.root and life(rig, dt, now)) then
-                        Core.update(rig, dt, ignore)
-                        place(rig, true)
-                    end
+                    life(rig, dt, now)
+                    Core.update(rig, dt, ignore)
+                    place(rig, true)
                 end
             end
         end
@@ -8821,128 +8954,13 @@ stop(false)
 end)
 end
 
--- ===== VR NPC MAKER: your build becomes a body you control in first person =====
+-- ===== VR MAKERS: auto hands (and Gorilla hands) made from your items =====
 MK.setupVR = function()
-local win = MK.vrWin
-local GREEN = Color3.fromRGB(40, 255, 90)
-local ORDER = { { "head", "Head" }, { "right", "Right arm" }, { "left", "Left arm" } }
-local REST = { head = Vector3.zero, right = Vector3.new(1.6, -1.8, -1), left = Vector3.new(-1.6, -1.8, -1) }
-local marks, picked, boxes = {}, {}, {}
-local buttons, labels, rows = {}, {}, {}
-local active, seen = nil, nil
+local active = nil
 
 local function usable(orb)
 return table.find(orbiters, orb) ~= nil and orb.handle ~= nil and orb.handle.Parent ~= nil and not orb.rig
 end
-
-local list = scroller(win.content, UDim2.fromOffset(8, 30), UDim2.fromOffset(208, 232))
-make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, list)
-make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 6), Size = UDim2.fromOffset(208, 20), Text = "Tap items, then a body part", TextColor3 = GREY, Font = Enum.Font.GothamBold, TextSize = 11 }, win.content)
-local startBtn = button(win.content, "Start VR", UDim2.fromOffset(8, 266), UDim2.fromOffset(208, 32), true)
-
-local body = make("Frame", { Position = UDim2.fromOffset(222, 6), Size = UDim2.fromOffset(210, 292), BackgroundColor3 = Color3.fromRGB(18, 18, 18), BorderSizePixel = 0 }, win.content)
-round(body)
-local ghost = make("Frame", { Position = UDim2.fromOffset(68, 112), Size = UDim2.fromOffset(74, 100), BackgroundTransparency = 1, BorderSizePixel = 0 }, body)
-round(ghost)
-make("UIStroke", { Color = WHITE, Transparency = 0.8, Thickness = 1.5 }, ghost)
-
-local function clearBoxes()
-for _, box in pairs(boxes) do
-box:Destroy()
-end
-table.clear(boxes)
-end
-
-local function paint()
-for _, info in ipairs(ORDER) do
-local n = 0
-for orb, part in pairs(marks) do
-if part == info[1] and usable(orb) then
-n += 1
-end
-end
-labels[info[1]].Text = info[2] .. "\n" .. (n > 0 and ("(" .. n .. ")") or "Auto")
-labels[info[1]].TextColor3 = n > 0 and BLACK or WHITE
-buttons[info[1]].BackgroundColor3 = n > 0 and WHITE or CELL
-end
-end
-
-local function redraw()
-local key = {}
-for _, orb in ipairs(orbiters) do
-if usable(orb) then
-table.insert(key, tostring(orb) .. tostring(picked[orb]) .. tostring(marks[orb]))
-end
-end
-key = table.concat(key, "|")
-if key == seen then
-return
-end
-seen = key
-for _, row in ipairs(rows) do
-row:Destroy()
-end
-table.clear(rows)
-clearBoxes()
-for i, orb in ipairs(orbiters) do
-if usable(orb) then
-local on = picked[orb] == true
-local tag = marks[orb] and (" [" .. marks[orb] .. "]") or ""
-local b = button(list, tostring(orb.name) .. tag, UDim2.new(), UDim2.new(1, -8, 0, 28), on)
-b.LayoutOrder = i
-b.Activated:Connect(function()
-picked[orb] = not picked[orb] or nil
-redraw()
-end)
-table.insert(rows, b)
-if on then
-boxes[orb] = make("SelectionBox", { Adornee = orb.handle, Color3 = GREEN, SurfaceColor3 = GREEN, LineThickness = 0.06, SurfaceTransparency = 0.85 }, gui)
-end
-end
-end
-end
-
-local function bodyPart(key, x, y, w, h)
-local b = button(body, "", UDim2.fromOffset(x, y), UDim2.fromOffset(w, h))
-make("UIStroke", { Color = WHITE, Transparency = 0.3, Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
-buttons[key] = b
-labels[key] = make("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, -4, 1, 0), Position = UDim2.fromOffset(2, 0), Text = "", TextWrapped = true, TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 11 }, b)
-b.Activated:Connect(function()
-if next(picked) then
-for orb in pairs(picked) do
-marks[orb] = key
-end
-table.clear(picked)
-else
-for orb, part in pairs(marks) do
-if part == key then
-marks[orb] = nil
-end
-end
-end
-paint()
-redraw()
-end)
-end
-bodyPart("head", 70, 32, 70, 70)
-bodyPart("left", 12, 112, 50, 130)
-bodyPart("right", 148, 112, 50, 130)
-paint()
-
-local nextDraw = 0
-track(RunService.Heartbeat:Connect(function()
-if os.clock() < nextDraw then
-return
-end
-nextDraw = os.clock() + 0.3
-if win.frame.Visible and win.content.Visible then
-redraw()
-paint()
-elseif next(boxes) then
-clearBoxes()
-seen = nil
-end
-end))
 
 local function stop()
 local v = active
@@ -8953,7 +8971,6 @@ active = nil
 for _, conn in ipairs(v.conns) do
 conn:Disconnect()
 end
--- every item goes back exactly how you built it
 for orb, info in pairs(v.mine) do
 if orb.handle then
 orb.handle.LocalTransparencyModifier = 0
@@ -8969,68 +8986,183 @@ setState(orb, info.state)
 end
 end
 end
+if v.anchored ~= nil and v.root.Parent then
+v.root.Anchored = v.anchored
+end
 v.hud:Destroy()
 v.eye:Destroy()
-local camera = Workspace.CurrentCamera
 local hum = me.Character and me.Character:FindFirstChildOfClass("Humanoid")
 if hum then
-camera.CameraSubject = hum
+Workspace.CurrentCamera.CameraSubject = hum
 end
+me.CameraMinZoomDistance = 0.5
 me.CameraMaxZoomDistance = v.maxZoom
 me.CameraMinZoomDistance = v.minZoom
 me.CameraMode = v.mode
 main.Visible = true
-win.frame.Visible = true
+v.win.frame.Visible = true
 end
 MK.vrStop = stop
 
-local function stick(v, text, position)
-local base = make("Frame", { Position = position, Size = UDim2.fromOffset(140, 140), BackgroundColor3 = BG, BackgroundTransparency = 0.45, BorderSizePixel = 0, Active = true }, v.hud)
-round(base, 70)
-local knob = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(52, 52), BackgroundColor3 = WHITE, TextColor3 = BLACK, Text = text, Font = Enum.Font.GothamBold, TextSize = 18, BorderSizePixel = 0 }, base)
-round(knob, 26)
-local state = { value = Vector2.zero, punch = 0 }
-local finger, origin, began, moved = nil, nil, 0, false
-local function mouseDrag(input, kind)
-return finger ~= nil and finger.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == kind
+-- {x, z} of a hand, palm down, fingers forward, most important spots first
+local HAND = { { -1.5, -1.3 }, { -0.5, -1.4 }, { 0.5, -1.4 }, { 1.5, -1.3 }, { -2.3, 0.3 }, { -1.5, 0 }, { -0.5, 0 }, { 0.5, 0 }, { 1.5, 0 }, { -1.5, -2.3 }, { -0.5, -2.5 }, { 0.5, -2.4 }, { 1.5, -2.2 }, { -3, -0.5 }, { -1.5, 1 }, { -0.5, 1 }, { 0.5, 1 }, { 1.5, 1 }, { -1.5, -3.3 }, { -0.5, -3.6 }, { 0.5, -3.5 }, { 1.5, -3.1 } }
+local SIDE = { left = -1, right = 1 }
+
+local function long(orb)
+local s = orb.handle.Size
+return math.max(s.X, s.Y, s.Z)
 end
-table.insert(v.conns, base.InputBegan:Connect(function(input)
-if not finger and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1) then
-finger, origin, began, moved = input, input.Position, os.clock(), false
-state.held = true
+
+local function panel(win, gorilla)
+local build, clones = nil, {}
+local offset = { left = Vector3.zero, right = Vector3.zero }
+local scale, chosen = 1, "both"
+
+local view = make("ViewportFrame", { Position = UDim2.fromOffset(8, 6), Size = UDim2.fromOffset(424, 130), BackgroundColor3 = Color3.fromRGB(18, 18, 18), BorderSizePixel = 0, Ambient = Color3.fromRGB(190, 190, 190) }, win.content)
+round(view)
+local camera = Instance.new("Camera")
+camera.FieldOfView = 50
+camera.Parent = view
+view.CurrentCamera = camera
+
+-- centre of a hand, measured from the head
+local function centre(key)
+local base = gorilla and Vector3.new(SIDE[key] * 3.5, -3, -3) or Vector3.new(SIDE[key] * 4, -2.5, -4)
+return base * build.unit + offset[key]
 end
-end))
-table.insert(v.conns, UserInputService.InputChanged:Connect(function(input)
-if finger and (input == finger or mouseDrag(input, Enum.UserInputType.MouseMovement)) then
-local d = Vector2.new(input.Position.X - origin.X, input.Position.Y - origin.Y)
-if d.Magnitude > 8 then
-moved = true
+
+local function relOf(p)
+if p.key == "head" then
+return CFrame.identity
 end
-if d.Magnitude > 55 then
-d = d.Unit * 55
+return CFrame.new(centre(p.key) + p.spot * build.unit * scale) * p.flat
 end
-knob.Position = UDim2.new(0.5, d.X, 0.5, d.Y)
-state.value = d / 55
+
+local function preview()
+if not build then
+return
 end
-end))
-table.insert(v.conns, UserInputService.InputEnded:Connect(function(input)
-if finger and (input == finger or mouseDrag(input, Enum.UserInputType.MouseButton1)) then
-if not moved and os.clock() - began < 0.3 then
-state.punch = os.clock()
+for p, clone in pairs(clones) do
+clone.CFrame = relOf(p)
 end
-finger = nil
-state.held = false
-state.value = Vector2.zero
-knob.Position = UDim2.fromScale(0.5, 0.5)
+local reach = math.max(centre("right").Magnitude, centre("left").Magnitude) + build.unit * 4
+camera.CFrame = CFrame.lookAt(Vector3.new(0, reach * 0.7, reach * 1.1), Vector3.new(0, -reach * 0.25, -reach * 0.3))
 end
-end))
-return state
+
+local function make_build()
+local items = {}
+for _, orb in ipairs(orbiters) do
+if usable(orb) then
+table.insert(items, orb)
 end
+end
+if #items < 3 then
+say("Auto hands needs at least 3 items (about 40 looks best)")
+return false
+end
+table.sort(items, function(a, b)
+return long(a) > long(b)
+end)
+local head = table.remove(items, 1)
+build = { unit = math.clamp(long(items[math.ceil(#items / 2)]), 1, 5) * 0.9, parts = { { orb = head, key = "head" } } }
+for i, orb in ipairs(items) do
+local side = i % 2 == 1 and 1 or -1
+local n = math.ceil(i / 2) - 1
+local spot = HAND[n % #HAND + 1]
+local s = orb.handle.Size
+local flat = CFrame.identity
+if s.X >= s.Y and s.X >= s.Z then
+flat = CFrame.Angles(0, math.pi / 2, 0)
+elseif s.Y >= s.Z then
+flat = CFrame.Angles(math.pi / 2, 0, 0)
+end
+table.insert(build.parts, { orb = orb, key = side == 1 and "right" or "left", spot = Vector3.new(side * spot[1], math.floor(n / #HAND) * 0.6, spot[2]), flat = flat })
+end
+view:ClearAllChildren()
+round(view)
+camera = Instance.new("Camera")
+camera.FieldOfView = 50
+camera.Parent = view
+view.CurrentCamera = camera
+table.clear(clones)
+for _, p in ipairs(build.parts) do
+local handle = p.orb.handle
+local was = handle.Archivable
+handle.Archivable = true
+local clone = handle:Clone()
+handle.Archivable = was
+if clone then
+for _, d in ipairs(clone:GetDescendants()) do
+if not (d:IsA("SpecialMesh") or d:IsA("SurfaceAppearance") or d:IsA("Decal")) then
+d:Destroy()
+end
+end
+clone.Anchored = true
+clone.LocalTransparencyModifier = 0
+clone.Parent = view
+clones[p] = clone
+end
+end
+preview()
+return true
+end
+
+-- settings
+local picks = {}
+local function choose(name)
+chosen = name
+for key, b in pairs(picks) do
+b.BackgroundColor3, b.TextColor3 = key == name and WHITE or CELL, key == name and BLACK or WHITE
+end
+end
+for i, info in ipairs({ { "left", "Left hand" }, { "both", "Both hands" }, { "right", "Right hand" } }) do
+local b = button(win.content, info[2], UDim2.fromOffset(8 + (i - 1) * 143, 142), UDim2.fromOffset(138, 28))
+picks[info[1]] = b
+b.Activated:Connect(function()
+choose(info[1])
+end)
+end
+choose("both")
+
+local function nudge(x, y, z)
+if not build then
+say("Tap Build auto hands first")
+return
+end
+for key in pairs(offset) do
+if chosen == "both" or chosen == key then
+offset[key] += Vector3.new(x, y, z) * build.unit * 0.5
+end
+end
+preview()
+end
+local function setting(text, col, row, action)
+button(win.content, text, UDim2.fromOffset(8 + col * 107, 174 + row * 31), UDim2.fromOffset(103, 28)).Activated:Connect(action)
+end
+setting("< Left", 0, 0, function() nudge(-1, 0, 0) end)
+setting("Right >", 1, 0, function() nudge(1, 0, 0) end)
+setting("Up", 2, 0, function() nudge(0, 1, 0) end)
+setting("Down", 3, 0, function() nudge(0, -1, 0) end)
+setting("Forward", 0, 1, function() nudge(0, 0, -1) end)
+setting("Back", 1, 1, function() nudge(0, 0, 1) end)
+setting("Fingers closer", 2, 1, function() scale = math.max(scale - 0.1, 0.4) preview() end)
+setting("Fingers apart", 3, 1, function() scale = math.min(scale + 0.1, 2.5) preview() end)
+setting("Reset", 0, 2, function()
+offset.left, offset.right, scale = Vector3.zero, Vector3.zero, 1
+preview()
+end)
 
 local function begin()
 stop()
 if MK.npcHeld and MK.npcHeld() then
 say("Release your NPC first")
+return
+end
+local ready = build ~= nil
+for _, p in ipairs(build and build.parts or {}) do
+ready = ready and usable(p.orb)
+end
+if not ready and not make_build() then
 return
 end
 local char = me.Character
@@ -9039,106 +9171,30 @@ local hum = char and char:FindFirstChildOfClass("Humanoid")
 if not (root and hum) then
 return
 end
-local groups = { head = {}, right = {}, left = {} }
-local used = {}
-for orb, part in pairs(marks) do
-if usable(orb) then
-table.insert(groups[part], orb)
-used[orb] = true
-else
-marks[orb] = nil
-end
-end
-for _, info in ipairs(ORDER) do
-if #groups[info[1]] == 0 then
-for _, orb in ipairs(orbiters) do
-if not used[orb] and usable(orb) and not (orb.bt and orb.bt.pinned) then
-table.insert(groups[info[1]], orb)
-used[orb] = true
-break
-end
-end
-end
-if #groups[info[1]] == 0 then
-say("VR needs items for the head and both arms")
-return
-end
-end
-
--- did you build it in the world? then the build is kept exactly
-local built, center = true, {}
-for key, group in pairs(groups) do
-local sum = Vector3.zero
-for _, orb in ipairs(group) do
-if orb.bt and orb.bt.pinned then
-sum += orb.bt.cf.Position
-else
-built = false
-end
-end
-center[key] = sum / #group
-end
+local unit = build.unit
+local standing = math.abs(centre("left").Y + centre("right").Y) / 2 + unit
 local look = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z).Unit
-local origin, frame
-if built then
-origin = center.head
-local across = Vector3.new(center.right.X - center.left.X, 0, center.right.Z - center.left.Z)
-local facing = across.Magnitude > 0.2 and Vector3.yAxis:Cross(across.Unit) or look
-frame = CFrame.lookAt(origin, origin + facing)
-else
-origin = root.Position + Vector3.new(0, 2.5, 0) + look * 6
-frame = CFrame.lookAt(origin, origin + look)
-end
-
+local start = root.Position + Vector3.new(0, gorilla and standing - 3 or 2.5 + unit * 2, 0) + look * (6 + unit * 2)
 local hud = make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, gui)
-local eye = make("Part", { Name = "DuaKNoEye", Size = Vector3.one, Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, CFrame = CFrame.new(origin) }, Workspace)
-local v = { conns = {}, mine = {}, parts = {}, hud = hud, eye = eye, first = true, mode = me.CameraMode, minZoom = me.CameraMinZoomDistance, maxZoom = me.CameraMaxZoomDistance, pos = origin, home = root.Position, walk = 0, stride = 0 }
+local eye = make("Part", { Name = "DuaKNoEye", Size = Vector3.one, Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, CFrame = CFrame.new(start) }, Workspace)
+local v = { conns = {}, mine = {}, hud = hud, eye = eye, root = root, win = win, first = true, mode = me.CameraMode, minZoom = me.CameraMinZoomDistance, maxZoom = me.CameraMaxZoomDistance, pos = start, home = root.Position, walk = 0, stride = 0 }
 active = v
-for key, group in pairs(groups) do
-for _, orb in ipairs(group) do
-local rel
-if built then
-rel = frame:ToObjectSpace(orb.bt.cf)
-else
-local n = table.find(group, orb) - 1
-rel = CFrame.new(REST[key] + Vector3.new(0, key == "head" and n * 0.8 or -n * 0.8, 0))
-end
+local parts = {}
+for _, p in ipairs(build.parts) do
+local orb = p.orb
 local saved = orb.bt and table.clone(orb.bt) or nil
 local state, now = orb.state, orb.handle.CFrame
 setState(orb, nil)
 orb.bt = { pinned = true, collide = false, writing = true, vr = true, cf = now }
 orb.cf = now
 v.mine[orb] = { bt = orb.bt, saved = saved, state = state }
--- arms and hands: the longest side always points forward
-if key ~= "head" then
-local size = orb.handle.Size
-local turn = CFrame.identity
-if size.X >= size.Y and size.X >= size.Z then
-turn = CFrame.Angles(0, math.pi / 2, 0)
-elseif size.Y >= size.Z then
-turn = CFrame.Angles(math.pi / 2, 0, 0)
+table.insert(parts, { orb = orb, key = p.key, rel = relOf(p), inHand = p.key ~= "head" and relOf(p) - centre(p.key) })
 end
-rel = CFrame.new(rel.Position) * turn
-end
-table.insert(v.parts, { orb = orb, key = key, rel = rel })
-end
-end
-table.clear(picked)
-clearBoxes()
 
--- each hand moves as one solid piece and stays where you leave it
-local reachOut, size = 0, 0
-for _, part in ipairs(v.parts) do
-reachOut = math.max(reachOut, part.rel.Position.Magnitude)
-end
-size = math.clamp(reachOut, 5, 40)
-v.range = size * 0.8
-v.arms = { right = { target = Vector3.zero, base = Vector3.zero, cf = CFrame.identity }, left = { target = Vector3.zero, base = Vector3.zero, cf = CFrame.identity } }
-
--- the left half of the screen is the left hand, the right half is the right hand
+-- left half of the screen is the left hand, right half is the right hand
 local function half(x)
 local state = { value = Vector2.zero, punch = 0, held = false }
-local zone = make("TextButton", { Position = UDim2.fromScale(x, 0), Size = UDim2.fromScale(0.5, 0.68), BackgroundTransparency = 1, Text = "", AutoButtonColor = false }, v.hud)
+local zone = make("TextButton", { Position = UDim2.fromScale(x, 0), Size = UDim2.fromScale(0.5, 0.68), BackgroundTransparency = 1, Text = "", AutoButtonColor = false }, hud)
 local finger, origin, began, moved = nil, nil, 0, false
 local function mine(input, mouse)
 return finger ~= nil and (input == finger or (finger.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == mouse))
@@ -9167,195 +9223,255 @@ end
 end))
 return state
 end
-local left, right = half(0), half(0.5)
-local exitBtn = button(hud, "Exit VR", UDim2.new(0.5, -50, 0, 8), UDim2.fromOffset(100, 32))
-exitBtn.ZIndex = 5
-table.insert(v.conns, exitBtn.Activated:Connect(stop))
+local input = { left = half(0), right = half(0.5) }
 
--- first person, zoom is used instead of mouse lock
-local function view(first)
+local exitBtn = button(hud, "Exit VR", UDim2.new(0.5, -105, 0, 8), UDim2.fromOffset(100, 32))
+local camBtn = button(hud, "3rd person", UDim2.new(0.5, 5, 0, 8), UDim2.fromOffset(100, 32))
+exitBtn.ZIndex, camBtn.ZIndex = 5, 5
+table.insert(v.conns, exitBtn.Activated:Connect(stop))
+local function setView(first)
 v.first = first
+local distance = first and 0.5 or math.clamp(unit * 10, 14, 90)
 me.CameraMode = Enum.CameraMode.Classic
 me.CameraMinZoomDistance = 0.5
-me.CameraMaxZoomDistance = 0.5
+me.CameraMaxZoomDistance = distance
+me.CameraMinZoomDistance = distance
+camBtn.Text = first and "3rd person" or "1st person"
 end
+table.insert(v.conns, camBtn.Activated:Connect(function()
+setView(not v.first)
+end))
 table.insert(v.conns, me.CharacterAdded:Connect(stop))
 main.Visible = false
 win.frame.Visible = false
 Workspace.CurrentCamera.CameraSubject = eye
-view(true)
+setView(true)
 
--- like NPC control: your input walks the VR body while your character stays on its spot
+local function place(part, cf)
+local orb = part.orb
+local info = v.mine[orb]
+if orb.bt ~= info.bt or not (orb.handle and orb.handle.Parent and table.find(orbiters, orb)) then
+return false
+end
+orb.bt.cf, orb.cf = cf, cf
+orb.handle.CFrame = cf
+if part.key == "head" then
+orb.handle.LocalTransparencyModifier = v.first and 1 or 0
+end
+return true
+end
+
+if gorilla then
+-- your character stays put; only your hands pushing on things moves you
+v.anchored = root.Anchored
+root.Anchored = true
+local params = RaycastParams.new()
+params.FilterType = Enum.RaycastFilterType.Exclude
+params.FilterDescendantsInstances = { char, eye }
+params.RespectCanCollide = true
+local velocity, wasPlanted = Vector3.zero, false
+local hands = { left = { last = 0 }, right = { last = 0 } }
+table.insert(v.conns, RunService.RenderStepped:Connect(function(dt)
+dt = math.clamp(dt, 0.001, 1 / 30)
+local cam = Workspace.CurrentCamera
+cam.CameraSubject = eye
+local pitch, yaw = cam.CFrame:ToOrientation()
+local turn = CFrame.Angles(0, yaw, 0)
+local push, planted = Vector3.zero, 0
+for key, hand in pairs(hands) do
+local state = input[key]
+local rest = centre(key)
+local drag = state.held and state.value or Vector2.zero
+local change = state.held and drag.Y - hand.last or 0
+hand.last = drag.Y
+if not state.held then
+hand.lifted, hand.plant = false, nil
+elseif change < -0.004 then
+hand.lifted = true
+elseif change > 0.004 then
+hand.lifted = false
+end
+local onWall = hand.plant ~= nil and math.abs(hand.plant.Y) < 0.6
+local reach = unit * 4
+local x = rest.X + math.clamp(drag.X, -1.5, 1.5) * reach * 0.5
+local z = rest.Z + math.clamp(drag.Y, -1.5, 1.5) * reach
+local y = rest.Y
+if state.held then
+y = (hand.lifted and not onWall) and rest.Y + unit * 1.5 or -standing - unit
+end
+local goal = turn * Vector3.new(x, y, z)
+local world = v.pos + goal
+local hit = state.held and (onWall or not hand.lifted) and Workspace:Raycast(v.pos, goal, params)
+if hit then
+world = hit.Position + hit.Normal * unit * 0.4
+if hand.plant and hand.prev then
+local delta = Vector3.new(x - hand.prev.X, 0, z - hand.prev.Z)
+if math.abs(hit.Normal.Y) < 0.6 then
+-- climbing: drag down to pull yourself up
+delta = Vector3.new(delta.X, -change * reach, 0)
+end
+push -= turn * delta
+planted += 1
+end
+hand.plant = hit.Normal
+else
+hand.plant = nil
+end
+hand.prev = Vector3.new(x, y, z)
+hand.world = hand.world and hand.world:Lerp(world, 1 - math.exp(-dt * 25)) or world
+end
+
+local move
+if planted > 0 then
+move = push / planted
+velocity = velocity:Lerp(move / dt, 0.5)
+wasPlanted = true
+else
+if wasPlanted then
+-- letting go after a pull gives the boost
+wasPlanted = false
+local flat = Vector3.new(velocity.X, 0, velocity.Z) * 1.3
+velocity = Vector3.new(flat.X, math.max(velocity.Y, math.min(flat.Magnitude * 0.45, 45)), flat.Z)
+end
+velocity -= Vector3.new(0, Workspace.Gravity * 0.35 * dt, 0)
+move = velocity * dt
+end
+local flatMove = Vector3.new(move.X, 0, move.Z)
+if flatMove.Magnitude > 0.001 then
+local wall = Workspace:Raycast(v.pos, flatMove + flatMove.Unit * unit, params)
+if wall then
+move -= wall.Normal * math.min(move:Dot(wall.Normal), 0)
+velocity -= wall.Normal * math.min(velocity:Dot(wall.Normal), 0)
+end
+end
+local nextPos = v.pos + move
+local floor = Workspace:Raycast(v.pos, Vector3.new(0, -(standing + math.max(-move.Y, 0) + 0.5), 0), params)
+if floor and nextPos.Y <= floor.Position.Y + standing and velocity.Y <= 0.1 then
+local height = v.pos.Y + (floor.Position.Y + standing - v.pos.Y) * (1 - math.exp(-dt * 15))
+nextPos = Vector3.new(nextPos.X, height, nextPos.Z)
+if planted == 0 then
+local drag = math.exp(-dt * 4)
+velocity = Vector3.new(velocity.X * drag, 0, velocity.Z * drag)
+end
+end
+v.pos = nextPos
+if v.pos.Y < v.home.Y - 300 then
+v.pos, velocity = start, Vector3.zero
+end
+eye.CFrame = CFrame.new(v.pos)
+
+local head = CFrame.new(v.pos) * turn * CFrame.Angles(pitch, 0, 0)
+for _, part in ipairs(parts) do
+local cf = head
+if part.key ~= "head" then
+cf = CFrame.new(hands[part.key].world) * turn * part.inHand
+end
+if not place(part, cf) then
+say("A VR item was lost, VR stopped")
+stop()
+return
+end
+end
+end))
+say("Gorilla VR: hold a side, drag DOWN to pull yourself, let go for a boost. Drag UP to reach again")
+return
+end
+
+-- auto hands: your input walks the VR body while your character stays on its spot
 table.insert(v.conns, RunService.Heartbeat:Connect(function(dt)
 if not root.Parent then
 return
 end
-local offset = root.Position - v.home
-local flat = Vector3.new(offset.X, 0, offset.Z)
-local look = Workspace.CurrentCamera.CFrame.LookVector
-local level = Vector3.new(look.X, 0, look.Z)
+local moved = root.Position - v.home
+local flat = Vector3.new(moved.X, 0, moved.Z)
+local look3 = Workspace.CurrentCamera.CFrame.LookVector
+local level = Vector3.new(look3.X, 0, look3.Z)
 local ahead = level.Magnitude > 0.05 and level.Unit or Vector3.zero
 local forward = flat:Dot(ahead)
-v.pos += (flat - ahead * forward + look * forward) * 3
+v.pos += (flat - ahead * forward + look3 * forward) * 3
 root.CFrame = root.CFrame - flat
 local speed = flat.Magnitude / math.max(dt, 0.001)
 v.walk += ((speed > 1 and 1 or 0) - v.walk) * (1 - math.exp(-dt * 8))
-v.lift = 0
 end))
 
-local function reach(state)
-local t = (os.clock() - state.punch) / 0.35
-return t < 1 and math.sin(t * math.pi) or 0
+local arms, range = {}, math.clamp(centre("right").Magnitude + unit * 3, 5, 40) * 0.8
+for key in pairs(SIDE) do
+local middle = centre(key)
+arms[key] = { shoulder = Vector3.new(middle.X, middle.Y, 0), cf = CFrame.identity }
 end
-
 table.insert(v.conns, RunService.RenderStepped:Connect(function(dt)
-local camera = Workspace.CurrentCamera
-if camera.CameraSubject ~= eye then
-camera.CameraSubject = eye
-end
+local cam = Workspace.CurrentCamera
+cam.CameraSubject = eye
 local pad = { left = Vector2.zero, right = Vector2.zero }
-for _, input in ipairs(UserInputService:GetGamepadState(Enum.UserInputType.Gamepad1)) do
-local axis = Vector2.new(input.Position.X, -input.Position.Y)
-if input.KeyCode == Enum.KeyCode.Thumbstick2 and axis.Magnitude > 0.2 then
+for _, obj in ipairs(UserInputService:GetGamepadState(Enum.UserInputType.Gamepad1)) do
+local axis = Vector2.new(obj.Position.X, -obj.Position.Y)
+if obj.KeyCode == Enum.KeyCode.Thumbstick2 and axis.Magnitude > 0.2 then
 if UserInputService:IsGamepadButtonDown(Enum.UserInputType.Gamepad1, Enum.KeyCode.ButtonL1) then
 pad.left = axis
 else
 pad.right = axis
 end
 end
-if input.KeyCode == Enum.KeyCode.ButtonL2 and input.Position.Z > 0.5 and os.clock() - left.punch > 0.4 then
-left.punch = os.clock()
-elseif input.KeyCode == Enum.KeyCode.ButtonR2 and input.Position.Z > 0.5 and os.clock() - right.punch > 0.4 then
-right.punch = os.clock()
+if obj.KeyCode == Enum.KeyCode.ButtonL2 and obj.Position.Z > 0.5 and os.clock() - input.left.punch > 0.4 then
+input.left.punch = os.clock()
+elseif obj.KeyCode == Enum.KeyCode.ButtonR2 and obj.Position.Z > 0.5 and os.clock() - input.right.punch > 0.4 then
+input.right.punch = os.clock()
 end
 end
-
--- its own animation: breathing when still, bob and arm swing when walking
-local t = os.clock()
 v.stride += dt * 9 * v.walk
-local bob = math.sin(t * 2) * 0.08 * (1 - v.walk) + math.abs(math.sin(v.stride)) * 0.25 * v.walk
-local at = v.pos + Vector3.new(0, bob + (v.lift or 0), 0)
-local pitch, yaw = camera.CFrame:ToOrientation()
-local turn = CFrame.new(at) * CFrame.Angles(0, yaw, 0)
-eye.CFrame = CFrame.new(v.pos + Vector3.new(0, v.lift or 0, 0))
-
--- arm motion from Fake VR: the arm shifts AND turns with your finger, eases in, returns on release
+local bob = math.sin(os.clock() * 2) * 0.08 * (1 - v.walk) + math.abs(math.sin(v.stride)) * 0.25 * v.walk
+local pitch, yaw = cam.CFrame:ToOrientation()
+local turn = CFrame.new(v.pos + Vector3.new(0, bob, 0)) * CFrame.Angles(0, yaw, 0)
+eye.CFrame = CFrame.new(v.pos)
 local ease = 1 - math.exp(-dt * 12)
-for key, arm in pairs(v.arms) do
-local state = key == "right" and right or left
-if not arm.shoulder then
-local sum, n = Vector3.zero, 0
-for _, part in ipairs(v.parts) do
-if part.key == key then
-sum += part.rel.Position
-n += 1
-end
-end
-local middle = n > 0 and sum / n or Vector3.zero
-arm.shoulder, arm.cf = Vector3.new(middle.X, middle.Y, 0), CFrame.identity
-end
+for key, arm in pairs(arms) do
+local state = input[key]
 local m = state.held and state.value or pad[key]
 if m.Magnitude > 1 then
 m = m.Unit
 end
 local x, y = m.X, -m.Y
-local swing = math.sin(v.stride) * (key == "right" and 1 or -1) * 0.5 * v.walk
-local shift = Vector3.new(x * v.range * 0.4, y * v.range * 0.4 + swing, -reach(state) * v.range * 0.6)
+local swing = math.sin(v.stride) * SIDE[key] * 0.5 * v.walk
+local t = (os.clock() - state.punch) / 0.35
+local punch = t < 1 and math.sin(t * math.pi) or 0
+local shift = Vector3.new(x * range * 0.4, y * range * 0.4 + swing, -punch * range * 0.6)
 local goal = CFrame.new(arm.shoulder + shift) * CFrame.Angles(y * 1.4, -x * 1.4, x * 0.6) * CFrame.new(-arm.shoulder)
 arm.cf = arm.cf:Lerp(goal, ease)
 end
-
-local alive = true
-for _, part in ipairs(v.parts) do
-local orb = part.orb
-local info = v.mine[orb]
-if orb.bt ~= info.bt or not (orb.handle and orb.handle.Parent and table.find(orbiters, orb)) then
-alive = false
-continue
-end
+for _, part in ipairs(parts) do
 local cf
 if part.key == "head" then
-cf = turn * CFrame.Angles(pitch, 0, 0) * part.rel
-orb.handle.LocalTransparencyModifier = v.first and 1 or 0
+cf = turn * CFrame.Angles(pitch, 0, 0)
 else
-local want = CFrame.Angles(pitch, 0, 0) * v.arms[part.key].cf * part.rel
+local want = CFrame.Angles(pitch, 0, 0) * arms[part.key].cf * part.rel
 local step = math.min(dt, 1 / 30)
 if not part.pos or (want.Position - part.pos).Magnitude > 30 then
 part.pos, part.vel = want.Position, Vector3.zero
 end
--- further from the body = softer, so the hand wobbles more than the arm
 local stiff = math.clamp(230 - part.rel.Position.Magnitude * 6, 90, 210)
 part.vel += ((want.Position - part.pos) * stiff - part.vel * 14) * step
 part.pos += part.vel * step
 cf = turn * CFrame.new(part.pos) * want.Rotation
 end
-orb.bt.cf, orb.cf = cf, cf
-orb.handle.CFrame = cf
-end
-if not alive then
+if not place(part, cf) then
 say("A VR item was lost, VR stopped")
 stop()
+return
+end
 end
 end))
 say("VR on. Drag each half for that hand, tap to slap. Drag the bottom middle to look around")
 end
-startBtn.Activated:Connect(begin)
 
--- AUTO HANDS: head + two hands with fingers, made from your items, then VR starts
-local autoBtn = button(win.content, "Auto hands", UDim2.fromOffset(114, 266), UDim2.fromOffset(102, 32), true)
-startBtn.Size = UDim2.fromOffset(102, 32)
-autoBtn.Activated:Connect(function()
+button(win.content, "Build auto hands", UDim2.fromOffset(8, 268), UDim2.fromOffset(208, 32), true).Activated:Connect(function()
 stop()
-local root = rootOf(me)
-local items = {}
-for _, orb in ipairs(orbiters) do
-if usable(orb) then
-table.insert(items, orb)
-end
-end
-if not root or #items < 3 then
-say("Auto hands needs at least 3 items (about 40 looks best)")
-return
-end
-local function long(orb)
-local s = orb.handle.Size
-return math.max(s.X, s.Y, s.Z)
-end
-table.sort(items, function(a, b)
-return long(a) > long(b)
+make_build()
 end)
-local head = table.remove(items, 1)
-local unit = math.clamp(long(items[math.ceil(#items / 2)]), 1, 5) * 0.9
--- {x, z} of the right hand, palm down, fingers forward, most important spots first
-local HAND = { { -1.5, -1.3 }, { -0.5, -1.4 }, { 0.5, -1.4 }, { 1.5, -1.3 }, { -2.3, 0.3 }, { -1.5, 0 }, { -0.5, 0 }, { 0.5, 0 }, { 1.5, 0 }, { -1.5, -2.3 }, { -0.5, -2.5 }, { 0.5, -2.4 }, { 1.5, -2.2 }, { -3, -0.5 }, { -1.5, 1 }, { -0.5, 1 }, { 0.5, 1 }, { 1.5, 1 }, { -1.5, -3.3 }, { -0.5, -3.6 }, { 0.5, -3.5 }, { 1.5, -3.1 } }
-local look = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z).Unit
-local origin = root.Position + Vector3.new(0, 2.5 + unit * 2, 0) + look * (6 + unit * 2)
-local frame = CFrame.lookAt(origin, origin + look)
-local function put(orb, part, p)
-local s = orb.handle.Size
-local flat = CFrame.identity
-if s.X >= s.Y and s.X >= s.Z then
-flat = CFrame.Angles(0, math.pi / 2, 0)
-elseif s.Y >= s.Z then
-flat = CFrame.Angles(math.pi / 2, 0, 0)
+button(win.content, "Start VR", UDim2.fromOffset(224, 268), UDim2.fromOffset(208, 32), true).Activated:Connect(begin)
 end
-local cf = frame * CFrame.new(p) * (part == "head" and CFrame.identity or flat)
-setState(orb, nil)
-orb.bt = { pinned = true, collide = false, cf = cf }
-orb.cf = cf
-orb.handle.CFrame = cf
-marks[orb] = part
-end
-table.clear(marks)
-put(head, "head", Vector3.zero)
-for i, orb in ipairs(items) do
-local side = i % 2 == 1 and 1 or -1
-local n = math.ceil(i / 2) - 1
-local spot = HAND[n % #HAND + 1]
-put(orb, side == 1 and "right" or "left", Vector3.new(side * (4 + spot[1]), -2.5 + math.floor(n / #HAND) * 0.6, -4 + spot[2]) * unit)
-end
-begin()
-end)
+
+panel(MK.vrWin, false)
+panel(MK.gorillaWin, true)
 end
 
 -- ===== CURRENT: everything running right now =====
