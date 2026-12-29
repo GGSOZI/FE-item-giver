@@ -2270,6 +2270,9 @@ return rig.root * CFrame.new(0, 0.3, 0.9) * CFrame.Angles(0, math.pi, 0)
 end
 local arm = char:FindFirstChild("Right Arm") or char:FindFirstChild("RightHand")
 local root = char:FindFirstChild("HumanoidRootPart")
+if orb.held and MK.vrHand then
+return MK.vrHand * CFrame.Angles(math.pi / 2, 0, 0) * held.cframe(orb)
+end
 if orb.held and arm then
 local down = arm.Name == "Right Arm" and -1 or -0.3
 return arm.CFrame * CFrame.new(0, down, 0) * held.cframe(orb)
@@ -9454,6 +9457,7 @@ if not v then
 return
 end
 active = nil
+MK.vrHand = nil
 for _, conn in ipairs(v.conns) do
 conn:Disconnect()
 end
@@ -9537,7 +9541,7 @@ local grip = arm and arm:FindFirstChild("RightGrip")
 if handle and grip and grip.Part1 == handle then
 v.grips = v.grips or {}
 v.grips[grip] = v.grips[grip] or grip.C0
-grip.C0 = arm.CFrame:ToObjectSpace(hand * CFrame.new(0, 1, 0) * v.grips[grip])
+grip.C0 = arm.CFrame:ToObjectSpace(hand * CFrame.Angles(math.pi / 2, 0, 0) * CFrame.new(0, 1, 0) * v.grips[grip])
 end
 end
 local function useTool()
@@ -9591,6 +9595,9 @@ local build = nil
 local offset = { left = Vector3.zero, right = Vector3.zero }
 local scale, big, spread, chosen = 1, 1, 1, "both"
 local range = 1
+offset.left, offset.right = Vector3.new(0, gorilla and 1 or 0, 0), Vector3.new(0, gorilla and 1 or 0, 0)
+scale, big, spread = gorilla and 0.4 or 1, 0.25, 1
+range = 1
 local marks, picked, boxes = {}, {}, {}
 local rows, labels, buttons, sizes = {}, {}, {}, {}
 local seen = nil
@@ -9685,7 +9692,7 @@ local root = rootOf(me)
 local groups, free = { head = {}, right = {}, left = {} }, {}
 local all = 0
 for _, orb in ipairs(orbiters) do
-if usable(orb) then
+if usable(orb) and orb.state ~= "tool" then
 all += 1
 if marks[orb] then
 table.insert(groups[marks[orb]], orb)
@@ -9897,8 +9904,17 @@ choose("both")
 
 local function setting(text, col, row, action)
 button(win.content, text, UDim2.fromOffset(8 + col * 107, 210 + row * 31), UDim2.fromOffset(103, 28)).Activated:Connect(function()
-if not build then
-say("Tap Build auto hands first")
+if active and active.win == win and build then
+action()
+active.retune()
+save()
+return
+end
+local stale = build == nil
+for _, part in ipairs(build and build.parts or {}) do
+stale = stale or not usable(part.orb) or part.orb.bt ~= part.bt
+end
+if stale and not make_build() then
 return
 end
 action()
@@ -9928,8 +9944,8 @@ setting("Size +", 1, 2, function() big = math.min(big + 0.15, 5) end)
 setting("Hands closer", 2, 2, function() spread = math.max(spread - 0.15, 0.1) end)
 setting("Hands farther", 3, 2, function() spread = math.min(spread + 0.15, 4) end)
 setting("Reset", 0, 3, function()
-offset.left, offset.right = Vector3.zero, Vector3.zero
-scale, big, spread = 1, 1, 1
+offset.left, offset.right = Vector3.new(0, gorilla and 1 or 0, 0), Vector3.new(0, gorilla and 1 or 0, 0)
+scale, big, spread = gorilla and 0.4 or 1, 0.25, 1
 range = 1
 end)
 setting("Reach -", 0, 4, function() range = math.max(range - 0.2, 0.4) say("Hand reach " .. math.floor(range * 100 + 0.5) .. "%") end)
@@ -10011,9 +10027,21 @@ setState(orb, nil)
 orb.bt = { pinned = true, collide = false, writing = true, vr = true, cf = now }
 orb.cf = now
 v.mine[orb] = { bt = orb.bt, saved = saved, state = state }
-table.insert(parts, { orb = orb, key = p.key, along = p.along, flat = p.flat, rel = relOf(p), inHand = p.key ~= "head" and relOf(p) - centre(p.key) })
+table.insert(parts, { src = p, orb = orb, key = p.key, along = p.along, flat = p.flat, rel = relOf(p), inHand = p.key ~= "head" and relOf(p) - centre(p.key) })
 end
 
+v.retune = function()
+for _, part in ipairs(parts) do
+if usable(part.orb) then
+resize(part.orb.handle, big)
+part.orb.vrScale = big ~= 1 and big or nil
+part.rel = relOf(part.src)
+part.inHand = part.key ~= "head" and part.rel - centre(part.key)
+part.pos = nil
+end
+end
+if v.reach then v.reach() end
+end
 -- left half of the screen is the left hand, right half is the right hand
 local function half(x)
 local state = { value = Vector2.zero, punch = 0, held = false }
@@ -10133,6 +10161,9 @@ hand.lifted = false
 end
 local onWall = hand.plant ~= nil and math.abs(hand.plant.Y) < 0.6
 local reach = unit * 4 * range
+v.reach = function()
+reach = unit * 4 * range
+end
 local x = rest.X + math.clamp(drag.X, -1.5, 1.5) * reach * 0.5
 local z = rest.Z + math.clamp(drag.Y, -1.5, 1.5) * reach
 -- hands rest on the ground, holding the body up
@@ -10300,7 +10331,11 @@ v.walk += ((speed > 1 and 1 or 0) - v.walk) * (1 - math.exp(-dt * 8))
 end))
 
 local headSpring = {}
-local arms, armRange = {}, math.clamp(centre("right").Magnitude + unit * 3, 5, 40) * 0.8 * range
+local arms, armRange = {}, 0
+v.reach = function()
+armRange = math.clamp(centre("right").Magnitude + unit * 3, 5, 40) * 0.8 * range
+end
+v.reach()
 for key in pairs(SIDE) do
 local middle = centre(key)
 arms[key] = { shoulder = Vector3.new(middle.X, middle.Y, 0), cf = CFrame.identity }
@@ -10346,6 +10381,7 @@ arm.cf = arm.cf:Lerp(goal, ease)
 local hand = turn * CFrame.Angles(pitch, 0, 0) * arm.cf * CFrame.new(centre(key))
 carry(v, key, hand.Position, state.held or m.Magnitude > 0.2, unit * 1.5 + 2, dt)
 if key == "right" then
+MK.vrHand = hand
 holdTool(v, hand)
 end
 end
