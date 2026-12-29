@@ -553,7 +553,45 @@ end
 tag.Text = string.format("%.0f", tonumber(id) or 0)
 end
 MK.ICONS = { ["Animate"] = "🎬", ["Advanced animation"] = "🦴", ["Load"] = "📦", ["Load + keep"] = "➕", ["Rename"] = "✏️", ["Delete"] = "🗑️", ["Delete all items"] = "🗑️", ["Share build"] = "📤", ["Share codes"] = "🔑", ["Refresh"] = "🔄", ["Done"] = "✅", ["Copy code"] = "📋", ["Copy spawn code"] = "📋", ["Download"] = "💾", ["Save build"] = "💾", ["Save NPC as tool"] = "💾", ["R6 NPC maker  >"] = "🧍", ["R15 NPC maker  >"] = "🕺", ["VR auto hands  >"] = "🥽", ["Start VR"] = "🥽", ["Gun maker  >"] = "🔫", ["Make gun"] = "🔫", ["Remove gun"] = "🗑️", ["Control"] = "🎮", ["Release"] = "✋", ["Wave"] = "👋", ["Dance"] = "💃", ["Cheer"] = "🎉", ["Laugh"] = "😂", ["Sit"] = "🪑", ["Clear hats"] = "🧹", ["Respawn"] = "♻️", ["Write it"] = "✍️", ["Stop writing"] = "⏹️" }
+do -- icons, emojis are the backup
+local DATA = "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"
+local spots = { ["Animate"] = {0, 0}, ["Advanced animation"] = {34, 0}, ["Load"] = {68, 0}, ["Load + keep"] = {102, 0}, ["Rename"] = {136, 0}, ["Delete"] = {170, 0}, ["Delete all items"] = {170, 0}, ["Share build"] = {204, 0}, ["Share codes"] = {238, 0}, ["Refresh"] = {0, 34}, ["Done"] = {34, 34}, ["Copy code"] = {68, 34}, ["Copy spawn code"] = {68, 34}, ["Download"] = {102, 34}, ["Save build"] = {136, 34}, ["Save NPC as tool"] = {136, 34}, ["R6 NPC maker  >"] = {170, 34}, ["R15 NPC maker  >"] = {204, 34}, ["VR auto hands  >"] = {238, 34}, ["Start VR"] = {238, 34}, ["Gorilla VR hands  >"] = {0, 68}, ["Gun maker  >"] = {34, 68}, ["Make gun"] = {34, 68}, ["Remove gun"] = {170, 0}, ["Control"] = {68, 68}, ["Release"] = {102, 68}, ["Wave"] = {136, 68}, ["Dance"] = {170, 68}, ["Cheer"] = {204, 68}, ["Laugh"] = {238, 68}, ["Sit"] = {0, 102}, ["Clear hats"] = {34, 102}, ["Respawn"] = {68, 102}, ["Write it"] = {136, 0}, ["Stop writing"] = {102, 102}, ["For animators  >"] = {136, 102} }
+local ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+local asset
+pcall(function()
+local out, num, bits = {}, 0, 0
+for c in DATA:gmatch("[^=]") do
+num = num * 64 + ABC:find(c, 1, true) - 1
+bits += 6
+if bits >= 8 then
+bits -= 8
+table.insert(out, string.char(num // 2 ^ bits))
+num %= 2 ^ bits
+end
+end
+writefile("dua_icons.png", table.concat(out))
+asset = (getcustomasset or getsynasset)("dua_icons.png")
+end)
+function MK.addIcon(b, name)
+local spot = spots[name]
+if not (asset and spot) then return false end
+local pad = Instance.new("UIPadding")
+pad.PaddingLeft = UDim.new(0, 18)
+pad.Parent = b
+local img = Instance.new("ImageLabel")
+img.BackgroundTransparency = 1
+img.Position = UDim2.new(0, -15, 0.5, -8)
+img.Size = UDim2.fromOffset(16, 16)
+img.Image = asset
+img.ImageRectOffset = Vector2.new(spot[1], spot[2])
+img.ImageRectSize = Vector2.new(32, 32)
+img.ZIndex = b.ZIndex
+img.Parent = b
+return true
+end
+end
 local function button(parent, text, pos, size, light)
+local name = text
 if MK.ICONS[text] then
 text = MK.ICONS[text] .. " " .. text
 end
@@ -577,6 +615,9 @@ if b.BackgroundTransparency == 0.18 then
 b.BackgroundTransparency = 0
 end
 end)
+if MK.addIcon(b, name) and MK.ICONS[name] then
+b.Text = name
+end
 return b
 end
 local guiParent
@@ -602,11 +643,12 @@ make("UIStroke", { Color = WHITE, Transparency = 0.7 }, main)
 local uiScale = make("UIScale", { Scale = MK.fit }, main)
 local fullSize = UDim2.fromOffset(W, H)
 local header = make("Frame", { Size = UDim2.new(1, 0, 0, 44), BackgroundColor3 = BAR, BorderSizePixel = 0, Active = true }, main)
-local title = make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 6), Size = UDim2.new(1, -334, 0, 18), Text = "Item Giver", TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, header)
-MK.subtitle = make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 24), Size = UDim2.new(1, -334, 0, 14), Text = "Just a Baseplate  |  by DuaKNo", TextColor3 = GREY, Font = Enum.Font.Gotham, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, header)
+local title = make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 6), Size = UDim2.new(1, -376, 0, 18), Text = "Item Giver", TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, header)
+MK.subtitle = make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 24), Size = UDim2.new(1, -376, 0, 14), Text = "Just a Baseplate  |  by DuaKNo", TextColor3 = GREY, Font = Enum.Font.Gotham, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, header)
 local minBtn = button(header, "-", UDim2.new(1, -72, 0, 8), UDim2.fromOffset(28, 28))
 MK.closeBtn = button(header, "X", UDim2.new(1, -38, 0, 8), UDim2.fromOffset(28, 28))
 MK.resetBtn = button(header, "Respawn", UDim2.new(1, -148, 0, 8), UDim2.fromOffset(70, 28))
+MK.netBtn = button(header, "-net", UDim2.new(1, -362, 0, 8), UDim2.fromOffset(38, 28))
 MK.clearHatsBtn = button(header, "Clear hats", UDim2.new(1, -236, 0, 8), UDim2.fromOffset(82, 28), true)
 MK.reanimBtn = button(header, "Reanimate", UDim2.new(1, -320, 0, 8), UDim2.fromOffset(78, 28))
 MK.sidebar = make("ScrollingFrame", { Position = UDim2.fromOffset(0, 44), Size = UDim2.new(0, SIDE, 1, -44), BackgroundColor3 = Color3.fromRGB(18, 18, 18), BorderSizePixel = 0, ScrollBarThickness = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y }, main)
@@ -2175,6 +2217,45 @@ handle.CFrame = CFrame.new(center + Vector3.new(0, 6, 0))
 handle.AssemblyLinearVelocity = Vector3.zero
 end
 end
+function MK.fakeRoll(orb, center, now, dt)
+local h = orb.handle
+dt = math.min(dt, 1 / 20)
+local f = orb.fake
+if not f or now - f.at > 0.5 then
+f = { pos = h.Position, vel = Vector3.zero, rot = h.CFrame.Rotation, kick = 0 }
+orb.fake = f
+end
+f.at = now
+if now > f.kick then
+f.kick = now + 0.8 + math.random() * 1.6
+local a = math.random() * math.pi * 2
+local power = math.min(6 + 4 * speedValue, 28)
+f.vel += Vector3.new(math.cos(a) * power, 0, math.sin(a) * power)
+end
+local back = Vector3.new(center.X - f.pos.X, 0, center.Z - f.pos.Z)
+local leash = math.max(MK.range, 20)
+if back.Magnitude > leash then
+f.vel += back.Unit * 40 * dt
+end
+f.vel = Vector3.new(f.vel.X * (1 - 0.6 * dt), f.vel.Y - workspace.Gravity * dt, f.vel.Z * (1 - 0.6 * dt))
+local next = f.pos + f.vel * dt
+local radius = math.max((h.Size.X + h.Size.Y + h.Size.Z) / 6, 0.3)
+local params = RaycastParams.new()
+params.FilterType = Enum.RaycastFilterType.Exclude
+params.FilterDescendantsInstances = { h, me.Character }
+params.RespectCanCollide = true
+local hit = workspace:Raycast(f.pos + Vector3.yAxis, Vector3.new(0, -(radius + 2 + math.max(-f.vel.Y * dt, 0)), 0), params)
+if hit and next.Y < hit.Position.Y + radius then
+next = Vector3.new(next.X, hit.Position.Y + radius, next.Z)
+f.vel = Vector3.new(f.vel.X, math.abs(f.vel.Y) > 8 and -f.vel.Y * 0.3 or 0, f.vel.Z)
+end
+local flat = Vector3.new(f.vel.X, 0, f.vel.Z)
+if flat.Magnitude > 0.5 then
+f.rot = CFrame.fromAxisAngle(Vector3.yAxis:Cross(flat).Unit, flat.Magnitude * dt / radius) * f.rot
+end
+f.pos = next
+return CFrame.new(next) * f.rot
+end
 function MK.freeRoll(orb, center, now)
 local handle = orb.handle
 if not orb.free then
@@ -2814,8 +2895,11 @@ orb.anchorPos = orb.anchorPos and orb.anchorPos:Lerp(want, alpha) or orb.handle.
 orb.rel = orb.anchorPos - center
 orb.cf = CFrame.new(orb.anchorPos) * MK.anchorSpot.cf.Rotation
 elseif mode == "Free roll" then
-MK.freeRoll(orb, center, now)
-continue
+if orb.free then
+leaveFree(orb, center)
+end
+orb.cf = MK.fakeRoll(orb, center, now, dt)
+orb.rel = orb.cf.Position - center
 else
 if orb.free then
 leaveFree(orb, center)
@@ -4135,7 +4219,7 @@ end
 
 local function turnHead(npc, target, dt)
     local yaw, pitch = 0, 0
-    if target and npc.pivot.Head then
+    if MK.headMove ~= false and target and npc.pivot.Head then
         local d = npc.root:PointToObjectSpace(target) - Core.pivot(npc, "Head")
         yaw = math.clamp(math.atan2(-d.X, -d.Z), -0.55, 0.55)
         pitch = math.clamp(math.atan2(d.Y, Vector3.new(d.X, 0, d.Z).Magnitude), -0.3, 0.3)
@@ -5277,7 +5361,7 @@ end))
     scroll = view("create", npcWin.content, UDim2.fromOffset(8, 160), UDim2.fromOffset(208, 138))
     joints = view("joints", jointWin.content, UDim2.fromOffset(8, 6), UDim2.new(1, -12, 1, -12))
     gunScroll = view("gun", gunWin.content, UDim2.fromOffset(8, 6), UDim2.new(1, -12, 1, -12))
-    things = view("things", MK.animPage, UDim2.fromOffset(6, 174), UDim2.new(1, -12, 1, -176))
+    things = view("things", MK.animPage, UDim2.fromOffset(6, 208), UDim2.new(1, -12, 1, -210))
     showView = function(name)
         if windows[name] then
             windows[name].open()
@@ -5307,6 +5391,67 @@ end))
     npc15Btn.Activated:Connect(function()
         maker(true)
     end)
+    do -- stuff for animators
+        local headBtn = button(MK.animPage, MK.headMove == false and "Head move: OFF" or "Head move: ON", UDim2.fromOffset(6, 172), UDim2.new(0.5, -9, 0, 30), false)
+        headBtn.Activated:Connect(function()
+            MK.headMove = MK.headMove == false
+            headBtn.Text = MK.headMove and "Head move: ON" or "Head move: OFF"
+        end)
+        local openBtn = button(MK.animPage, "For animators  >", UDim2.new(0.5, 3, 0, 172), UDim2.new(0.5, -9, 0, 30), false)
+        local win = window("maker", "For animators", 270, 190, 45)
+        openBtn.Activated:Connect(function()
+            toggle("maker")
+        end)
+        local box = make("TextBox", { Position = UDim2.fromOffset(8, 6), Size = UDim2.new(1, -16, 0, 28), BackgroundColor3 = CELL, BorderSizePixel = 0, Text = "", PlaceholderText = "Animation ID", TextColor3 = WHITE, Font = Enum.Font.Gotham, TextSize = 12, ClearTextOnFocus = false }, win.content)
+        local info = make("TextLabel", { Position = UDim2.fromOffset(8, 142), Size = UDim2.new(1, -16, 0, 18), BackgroundTransparency = 1, Text = "Time: 0", TextColor3 = WHITE, Font = Enum.Font.Gotham, TextSize = 12 }, win.content)
+        local track, speed, loop, paused = nil, 1, true, false
+        local function btn(text, col, row)
+            return button(win.content, text, UDim2.new((col - 1) / 3, 6, 0, 6 + row * 34), UDim2.new(1 / 3, -10, 0, 28), false)
+        end
+        local function update()
+            if track then
+                track.Looped = loop
+                track:AdjustSpeed(paused and 0 or speed)
+                info.Text = string.format("Time: %.2f / %.2f   x%.2f", track.TimePosition, track.Length, speed)
+            end
+        end
+        local function stopAnim()
+            if track then track:Stop() track = nil end
+        end
+        local function step(n)
+            if track then
+                paused = true
+                update()
+                track.TimePosition = math.clamp(track.TimePosition + n, 0, track.Length)
+                update()
+            end
+        end
+        btn("Play", 1, 1).Activated:Connect(function()
+            local id = box.Text:match("%d+")
+            local hum = me.Character and me.Character:FindFirstChildOfClass("Humanoid")
+            if not (id and hum) then info.Text = "Put an animation ID" return end
+            stopAnim()
+            local ok = pcall(function()
+                local anim = Instance.new("Animation")
+                anim.AnimationId = "rbxassetid://" .. id
+                track = (hum:FindFirstChildOfClass("Animator") or hum):LoadAnimation(anim)
+                track.Priority = Enum.AnimationPriority.Action4
+                track:Play()
+            end)
+            paused = false
+            if ok then update() else info.Text = "That ID didn't load" end
+        end)
+        btn("Pause", 2, 1).Activated:Connect(function() paused = not paused update() end)
+        btn("Stop", 3, 1).Activated:Connect(stopAnim)
+        btn("Slower", 1, 2).Activated:Connect(function() speed = math.max(speed - 0.25, 0.25) update() end)
+        btn("Faster", 2, 2).Activated:Connect(function() speed = math.min(speed + 0.25, 4) update() end)
+        btn("Loop", 3, 2).Activated:Connect(function() loop = not loop update() info.Text = loop and "Loop on" or "Loop off" end)
+        btn("< Frame", 1, 3).Activated:Connect(function() step(-1 / 30) end)
+        btn("Frame >", 2, 3).Activated:Connect(function() step(1 / 30) end)
+        btn("Copy time", 3, 3).Activated:Connect(function()
+            if track and setclipboard then setclipboard(string.format("%.3f", track.TimePosition)) end
+        end)
+    end
     MK.gorillaBtn.Activated:Connect(function()
         toggle("gorilla")
     end)
@@ -9073,10 +9218,122 @@ end
 leaving = #back.list > 0 and back or nil
 end
 
+do -- no bad words or drawings
+local env = getgenv and getgenv() or _G
+env.DuaStrikes = env.DuaStrikes or { n = 0, untilT = 0 }
+local S = env.DuaStrikes
+local LEET = { ["0"] = "o", ["1"] = "i", ["3"] = "e", ["4"] = "a", ["5"] = "s", ["!"] = "i", ["@"] = "a", ["$"] = "s" }
+local ANY = { "niga", "niger", "nazi", "hitler", "penis", "heil", "kike", "fagot" }
+local WORD = { dih = true, dik = true, dick = true, cock = true, kk = true }
+function MK.badText(t)
+if t:find("卐") or t:find("卍") then return true end
+t = t:lower():gsub(".", LEET):gsub("nigeria", "")
+-- catches "n i g ..." too
+t = t:gsub("%f[%a](%a)[%s%.%-_]+%f[%a]", "%1")
+if t:find("kkk") then return true end
+for word in t:gmatch("%a+") do
+local short = word
+for c = 97, 122 do short = short:gsub(string.char(c) .. "+", string.char(c)) end
+if WORD[word] then return true end
+for _, bad in ANY do
+if short:find(bad) then return true end
+end
+end
+return false
+end
+local function V(x, y) return Vector2.new(x, y) end
+local function sample(strokes)
+local out = {}
+for _, st in strokes do
+local p = st.points or st
+for k = 2, #p do
+local a, b = p[k - 1], p[k]
+local size = st.points and 0.15 or 0.1
+local n = math.clamp(math.floor((b - a).Magnitude / size), 1, 60)
+for i = 0, n do table.insert(out, a:Lerp(b, i / n)) end
+end
+end
+return out
+end
+local function fit(p, ang)
+local c, sn = math.cos(ang), math.sin(ang)
+local q, lo, hi = {}, V(1e9, 1e9), V(-1e9, -1e9)
+for i = 1, #p, math.max(1, #p // 120) do
+local v = V(p[i].X * c - p[i].Y * sn, p[i].X * sn + p[i].Y * c)
+table.insert(q, v)
+lo, hi = lo:Min(v), hi:Max(v)
+end
+local w = math.max(hi.X - lo.X, hi.Y - lo.Y, 0.001)
+local mid = (lo + hi) / 2
+for i, v in q do q[i] = (v - mid) / w end
+return q
+end
+local function far(a, b)
+local d = {}
+for i, u in a do
+local best = 9
+for _, v in b do best = math.min(best, (u - v).Magnitude) end
+d[i] = best
+end
+table.sort(d)
+local sum, n = 0, 0
+for i = math.floor(#d * 0.9) + 1, #d do sum += d[i] n += 1 end
+return sum / math.max(n, 1)
+end
+local SW = { { V(-1, 0), V(1, 0) }, { V(0, -1), V(0, 1) }, { V(0, 1), V(1, 1) }, { V(1, 0), V(1, -1) }, { V(0, -1), V(-1, -1) }, { V(-1, 0), V(-1, 1) } }
+local SW2 = {}
+for i, st in SW do SW2[i] = { V(-st[1].X, st[1].Y), V(-st[2].X, st[2].Y) } end
+local function ball(x)
+local t = {}
+for d = 0, 360, 20 do table.insert(t, V(x + math.cos(math.rad(d)) * 0.6, -0.4 + math.sin(math.rad(d)) * 0.6)) end
+return t
+end
+local DD = { { V(-0.5, 0), V(-0.5, 2), V(-0.35, 2.35), V(0, 2.5), V(0.35, 2.35), V(0.5, 2), V(0.5, 0) }, ball(-0.6), ball(0.6) }
+local shapes = { { fit(sample(SW), 0), 0.12 }, { fit(sample(SW2), 0), 0.12 }, { fit(sample(DD), 0), 0.07 } }
+function MK.badShape(strokes)
+local p = sample(strokes)
+if #p < 10 then return false end
+for d = 0, 345, 15 do
+local q = fit(p, math.rad(d))
+for _, t in shapes do
+if far(q, t[1]) < t[2] and far(t[1], q) < t[2] then return true end
+end
+end
+return false
+end
+function MK.writeBlocked()
+local left = S.untilT - os.time()
+if left > 0 then
+say("Write is blocked for " .. math.ceil(left / 60) .. " more min")
+return true
+end
+return false
+end
+function MK.strike()
+S.n += 1
+local msg = "Warning " .. S.n .. "/3: don't draw or write that"
+if S.n >= 3 then
+S.n, S.untilT = 0, os.time() + 300
+msg = "Write is blocked for 5 minutes"
+end
+say(msg)
+pcall(function()
+game:GetService("StarterGui"):SetCore("SendNotification", { Title = "Hey", Text = msg, Duration = 5 })
+end)
+end
+end
+
 local function start()
+if MK.writeBlocked() then return end
 local root = rootOf(me)
 local text = input.Text:sub(1, 120)
 local drawn = MK.drawn
+if (drawn and MK.badShape(drawn)) or (not drawn and MK.badText(text)) then
+MK.drawn, input.Text = nil, ""
+stop(true)
+MK.strike()
+return
+end
 local letters = drawn and { drawn } or layout(text)
 if not root or #letters == 0 then
 say("Type letters or numbers first")
@@ -9417,10 +9674,12 @@ if #shape == 0 then say("Draw something first") return end
 pad.Visible = false
 MK.drawn = shape
 start()
+if not MK.drawn then clear() end
 end)
 clear()
 end
 drawBtn.Activated:Connect(function()
+if MK.writeBlocked() then return end
 if not pad then
 build()
 end
@@ -9532,6 +9791,77 @@ end
 
 local Players = game:GetService("Players")
 -- your equipped gear is drawn in the VR right hand (the weld change is on your screen)
+-- puts ur real arms + head where the vr ones are
+function MK.vrBody(v, hands, head)
+local char = me.Character
+if not char then return end
+v.grips = v.grips or {}
+local function move(joint, target)
+if not (joint and joint:IsA("Motor6D") and joint.Part0) then return end
+v.grips[joint] = v.grips[joint] or joint.C0
+joint.C0 = joint.Part0.CFrame:ToObjectSpace(target) * joint.C1 * joint.Transform:Inverse()
+end
+for key, hand in hands do
+local side = key == "right" and "Right" or "Left"
+local goal = hand * CFrame.Angles(math.pi / 2, 0, 0) * CFrame.new(0, 1, 0)
+local arm = char:FindFirstChild(side .. " Arm")
+if arm then
+local torso = char:FindFirstChild("Torso")
+move(torso and torso:FindFirstChild(side .. " Shoulder"), goal)
+else
+local upper, tip = char:FindFirstChild(side .. "UpperArm"), char:FindFirstChild(side .. "Hand")
+if upper and tip then
+move(upper:FindFirstChild(side .. "Shoulder"), goal * tip.CFrame:ToObjectSpace(upper.CFrame))
+end
+end
+end
+local real = char:FindFirstChild("Head")
+if not real then return end
+local neck = real:FindFirstChild("Neck") or (char:FindFirstChild("Torso") and char.Torso:FindFirstChild("Neck"))
+if MK.headMove ~= false then
+move(neck, head)
+real.LocalTransparencyModifier = v.first and 1 or 0
+elseif neck and v.grips[neck] then
+neck.C0, v.grips[neck] = v.grips[neck], nil
+end
+end
+
+-- hold LT = walk + camera, let go = sticks move hands
+function MK.vrSticks(v)
+local UIS = game:GetService("UserInputService")
+local controls
+pcall(function() controls = require(me.PlayerScripts.PlayerModule):GetControls() end)
+local off, last = false, nil
+local function setOff(x)
+if x ~= off and controls then
+off = x
+if x then controls:Disable() else controls:Enable() end
+end
+end
+game:GetService("RunService"):BindToRenderStep("DuaVRSticks", Enum.RenderPriority.Camera.Value + 1, function()
+local cam = workspace.CurrentCamera
+local lt = UIS:IsGamepadButtonDown(Enum.UserInputType.Gamepad1, Enum.KeyCode.ButtonL2)
+local move, look = false, false
+for _, obj in UIS:GetGamepadState(Enum.UserInputType.Gamepad1) do
+local pushed = obj.Position.Magnitude > 0.2
+if obj.KeyCode == Enum.KeyCode.Thumbstick1 then move = pushed end
+if obj.KeyCode == Enum.KeyCode.Thumbstick2 then look = pushed end
+end
+if lt then setOff(false) elseif move then setOff(true) end
+if look and not lt and last then
+cam.CFrame = CFrame.new(cam.CFrame.Position) * last
+else
+last = cam.CFrame.Rotation
+end
+end)
+table.insert(v.conns, { Disconnect = function()
+game:GetService("RunService"):UnbindFromRenderStep("DuaVRSticks")
+setOff(false)
+local head = me.Character and me.Character:FindFirstChild("Head")
+if head then head.LocalTransparencyModifier = 0 end
+end })
+end
+
 local function holdTool(v, hand)
 local char = me.Character
 local tool = char and char:FindFirstChildOfClass("Tool")
@@ -10123,6 +10453,7 @@ end
 return true
 end
 
+MK.vrSticks(v)
 if gorilla then
 -- your character stays put; only your hands pushing on things moves you
 v.anchored = root.Anchored
@@ -10144,7 +10475,7 @@ local push, planted = Vector3.zero, 0
 for key, hand in pairs(hands) do
 local state = input[key]
 for _, obj in ipairs(UserInputService:GetGamepadState(Enum.UserInputType.Gamepad1)) do
-if obj.KeyCode == (key == "left" and Enum.KeyCode.Thumbstick1 or Enum.KeyCode.Thumbstick2) and obj.Position.Magnitude > 0.2 then
+if obj.KeyCode == (key == "left" and Enum.KeyCode.Thumbstick1 or Enum.KeyCode.Thumbstick2) and obj.Position.Magnitude > 0.2 and not UserInputService:IsGamepadButtonDown(Enum.UserInputType.Gamepad1, Enum.KeyCode.ButtonL2) then
 state = { value = Vector2.new(obj.Position.X, -obj.Position.Y), held = true, punch = 0 }
 end
 end
@@ -10257,9 +10588,14 @@ eye.CFrame = CFrame.new(v.pos)
 for key, hand in pairs(hands) do
 carry(v, key, hand.world, input[key].held, unit * 1.5 + 2, dt)
 end
-holdTool(v, CFrame.new(hands.right.world) * turn * (hands.right.pose or CFrame.identity))
+local real = {}
+for key, hand in hands do
+real[key] = CFrame.new(hand.world) * turn * (hand.pose or CFrame.identity)
+end
+MK.vrBody(v, real, CFrame.new(v.pos) * turn * CFrame.Angles(pitch, 0, 0))
+holdTool(v, real.right)
 local breath = Vector3.new(math.sin(os.clock() * 0.8) * 0.15, math.sin(os.clock() * 1.8) * 0.2, 0) * unit
-local head = jiggle(headSpring, CFrame.new(v.pos) * turn * CFrame.Angles(pitch, 0, 0) * CFrame.new(breath), dt)
+local head = MK.headMove == false and CFrame.new(v.pos) * turn or jiggle(headSpring, CFrame.new(v.pos) * turn * CFrame.Angles(pitch, 0, 0) * CFrame.new(breath), dt)
 -- hands turn with your finger, like the normal VR hands
 for key, hand in pairs(hands) do
 local state = input[key]
@@ -10346,14 +10682,12 @@ cam.CameraSubject = eye
 local pad = { left = Vector2.zero, right = Vector2.zero }
 for _, obj in ipairs(UserInputService:GetGamepadState(Enum.UserInputType.Gamepad1)) do
 local axis = Vector2.new(obj.Position.X, -obj.Position.Y)
-if obj.KeyCode == Enum.KeyCode.Thumbstick2 and axis.Magnitude > 0.2 then
-if UserInputService:IsGamepadButtonDown(Enum.UserInputType.Gamepad1, Enum.KeyCode.ButtonL1) then
-pad.left = axis
-else
-pad.right = axis
+local lt = UserInputService:IsGamepadButtonDown(Enum.UserInputType.Gamepad1, Enum.KeyCode.ButtonL2)
+if axis.Magnitude > 0.2 and not lt then
+if obj.KeyCode == Enum.KeyCode.Thumbstick1 then pad.left = axis end
+if obj.KeyCode == Enum.KeyCode.Thumbstick2 then pad.right = axis end
 end
-end
-if obj.KeyCode == Enum.KeyCode.ButtonL2 and obj.Position.Z > 0.5 and os.clock() - input.left.punch > 0.4 then
+if obj.KeyCode == Enum.KeyCode.ButtonL1 and UserInputService:IsGamepadButtonDown(Enum.UserInputType.Gamepad1, obj.KeyCode) and os.clock() - input.left.punch > 0.4 then
 input.left.punch = os.clock()
 elseif obj.KeyCode == Enum.KeyCode.ButtonR2 and obj.Position.Z > 0.5 and os.clock() - input.right.punch > 0.4 then
 input.right.punch = os.clock()
@@ -10365,6 +10699,7 @@ local pitch, yaw = cam.CFrame:ToOrientation()
 local turn = CFrame.new(v.pos + Vector3.new(0, bob, 0)) * CFrame.Angles(0, yaw, 0)
 eye.CFrame = CFrame.new(v.pos)
 local ease = 1 - math.exp(-dt * 12)
+local real = {}
 for key, arm in pairs(arms) do
 local state = input[key]
 local m = state.held and state.value or pad[key]
@@ -10375,17 +10710,17 @@ local x, y = m.X, -m.Y
 local swing = math.sin(v.stride) * SIDE[key] * 0.5 * v.walk
 local t = (os.clock() - state.punch) / 0.35
 local punch = t < 1 and math.sin(t * math.pi) or 0
-local shift = Vector3.new(x * armRange * 0.4, y * armRange * 0.4 + swing, -punch * armRange * 0.6)
-local goal = CFrame.new(arm.shoulder + shift) * CFrame.Angles(y * 1.4, -x * 1.4, x * 0.6) * CFrame.new(-arm.shoulder)
+local shift = Vector3.new(x * armRange * 0.5, swing, -(y + punch) * armRange * 0.6)
+local goal = CFrame.new(arm.shoulder + shift) * CFrame.Angles(y * 0.4, -x * 1.4, x * 0.6) * CFrame.new(-arm.shoulder)
 arm.cf = arm.cf:Lerp(goal, ease)
 local hand = turn * CFrame.Angles(pitch, 0, 0) * arm.cf * CFrame.new(centre(key))
 carry(v, key, hand.Position, state.held or m.Magnitude > 0.2, unit * 1.5 + 2, dt)
-if key == "right" then
-MK.vrHand = hand
-holdTool(v, hand)
+real[key] = hand
 end
-end
-local head = jiggle(headSpring, turn * CFrame.Angles(pitch, 0, 0), dt)
+MK.vrBody(v, real, turn * CFrame.Angles(pitch, 0, 0))
+MK.vrHand = real.right
+holdTool(v, real.right)
+local head = MK.headMove == false and turn or jiggle(headSpring, turn * CFrame.Angles(pitch, 0, 0), dt)
 for _, part in ipairs(parts) do
 local cf
 if part.key == "head" then
@@ -11887,7 +12222,7 @@ main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.
 end
 end))
 local mini = false
-MK.topControls = { title, MK.subtitle, MK.clearHatsBtn, MK.resetBtn, MK.closeBtn, MK.reanimBtn }
+MK.topControls = { title, MK.subtitle, MK.clearHatsBtn, MK.resetBtn, MK.closeBtn, MK.reanimBtn, MK.netBtn }
 -- CLOSE: ask first, then shut the script down
 MK.confirm = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, BorderSizePixel = 0, Visible = false, Active = true, ZIndex = 50 }, main)
 local confirmBox = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(230, 96), BackgroundColor3 = BG, BorderSizePixel = 0, ZIndex = 51 }, MK.confirm)
@@ -11929,6 +12264,9 @@ header.Size = mini and UDim2.fromScale(1, 1) or UDim2.new(1, 0, 0, 44)
 minBtn.Size = mini and UDim2.fromScale(1, 1) or UDim2.fromOffset(28, 28)
 minBtn.Position = mini and UDim2.new() or UDim2.new(1, -72, 0, 8)
 minBtn.Text = mini and "IS" or "-"
+end)
+MK.netBtn.Activated:Connect(function()
+say(fireCommand("-net") and "Sent: -net" or "This game has no 01_server remote")
 end)
 MK.clearHatsBtn.Activated:Connect(function()
 local sent = fireCommand("-ch")
