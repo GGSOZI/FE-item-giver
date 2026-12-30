@@ -643,12 +643,13 @@ make("UIStroke", { Color = WHITE, Transparency = 0.7 }, main)
 local uiScale = make("UIScale", { Scale = MK.fit }, main)
 local fullSize = UDim2.fromOffset(W, H)
 local header = make("Frame", { Size = UDim2.new(1, 0, 0, 44), BackgroundColor3 = BAR, BorderSizePixel = 0, Active = true }, main)
-local title = make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 6), Size = UDim2.new(1, -376, 0, 18), Text = "Item Giver", TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, header)
-MK.subtitle = make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 24), Size = UDim2.new(1, -376, 0, 14), Text = "Just a Baseplate  |  by DuaKNo", TextColor3 = GREY, Font = Enum.Font.Gotham, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, header)
+local title = make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 6), Size = UDim2.new(1, -440, 0, 18), Text = "Item Giver", TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, header)
+MK.subtitle = make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 24), Size = UDim2.new(1, -440, 0, 14), Text = "Just a Baseplate  |  by DuaKNo", TextColor3 = GREY, Font = Enum.Font.Gotham, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, header)
 local minBtn = button(header, "-", UDim2.new(1, -72, 0, 8), UDim2.fromOffset(28, 28))
 MK.closeBtn = button(header, "X", UDim2.new(1, -38, 0, 8), UDim2.fromOffset(28, 28))
 MK.resetBtn = button(header, "Respawn", UDim2.new(1, -148, 0, 8), UDim2.fromOffset(70, 28))
 MK.netBtn = button(header, "-net", UDim2.new(1, -362, 0, 8), UDim2.fromOffset(38, 28))
+MK.solidBtn = button(header, "Solid: ON", UDim2.new(1, -426, 0, 8), UDim2.fromOffset(60, 28))
 MK.clearHatsBtn = button(header, "Clear hats", UDim2.new(1, -236, 0, 8), UDim2.fromOffset(82, 28), true)
 MK.reanimBtn = button(header, "Reanimate", UDim2.new(1, -320, 0, 8), UDim2.fromOffset(78, 28))
 MK.sidebar = make("ScrollingFrame", { Position = UDim2.fromOffset(0, 44), Size = UDim2.new(0, SIDE, 1, -44), BackgroundColor3 = Color3.fromRGB(18, 18, 18), BorderSizePixel = 0, ScrollBarThickness = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y }, main)
@@ -1890,7 +1891,7 @@ local handle = orb.handle
 if not (char and handle and handle.Parent) then
 return
 end
-if orb.bt and orb.bt.collide then
+if (orb.bt and orb.bt.collide) or orb.state == "drop" or orb.hard then
 -- solid btool item: it holds your body too (you can stand on it), but only once it is not inside you,
 -- otherwise the physics throws you out of it at full speed
 if MK.overlapsMe(handle, char) then
@@ -2218,43 +2219,13 @@ handle.AssemblyLinearVelocity = Vector3.zero
 end
 end
 function MK.fakeRoll(orb, center, now, dt)
-local h = orb.handle
-dt = math.min(dt, 1 / 20)
 local f = orb.fake
 if not f or now - f.at > 0.5 then
-f = { pos = h.Position, vel = Vector3.zero, rot = h.CFrame.Rotation, kick = 0 }
+f = { cf = orb.handle.CFrame }
 orb.fake = f
 end
 f.at = now
-if now > f.kick then
-f.kick = now + 0.8 + math.random() * 1.6
-local a = math.random() * math.pi * 2
-local power = math.min(6 + 4 * speedValue, 28)
-f.vel += Vector3.new(math.cos(a) * power, 0, math.sin(a) * power)
-end
-local back = Vector3.new(center.X - f.pos.X, 0, center.Z - f.pos.Z)
-local leash = math.max(MK.range, 20)
-if back.Magnitude > leash then
-f.vel += back.Unit * 40 * dt
-end
-f.vel = Vector3.new(f.vel.X * (1 - 0.6 * dt), f.vel.Y - workspace.Gravity * dt, f.vel.Z * (1 - 0.6 * dt))
-local next = f.pos + f.vel * dt
-local radius = math.max((h.Size.X + h.Size.Y + h.Size.Z) / 6, 0.3)
-local params = RaycastParams.new()
-params.FilterType = Enum.RaycastFilterType.Exclude
-params.FilterDescendantsInstances = { h, me.Character }
-params.RespectCanCollide = true
-local hit = workspace:Raycast(f.pos + Vector3.yAxis, Vector3.new(0, -(radius + 2 + math.max(-f.vel.Y * dt, 0)), 0), params)
-if hit and next.Y < hit.Position.Y + radius then
-next = Vector3.new(next.X, hit.Position.Y + radius, next.Z)
-f.vel = Vector3.new(f.vel.X, math.abs(f.vel.Y) > 8 and -f.vel.Y * 0.3 or 0, f.vel.Z)
-end
-local flat = Vector3.new(f.vel.X, 0, f.vel.Z)
-if flat.Magnitude > 0.5 then
-f.rot = CFrame.fromAxisAngle(Vector3.yAxis:Cross(flat).Unit, flat.Magnitude * dt / radius) * f.rot
-end
-f.pos = next
-return CFrame.new(next) * f.rot
+return f.cf
 end
 function MK.freeRoll(orb, center, now)
 local handle = orb.handle
@@ -2292,6 +2263,14 @@ end
 MK.settle(orb, center, now)
 end
 -- DROP: the item is left on the ground as a normal unanchored part
+-- tells the game the hat isnt worn so it can be solid
+function MK.hatSolid(orb)
+local acc = orb.acc
+if MK.solidOn ~= false and acc and orb.solidAcc ~= acc and sethiddenproperty then
+orb.solidAcc = acc
+pcall(sethiddenproperty, acc, "BackendAccoutrementState", 0)
+end
+end
 function MK.dropPhysics(orb, center, now)
 local handle = orb.handle
 if orb.acc and orb.acc.Parent ~= Workspace then
@@ -2302,6 +2281,7 @@ end
 if not orb.free then
 enterFree(orb)
 end
+MK.hatSolid(orb)
 if orb.dropAt then
 local spot = orb.dropAt
 orb.dropAt, orb.toss = nil, false
@@ -2827,6 +2807,7 @@ end
 end
 local state = orb.state
 orb.offset = nil
+orb.hard = nil
 local bt = orb.bt
 MK.repFollow(orb)
 if bt and bt.weld and bt.pinned then
@@ -2890,6 +2871,7 @@ local look = root.CFrame.LookVector
 MK.anchorSpot = { mode = mode, cf = CFrame.lookAt(center, center + Vector3.new(look.X, 0, look.Z)) }
 end
 orb.walkPos, orb.floor, orb.goal, orb.rollPos, orb.spinCf = nil, nil, nil, nil, nil
+orb.hard = MK.solidOn ~= false
 local want = MK.anchorSpot.cf * (MK.STATIC[mode](i, #orbiters) * spreadValue)
 orb.anchorPos = orb.anchorPos and orb.anchorPos:Lerp(want, alpha) or orb.handle.Position:Lerp(want, alpha)
 orb.rel = orb.anchorPos - center
@@ -2898,6 +2880,7 @@ elseif mode == "Free roll" then
 if orb.free then
 leaveFree(orb, center)
 end
+orb.hard = MK.solidOn ~= false
 orb.cf = MK.fakeRoll(orb, center, now, dt)
 orb.rel = orb.cf.Position - center
 else
@@ -2934,7 +2917,13 @@ handle.CanCollide = orb.bt.collide
 handle.CanQuery = orb.bt.collide
 MK.ncc(orb)
 MK.solid(orb)
+elseif orb.hard then
+MK.ncc(orb)
 end
+end
+if orb.hard then
+MK.hatSolid(orb)
+handle.CanCollide, handle.CanQuery = true, true
 end
 if orb.item and now - orb.born > 30 then
 orb.item.tries = 0
@@ -2970,7 +2959,7 @@ motion.refresh(orb)
 if orb.walkPart or (orb.bt and orb.bt.pinned) then
 MK.walkSync(orb)
 end
-orb.handle.CanCollide = orb.bt ~= nil and orb.bt.collide == true
+orb.handle.CanCollide = orb.hard == true or (orb.bt ~= nil and orb.bt.collide == true)
 if orb.bt and orb.bt.collide then
 orb.handle.CanQuery = true
 end
@@ -6929,6 +6918,22 @@ if orb == first then
 say("Pick a different item to weld to")
 return
 end
+-- already stuck together? dont weld again or it teleports
+local function stuck(a, b)
+for _ = 1, 20 do
+local w = a.bt and a.bt.weld
+a = w and w.to
+if not a then return false end
+if a == b then return true end
+end
+return true
+end
+if stuck(first, orb) or stuck(orb, first) then
+bt.weldFrom = nil
+say("Those are already welded")
+bt.refresh()
+return
+end
 bt.take(orb)
 bt.pin(orb)
 bt.take(first)
@@ -9792,37 +9797,32 @@ end
 local Players = game:GetService("Players")
 -- your equipped gear is drawn in the VR right hand (the weld change is on your screen)
 -- puts ur real arms + head where the vr ones are
-function MK.vrBody(v, hands, head)
+-- ur HumanoidRootPart goes to the hand u used last (u dont see ur body)
+function MK.vrBody(v, hands)
+local char = me.Character
+local root = v.root
+if not (char and root.Parent) then return end
+for _, p in char:GetDescendants() do
+if (p:IsA("BasePart") or p:IsA("Decal")) and not p:FindFirstAncestorOfClass("Tool") then
+p.LocalTransparencyModifier = 1
+end
+end
+local hand = v.side and hands[v.side]
+if not hand then return end
+local _, yaw = workspace.CurrentCamera.CFrame:ToOrientation()
+v.spot = hand.Position
+root.CFrame = CFrame.new(v.spot) * CFrame.Angles(0, yaw, 0)
+root.AssemblyLinearVelocity = Vector3.zero
+end
+
+function MK.vrBack(v)
 local char = me.Character
 if not char then return end
-v.grips = v.grips or {}
-local function move(joint, target)
-if not (joint and joint:IsA("Motor6D") and joint.Part0) then return end
-v.grips[joint] = v.grips[joint] or joint.C0
-joint.C0 = joint.Part0.CFrame:ToObjectSpace(target) * joint.C1 * joint.Transform:Inverse()
+if v.spot and v.root.Parent then
+v.root.CFrame = CFrame.new(v.home) * v.root.CFrame.Rotation
 end
-for key, hand in hands do
-local side = key == "right" and "Right" or "Left"
-local goal = hand * CFrame.Angles(math.pi / 2, 0, 0) * CFrame.new(0, 1, 0)
-local arm = char:FindFirstChild(side .. " Arm")
-if arm then
-local torso = char:FindFirstChild("Torso")
-move(torso and torso:FindFirstChild(side .. " Shoulder"), goal)
-else
-local upper, tip = char:FindFirstChild(side .. "UpperArm"), char:FindFirstChild(side .. "Hand")
-if upper and tip then
-move(upper:FindFirstChild(side .. "Shoulder"), goal * tip.CFrame:ToObjectSpace(upper.CFrame))
-end
-end
-end
-local real = char:FindFirstChild("Head")
-if not real then return end
-local neck = real:FindFirstChild("Neck") or (char:FindFirstChild("Torso") and char.Torso:FindFirstChild("Neck"))
-if MK.headMove ~= false then
-move(neck, head)
-real.LocalTransparencyModifier = v.first and 1 or 0
-elseif neck and v.grips[neck] then
-neck.C0, v.grips[neck] = v.grips[neck], nil
+for _, p in char:GetDescendants() do
+if p:IsA("BasePart") or p:IsA("Decal") then p.LocalTransparencyModifier = 0 end
 end
 end
 
@@ -9857,8 +9857,7 @@ end)
 table.insert(v.conns, { Disconnect = function()
 game:GetService("RunService"):UnbindFromRenderStep("DuaVRSticks")
 setOff(false)
-local head = me.Character and me.Character:FindFirstChild("Head")
-if head then head.LocalTransparencyModifier = 0 end
+MK.vrBack(v)
 end })
 end
 
@@ -10479,6 +10478,7 @@ if obj.KeyCode == (key == "left" and Enum.KeyCode.Thumbstick1 or Enum.KeyCode.Th
 state = { value = Vector2.new(obj.Position.X, -obj.Position.Y), held = true, punch = 0 }
 end
 end
+if state.held then v.side = key end
 local rest = centre(key)
 local drag = state.held and state.value or Vector2.zero
 local change = state.held and drag.Y - hand.last or 0
@@ -10592,7 +10592,7 @@ local real = {}
 for key, hand in hands do
 real[key] = CFrame.new(hand.world) * turn * (hand.pose or CFrame.identity)
 end
-MK.vrBody(v, real, CFrame.new(v.pos) * turn * CFrame.Angles(pitch, 0, 0))
+MK.vrBody(v, real)
 holdTool(v, real.right)
 local breath = Vector3.new(math.sin(os.clock() * 0.8) * 0.15, math.sin(os.clock() * 1.8) * 0.2, 0) * unit
 local head = MK.headMove == false and CFrame.new(v.pos) * turn or jiggle(headSpring, CFrame.new(v.pos) * turn * CFrame.Angles(pitch, 0, 0) * CFrame.new(breath), dt)
@@ -10654,7 +10654,7 @@ table.insert(v.conns, RunService.Heartbeat:Connect(function(dt)
 if not root.Parent then
 return
 end
-local moved = root.Position - v.home
+local moved = root.Position - (v.spot or v.home)
 local flat = Vector3.new(moved.X, 0, moved.Z)
 local look3 = Workspace.CurrentCamera.CFrame.LookVector
 local level = Vector3.new(look3.X, 0, look3.Z)
@@ -10706,6 +10706,7 @@ local m = state.held and state.value or pad[key]
 if m.Magnitude > 1 then
 m = m.Unit
 end
+if state.held or m.Magnitude > 0.2 or os.clock() - state.punch < 0.35 then v.side = key end
 local x, y = m.X, -m.Y
 local swing = math.sin(v.stride) * SIDE[key] * 0.5 * v.walk
 local t = (os.clock() - state.punch) / 0.35
@@ -10717,7 +10718,7 @@ local hand = turn * CFrame.Angles(pitch, 0, 0) * arm.cf * CFrame.new(centre(key)
 carry(v, key, hand.Position, state.held or m.Magnitude > 0.2, unit * 1.5 + 2, dt)
 real[key] = hand
 end
-MK.vrBody(v, real, turn * CFrame.Angles(pitch, 0, 0))
+MK.vrBody(v, real)
 MK.vrHand = real.right
 holdTool(v, real.right)
 local head = MK.headMove == false and turn or jiggle(headSpring, turn * CFrame.Angles(pitch, 0, 0), dt)
@@ -12222,7 +12223,7 @@ main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.
 end
 end))
 local mini = false
-MK.topControls = { title, MK.subtitle, MK.clearHatsBtn, MK.resetBtn, MK.closeBtn, MK.reanimBtn, MK.netBtn }
+MK.topControls = { title, MK.subtitle, MK.clearHatsBtn, MK.resetBtn, MK.closeBtn, MK.reanimBtn, MK.netBtn, MK.solidBtn }
 -- CLOSE: ask first, then shut the script down
 MK.confirm = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, BorderSizePixel = 0, Visible = false, Active = true, ZIndex = 50 }, main)
 local confirmBox = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(230, 96), BackgroundColor3 = BG, BorderSizePixel = 0, ZIndex = 51 }, MK.confirm)
@@ -12264,6 +12265,11 @@ header.Size = mini and UDim2.fromScale(1, 1) or UDim2.new(1, 0, 0, 44)
 minBtn.Size = mini and UDim2.fromScale(1, 1) or UDim2.fromOffset(28, 28)
 minBtn.Position = mini and UDim2.new() or UDim2.new(1, -72, 0, 8)
 minBtn.Text = mini and "IS" or "-"
+end)
+MK.solidBtn.Activated:Connect(function()
+MK.solidOn = MK.solidOn == false
+MK.solidBtn.Text = MK.solidOn and "Solid: ON" or "Solid: OFF"
+say(MK.solidOn and "Hat collision on" or "Hat collision off (drop again to update)")
 end)
 MK.netBtn.Activated:Connect(function()
 say(fireCommand("-net") and "Sent: -net" or "This game has no 01_server remote")
