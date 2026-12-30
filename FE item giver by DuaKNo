@@ -9797,35 +9797,6 @@ end
 local Players = game:GetService("Players")
 -- your equipped gear is drawn in the VR right hand (the weld change is on your screen)
 -- puts ur real arms + head where the vr ones are
--- ur HumanoidRootPart goes to the hand u used last (u dont see ur body)
-function MK.vrBody(v, hands)
-local char = me.Character
-local root = v.root
-if not (char and root.Parent) then return end
-for _, p in char:GetDescendants() do
-if (p:IsA("BasePart") or p:IsA("Decal")) and not p:FindFirstAncestorOfClass("Tool") then
-p.LocalTransparencyModifier = 1
-end
-end
-local hand = v.side and hands[v.side]
-if not hand then return end
-local _, yaw = workspace.CurrentCamera.CFrame:ToOrientation()
-v.spot = hand.Position
-root.CFrame = CFrame.new(v.spot) * CFrame.Angles(0, yaw, 0)
-root.AssemblyLinearVelocity = Vector3.zero
-end
-
-function MK.vrBack(v)
-local char = me.Character
-if not char then return end
-if v.spot and v.root.Parent then
-v.root.CFrame = CFrame.new(v.home) * v.root.CFrame.Rotation
-end
-for _, p in char:GetDescendants() do
-if p:IsA("BasePart") or p:IsA("Decal") then p.LocalTransparencyModifier = 0 end
-end
-end
-
 -- hold LT = walk + camera, let go = sticks move hands
 function MK.vrSticks(v)
 local UIS = game:GetService("UserInputService")
@@ -9857,7 +9828,6 @@ end)
 table.insert(v.conns, { Disconnect = function()
 game:GetService("RunService"):UnbindFromRenderStep("DuaVRSticks")
 setOff(false)
-MK.vrBack(v)
 end })
 end
 
@@ -10478,7 +10448,6 @@ if obj.KeyCode == (key == "left" and Enum.KeyCode.Thumbstick1 or Enum.KeyCode.Th
 state = { value = Vector2.new(obj.Position.X, -obj.Position.Y), held = true, punch = 0 }
 end
 end
-if state.held then v.side = key end
 local rest = centre(key)
 local drag = state.held and state.value or Vector2.zero
 local change = state.held and drag.Y - hand.last or 0
@@ -10592,7 +10561,6 @@ local real = {}
 for key, hand in hands do
 real[key] = CFrame.new(hand.world) * turn * (hand.pose or CFrame.identity)
 end
-MK.vrBody(v, real)
 holdTool(v, real.right)
 local breath = Vector3.new(math.sin(os.clock() * 0.8) * 0.15, math.sin(os.clock() * 1.8) * 0.2, 0) * unit
 local head = MK.headMove == false and CFrame.new(v.pos) * turn or jiggle(headSpring, CFrame.new(v.pos) * turn * CFrame.Angles(pitch, 0, 0) * CFrame.new(breath), dt)
@@ -10654,7 +10622,7 @@ table.insert(v.conns, RunService.Heartbeat:Connect(function(dt)
 if not root.Parent then
 return
 end
-local moved = root.Position - (v.spot or v.home)
+local moved = root.Position - v.home
 local flat = Vector3.new(moved.X, 0, moved.Z)
 local look3 = Workspace.CurrentCamera.CFrame.LookVector
 local level = Vector3.new(look3.X, 0, look3.Z)
@@ -10706,7 +10674,6 @@ local m = state.held and state.value or pad[key]
 if m.Magnitude > 1 then
 m = m.Unit
 end
-if state.held or m.Magnitude > 0.2 or os.clock() - state.punch < 0.35 then v.side = key end
 local x, y = m.X, -m.Y
 local swing = math.sin(v.stride) * SIDE[key] * 0.5 * v.walk
 local t = (os.clock() - state.punch) / 0.35
@@ -10718,7 +10685,6 @@ local hand = turn * CFrame.Angles(pitch, 0, 0) * arm.cf * CFrame.new(centre(key)
 carry(v, key, hand.Position, state.held or m.Magnitude > 0.2, unit * 1.5 + 2, dt)
 real[key] = hand
 end
-MK.vrBody(v, real)
 MK.vrHand = real.right
 holdTool(v, real.right)
 local head = MK.headMove == false and turn or jiggle(headSpring, turn * CFrame.Angles(pitch, 0, 0), dt)
