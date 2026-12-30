@@ -656,7 +656,11 @@ MK.sidebar = make("ScrollingFrame", { Position = UDim2.fromOffset(0, 44), Size =
 local body = make("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(SIDE, 44), Size = UDim2.new(1, -SIDE, 1, -44) }, main)
 local resizeGrip = make("TextButton", { Text = "//", Size = UDim2.fromOffset(22, 22), Position = UDim2.new(1, -24, 1, -24), BackgroundColor3 = CELL, BackgroundTransparency = 0.2, TextColor3 = GREY, Font = Enum.Font.GothamBold, TextSize = 11, BorderSizePixel = 0, ZIndex = 20 }, main)
 round(resizeGrip, 6)
-local TABS = { { "current", "Current" }, { "items", "Items", "ITEMS" }, { "avatar", "Copy avatar" }, { "saved", "Saved" }, { "mine", "My items" }, { "moves", "Hat moves", "STYLE" }, { "held", "Hold pose" }, { "btool", "Builds and btool", "CREATE" }, { "animate", "Animate" }, { "share", "Find / Share" }, { "settings", "Settings", "APP" }, { "info", "Help" } }
+local TABS = { { "current", "Current" }, { "items", "Items", "ITEMS" }, { "avatar", "Copy avatar" }, { "saved", "Saved" }, { "mine", "My items" }, { "moves", "Hat moves", "STYLE" }, { "held", "Hold pose" }, { "btool", "Builds and btool", "CREATE" }, { "animate", "Animate" }, { "creators", "Creators" }, { "share", "Find / Share" }, { "settings", "Settings", "APP" }, { "info", "Help" } }
+-- only hides the tab, the real lock is ur firebase password
+if me.Name:lower() == "duakno" then
+table.insert(TABS, { "admin", "Admin", "OWNER" })
+end
 local tabButtons = {}
 do
 local y = 4
@@ -665,7 +669,7 @@ if info[3] then
 make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, y + 2), Size = UDim2.new(1, -16, 0, 14), Text = info[3], TextColor3 = WHITE, Font = Enum.Font.GothamBlack, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left }, MK.sidebar)
 y += 17
 end
-local icons = { avatar = "👤", current = "⚡", items = "🎩", saved = "⭐", mine = "🎒", moves = "🌀", held = "✋", btool = "🧱", animate = "🎬", share = "🌐", settings = "⚙️", info = "❓" }
+local icons = { avatar = "👤", current = "⚡", items = "🎩", saved = "⭐", mine = "🎒", moves = "🌀", held = "✋", btool = "🧱", animate = "🎬", creators = "🎨", admin = "👑", share = "🌐", settings = "⚙️", info = "❓" }
 local b = button(MK.sidebar, icons[info[1]] .. " " .. info[2], UDim2.fromOffset(6, y), UDim2.new(1, -12, 0, 26))
 b.TextSize = 10
 b.TextXAlignment = Enum.TextXAlignment.Left
@@ -674,8 +678,11 @@ make("UIPadding", { PaddingLeft = UDim.new(0, 8) }, b)
 tabButtons[info[1]] = b
 y += 28
 end
+MK.seenBtn = button(MK.sidebar, "Show me: OFF", UDim2.fromOffset(6, y + 6), UDim2.new(1, -12, 0, 26))
+MK.seenBtn.TextSize = 10
 end
 MK.PAGE_TEXT = {
+admin = { "Admin", "Announcements and messages" },
 avatar = { "Copy avatar", "Type a username to see their accessories" },
 current = { "Current", "What is running now, and how to turn it off" },
 items = { "Items", "Search the catalog and tap an item to get it" },
@@ -684,7 +691,8 @@ mine = { "My items", "Everything you have right now" },
 moves = { "Hat moves", "Choose how your hats move around" },
 held = { "Hold pose", "Change how a tool item sits in your hand" },
 btool = { "Builds and btool", "Place items, save builds, make a gun" },
-animate = { "Animate", "Make an NPC, a VR body or a gun" },
+animate = { "Animate", "Control ur NPCs" },
+creators = { "Creators", "Make an NPC, a VR body or a gun" },
 share = { "Find / Share", "Post your creations and load other people's" },
 settings = { "Settings", "Window, items and commands" },
 info = { "Help", "How everything works" },
@@ -699,6 +707,8 @@ MK.infoPage = page("Info")
 MK.avatarPage = page("Avatar")
 MK.btoolPage = page("Btool")
 MK.animPage = page("Animate")
+MK.adminPage = page("Admin")
+MK.creatorsPage = page("Creators")
 MK.sharePage = page("Share")
 MK.currentPage = page("Current")
 do
@@ -2148,7 +2158,7 @@ end
 -- a solid pinned item only gets moved when it really drifted, constant teleports were throwing you around
 function MK.put(handle, orb, cf, jitter)
 local b = orb.bt
-if b and b.collide and b.pinned then
+if orb.hard or (b and b.collide and b.pinned) then
 local cur = handle.CFrame
 if (cur.Position - cf.Position).Magnitude > 0.03 or cur.LookVector:Dot(cf.LookVector) < 0.9995 or cur.UpVector:Dot(cf.UpVector) < 0.9995 then
 handle.CFrame = cf
@@ -2164,7 +2174,7 @@ function MK.solid(orb)
 local handle = orb.handle
 local b = orb.bt
 local force = handle:FindFirstChild("DuaKNoHold")
-if b and b.collide and b.pinned then
+if orb.hard or (b and b.collide and b.pinned) then
 handle.Massless = false
 handle.CustomPhysicalProperties = PhysicalProperties.new(100, 0.8, 0, 1, 1)
 if not force then
@@ -2665,7 +2675,7 @@ end))
 local flip = 1
 local motion = { velocity = Vector3.new(0, 35, 0), root = nil }
 function MK.velOf(orb)
-if orb.bt and orb.bt.collide then
+if orb.hard or (orb.bt and orb.bt.collide) then
 return Vector3.zero
 elseif orb.bt or orb.freezeCf or orb.holdCF then
 return Vector3.new(0, 35, 0)
@@ -2917,7 +2927,8 @@ handle.CanCollide = orb.bt.collide
 handle.CanQuery = orb.bt.collide
 MK.ncc(orb)
 MK.solid(orb)
-elseif orb.hard then
+elseif orb.hard or handle:FindFirstChild("DuaKNoHold") then
+MK.solid(orb)
 MK.ncc(orb)
 end
 end
@@ -4208,7 +4219,7 @@ end
 
 local function turnHead(npc, target, dt)
     local yaw, pitch = 0, 0
-    if MK.headMove ~= false and target and npc.pivot.Head then
+    if Core.headMove ~= false and target and npc.pivot.Head then
         local d = npc.root:PointToObjectSpace(target) - Core.pivot(npc, "Head")
         yaw = math.clamp(math.atan2(-d.X, -d.Z), -0.55, 0.55)
         pitch = math.clamp(math.atan2(d.Y, Vector3.new(d.X, 0, d.Z).Magnitude), -0.3, 0.3)
@@ -5239,11 +5250,11 @@ end))
         table.clear(anim.rigs)
     end
 
-    local npcBtn = button(MK.animPage, "R6 NPC maker  >", UDim2.fromOffset(6, 2), UDim2.new(1, -12, 0, 30), false)
-    local npc15Btn = button(MK.animPage, "R15 NPC maker  >", UDim2.fromOffset(6, 36), UDim2.new(1, -12, 0, 30), false)
-    local vrBtn = button(MK.animPage, "VR auto hands  >", UDim2.fromOffset(6, 70), UDim2.new(1, -12, 0, 30), false)
-    local gunBtn = button(MK.animPage, "Gun maker  >", UDim2.fromOffset(6, 104), UDim2.new(1, -12, 0, 30), false)
-    MK.gorillaBtn = button(MK.animPage, "Gorilla VR hands  >", UDim2.fromOffset(6, 138), UDim2.new(1, -12, 0, 30), false)
+    local npcBtn = button(MK.creatorsPage, "R6 NPC maker  >", UDim2.fromOffset(6, 2), UDim2.new(1, -12, 0, 30), false)
+    local npc15Btn = button(MK.creatorsPage, "R15 NPC maker  >", UDim2.fromOffset(6, 36), UDim2.new(1, -12, 0, 30), false)
+    local vrBtn = button(MK.creatorsPage, "VR auto hands  >", UDim2.fromOffset(6, 70), UDim2.new(1, -12, 0, 30), false)
+    local gunBtn = button(MK.creatorsPage, "Gun maker  >", UDim2.fromOffset(6, 104), UDim2.new(1, -12, 0, 30), false)
+    MK.gorillaBtn = button(MK.creatorsPage, "Gorilla VR hands  >", UDim2.fromOffset(6, 138), UDim2.new(1, -12, 0, 30), false)
 
     -- builder windows: each one floats on its own, drags, minimizes and stays when the menu is closed
     local showView, npcWin, jointWin, gunWin, scroll, joints, gunScroll, things
@@ -5350,7 +5361,7 @@ end))
     scroll = view("create", npcWin.content, UDim2.fromOffset(8, 160), UDim2.fromOffset(208, 138))
     joints = view("joints", jointWin.content, UDim2.fromOffset(8, 6), UDim2.new(1, -12, 1, -12))
     gunScroll = view("gun", gunWin.content, UDim2.fromOffset(8, 6), UDim2.new(1, -12, 1, -12))
-    things = view("things", MK.animPage, UDim2.fromOffset(6, 208), UDim2.new(1, -12, 1, -210))
+    things = view("things", MK.animPage, UDim2.fromOffset(6, 2), UDim2.new(1, -12, 1, -4))
     showView = function(name)
         if windows[name] then
             windows[name].open()
@@ -5381,12 +5392,13 @@ end))
         maker(true)
     end)
     do -- stuff for animators
-        local headBtn = button(MK.animPage, MK.headMove == false and "Head move: OFF" or "Head move: ON", UDim2.fromOffset(6, 172), UDim2.new(0.5, -9, 0, 30), false)
+        local headBtn = button(MK.creatorsPage, MK.headMove == false and "Head move: OFF" or "Head move: ON", UDim2.fromOffset(6, 172), UDim2.new(0.5, -9, 0, 30), false)
         headBtn.Activated:Connect(function()
             MK.headMove = MK.headMove == false
+            Core.headMove = MK.headMove
             headBtn.Text = MK.headMove and "Head move: ON" or "Head move: OFF"
         end)
-        local openBtn = button(MK.animPage, "For animators  >", UDim2.new(0.5, 3, 0, 172), UDim2.new(0.5, -9, 0, 30), false)
+        local openBtn = button(MK.creatorsPage, "For animators  >", UDim2.new(0.5, 3, 0, 172), UDim2.new(0.5, -9, 0, 30), false)
         local win = window("maker", "For animators", 270, 190, 45)
         openBtn.Activated:Connect(function()
             toggle("maker")
@@ -10986,11 +10998,181 @@ MK.setupCurrent()
 MK.setupWrite()
 MK.setupAvatar()
 MK.setupVR()
-local PAGES = { items = itemsPage, saved = savedPage, moves = movesPage, held = heldPage, btool = MK.btoolPage, animate = MK.animPage, share = MK.sharePage, current = MK.currentPage, settings = settingsPage, info = MK.infoPage, avatar = MK.avatarPage }
+-- ===== DUAKNO ADMIN =====
+-- fill these in from ur firebase project (the api key is fine to be public)
+MK.API_KEY = "PUT_WEB_API_KEY_HERE"
+;(function()
+local DB = "https://posts-f6f82-default-rtdb.firebaseio.com"
+local SEEN_FILE = "duakno_seen.txt"
+local req = MK.requestFn
+local token
+
+local function call(method, path, data, auth)
+if not req then return false end
+local url = DB .. path .. ".json" .. (auth and token and ("?auth=" .. token) or "")
+local ok, res = pcall(req, { Url = url, Method = method, Headers = { ["Content-Type"] = "application/json" }, Body = data and HttpService:JSONEncode(data) or nil })
+if not ok or not res or res.StatusCode >= 300 then return false end
+local good, body = pcall(HttpService.JSONDecode, HttpService, res.Body)
+return true, good and body or nil
+end
+
+local banner = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 60), Size = UDim2.new(0.7, 0, 0, 70), BackgroundColor3 = BLACK, BackgroundTransparency = 0.15, TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 15, TextWrapped = true, Visible = false, ZIndex = 100 }, gui)
+round(banner, 12)
+local shown = 0
+local function show(title, text)
+shown += 1
+local mine = shown
+banner.Text = title .. "\nDuaKNo: " .. string.sub(tostring(text), 1, 200)
+banner.Visible = true
+task.delay(10, function()
+if mine == shown then banner.Visible = false end
+end)
+end
+
+-- sharing is off unless u turn it on
+local seen = isfile and isfile(SEEN_FILE) and readfile(SEEN_FILE) == "1" or false
+local function ping()
+if seen then
+call("PUT", "/online/" .. me.UserId, { name = me.Name, time = os.time(), place = game.PlaceId, job = game.JobId })
+end
+end
+local function label()
+MK.seenBtn.Text = seen and "Show me: ON" or "Show me: OFF"
+end
+label()
+MK.seenBtn.Activated:Connect(function()
+seen = not seen
+label()
+if writefile then writefile(SEEN_FILE, seen and "1" or "0") end
+if seen then
+say("DuaKNo can now see ur name, avatar and server")
+task.spawn(ping)
+else
+say("Hidden")
+task.spawn(call, "DELETE", "/online/" .. me.UserId)
+end
+end)
+
+-- check for new stuff every 5 sec
+task.spawn(function()
+local last = {}
+local tick = 0
+while gui.Parent do
+for key, path in { ["FE item giver"] = "/announce", ["FE item giver (private)"] = "/dm/" .. me.UserId } do
+local ok, msg = call("GET", path)
+if ok and type(msg) == "table" and msg.id ~= last[key] then
+last[key] = msg.id
+if os.time() - (tonumber(msg.time) or 0) < 600 then
+show(key, msg.text)
+end
+end
+end
+if tick % 6 == 0 then ping() end
+tick += 1
+task.wait(5)
+end
+end)
+
+if me.Name:lower() ~= "duakno" then return end
+
+local page = MK.adminPage
+local function box(y, hint)
+local b = make("TextBox", { Position = UDim2.fromOffset(6, y), Size = UDim2.new(1, -12, 0, 26), BackgroundColor3 = CELL, BorderSizePixel = 0, Text = "", PlaceholderText = hint, TextColor3 = WHITE, Font = Enum.Font.Gotham, TextSize = 12, ClearTextOnFocus = false }, page)
+round(b, 8)
+return b
+end
+local function half(text, col, y)
+return button(page, text, UDim2.new((col - 1) / 2, 6, 0, y), UDim2.new(0.5, -9, 0, 26), false)
+end
+local email = box(2, "Admin email")
+local pass = box(30, "Password (not saved)")
+local login = half("Log in", 1, 58)
+local refresh = half("Who is on", 2, 58)
+local text = box(90, "Message")
+local name = box(118, "Username (for private)")
+local all = half("Announce to all", 1, 146)
+local one = half("Send private", 2, 146)
+local list = scroller(page, UDim2.fromOffset(6, 178), UDim2.new(1, -12, 1, -180))
+make("UIListLayout", { Padding = UDim.new(0, 4) }, list)
+
+-- the box only shows dots on top, real text stays in the box
+pass.TextTransparency = 1
+local dots = make("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, TextColor3 = WHITE, Text = "", TextSize = 14, Font = Enum.Font.Gotham }, pass)
+pass:GetPropertyChangedSignal("Text"):Connect(function()
+dots.Text = string.rep("*", #pass.Text)
+end)
+
+login.Activated:Connect(function()
+if not req then say("Ur executor cant do web requests") return end
+local ok, res = pcall(req, { Url = "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" .. MK.API_KEY, Method = "POST", Headers = { ["Content-Type"] = "application/json" }, Body = HttpService:JSONEncode({ email = email.Text, password = pass.Text, returnSecureToken = true }) })
+pass.Text = ""
+if ok and res and res.StatusCode == 200 then
+token = HttpService:JSONDecode(res.Body).idToken
+say("Logged in")
+else
+say("Login failed")
+end
+end)
+
+local function send(path)
+if not token then say("Log in first") return end
+if text.Text == "" then say("Type a message") return end
+local ok = call("PUT", path, { id = HttpService:GenerateGUID(false), text = string.sub(text.Text, 1, 200), time = os.time() }, true)
+say(ok and "Sent" or "Blocked - log in again")
+end
+all.Activated:Connect(function() send("/announce") end)
+one.Activated:Connect(function()
+local ok, id = pcall(Players.GetUserIdFromNameAsync, Players, name.Text)
+if ok then send("/dm/" .. id) else say("No user with that name") end
+end)
+
+refresh.Activated:Connect(function()
+if not token then say("Log in first") return end
+local ok, users = call("GET", "/online", nil, true)
+if not ok then say("Blocked - log in again") return end
+for _, c in list:GetChildren() do
+if c:IsA("Frame") then c:Destroy() end
+end
+local count = 0
+for key, u in (type(users) == "table" and users or {}) do
+local id = tonumber(key)
+if id and type(u) == "table" and os.time() - (tonumber(u.time) or 0) < 120 then
+count += 1
+local who = string.sub(tostring(u.name), 1, 20)
+local same = u.job == game.JobId
+local row = make("Frame", { Size = UDim2.new(1, -6, 0, 44), BackgroundColor3 = CELL, BorderSizePixel = 0 }, list)
+round(row, 8)
+local face = make("ImageButton", { Position = UDim2.fromOffset(2, 2), Size = UDim2.fromOffset(40, 40), BackgroundTransparency = 1, Image = "rbxthumb://type=Avatar&id=" .. id .. "&w=150&h=150" }, row)
+local info = make("TextLabel", { Position = UDim2.fromOffset(48, 0), Size = UDim2.new(1, -52, 1, 0), BackgroundTransparency = 1, Text = who .. (same and "\nIn ur server" or "\nOther server"), TextColor3 = WHITE, Font = Enum.Font.Gotham, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left }, row)
+local msgBtn = button(row, "Message", UDim2.new(1, -124, 0, 9), UDim2.fromOffset(62, 26), false)
+local joinBtn = button(row, "Join", UDim2.new(1, -58, 0, 9), UDim2.fromOffset(52, 26), false)
+msgBtn.Visible, joinBtn.Visible = false, false
+face.Activated:Connect(function()
+msgBtn.Visible = not msgBtn.Visible
+joinBtn.Visible = msgBtn.Visible
+info.Visible = not msgBtn.Visible
+end)
+msgBtn.Activated:Connect(function()
+name.Text = who
+say("Type it up top, then Send private")
+end)
+joinBtn.Activated:Connect(function()
+if same then say("Already in ur server") return end
+local tp = game:GetService("TeleportService")
+local good = pcall(tp.TeleportToPlaceInstance, tp, tonumber(u.place), tostring(u.job), me)
+if not good then say("Couldnt join") end
+end)
+end
+end
+say(count .. " showing")
+end)
+end)()
+
+local PAGES = { admin = MK.adminPage, items = itemsPage, saved = savedPage, moves = movesPage, held = heldPage, btool = MK.btoolPage, animate = MK.animPage, creators = MK.creatorsPage, share = MK.sharePage, current = MK.currentPage, settings = settingsPage, info = MK.infoPage, avatar = MK.avatarPage }
 local function showTab(name)
 closePanel()
 CATEGORIES.tab = name
-for _, frame in ipairs({ itemsPage, savedPage, movesPage, heldPage, MK.btoolPage, MK.animPage, MK.sharePage, MK.currentPage, settingsPage, MK.infoPage, MK.avatarPage }) do
+for _, frame in ipairs({ itemsPage, savedPage, movesPage, heldPage, MK.btoolPage, MK.animPage, MK.creatorsPage, MK.adminPage, MK.sharePage, MK.currentPage, settingsPage, MK.infoPage, MK.avatarPage }) do
 frame.Visible = false
 end
 if PAGES[name] then
