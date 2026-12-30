@@ -657,10 +657,6 @@ local body = make("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOf
 local resizeGrip = make("TextButton", { Text = "//", Size = UDim2.fromOffset(22, 22), Position = UDim2.new(1, -24, 1, -24), BackgroundColor3 = CELL, BackgroundTransparency = 0.2, TextColor3 = GREY, Font = Enum.Font.GothamBold, TextSize = 11, BorderSizePixel = 0, ZIndex = 20 }, main)
 round(resizeGrip, 6)
 local TABS = { { "current", "Current" }, { "items", "Items", "ITEMS" }, { "avatar", "Copy avatar" }, { "saved", "Saved" }, { "mine", "My items" }, { "moves", "Hat moves", "STYLE" }, { "held", "Hold pose" }, { "btool", "Builds and btool", "CREATE" }, { "animate", "Animate" }, { "creators", "Creators" }, { "share", "Find / Share" }, { "settings", "Settings", "APP" }, { "info", "Help" } }
--- only hides the tab, the real lock is ur firebase password
-if me.Name:lower() == "duakno" then
-table.insert(TABS, { "admin", "Admin", "OWNER" })
-end
 local tabButtons = {}
 do
 local y = 4
@@ -669,7 +665,7 @@ if info[3] then
 make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, y + 2), Size = UDim2.new(1, -16, 0, 14), Text = info[3], TextColor3 = WHITE, Font = Enum.Font.GothamBlack, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left }, MK.sidebar)
 y += 17
 end
-local icons = { avatar = "👤", current = "⚡", items = "🎩", saved = "⭐", mine = "🎒", moves = "🌀", held = "✋", btool = "🧱", animate = "🎬", creators = "🎨", admin = "👑", share = "🌐", settings = "⚙️", info = "❓" }
+local icons = { avatar = "👤", current = "⚡", items = "🎩", saved = "⭐", mine = "🎒", moves = "🌀", held = "✋", btool = "🧱", animate = "🎬", creators = "🎨", share = "🌐", settings = "⚙️", info = "❓" }
 local b = button(MK.sidebar, icons[info[1]] .. " " .. info[2], UDim2.fromOffset(6, y), UDim2.new(1, -12, 0, 26))
 b.TextSize = 10
 b.TextXAlignment = Enum.TextXAlignment.Left
@@ -678,11 +674,8 @@ make("UIPadding", { PaddingLeft = UDim.new(0, 8) }, b)
 tabButtons[info[1]] = b
 y += 28
 end
-MK.seenBtn = button(MK.sidebar, "Show me: OFF", UDim2.fromOffset(6, y + 6), UDim2.new(1, -12, 0, 26))
-MK.seenBtn.TextSize = 10
 end
 MK.PAGE_TEXT = {
-admin = { "Admin", "Announcements and messages" },
 avatar = { "Copy avatar", "Type a username to see their accessories" },
 current = { "Current", "What is running now, and how to turn it off" },
 items = { "Items", "Search the catalog and tap an item to get it" },
@@ -707,7 +700,6 @@ MK.infoPage = page("Info")
 MK.avatarPage = page("Avatar")
 MK.btoolPage = page("Btool")
 MK.animPage = page("Animate")
-MK.adminPage = page("Admin")
 MK.creatorsPage = page("Creators")
 MK.sharePage = page("Share")
 MK.currentPage = page("Current")
@@ -8591,35 +8583,87 @@ end)
 end
 
 MK.setupWrite = function()
-local FONTS = { "Normal", "Italic", "Backslant", "Wide", "Slim", "Tall", "Wavy", "Bouncy", "Arch", "Digital", "Jagged", "Spooky" }
+local FONTS = { "Gotham", "Cursive", "Serif", "Typewriter" }
 local fontIndex = 1
-local function styled(points, column)
-local f = FONTS[fontIndex]
-local dense = {}
-for k, p in ipairs(points) do
-local last = points[k - 1]
-if last and (f == "Wavy" or f == "Jagged" or f == "Spooky") then
-for s = 1, 3 do table.insert(dense, last:Lerp(p, s / 4)) end
+-- small letters
+MK.LOWER = {
+a = "a 1.6 2 1.6 2 0 360/3.2 4 3.2 0",
+b = "0 6 0 0/a 1.6 2 1.6 2 0 360",
+c = "a 2 2 2 2 45 315",
+d = "3.2 6 3.2 0/a 1.6 2 1.6 2 0 360",
+e = "0 2 3.6 2;a 1.8 2 1.8 2 0 320",
+f = "a 2.2 4.8 1.2 1.2 30 180;1 0/0 4 2.6 4",
+g = "a 1.6 2 1.6 2 0 360/3.2 4 3.2 -0.8;a 1.7 -0.8 1.5 1.4 0 -150",
+h = "0 6 0 0/a 1.5 2.5 1.5 1.5 180 0;3 0",
+i = "1 4 1 0/a 1 5.4 0.3 0.3 90 450",
+j = "2 4 2 -1;a 0.9 -1 1.1 1.2 0 -150/a 2 5.4 0.3 0.3 90 450",
+k = "0 6 0 0/2.8 4 0 1.6/1 2.4 3 0",
+l = "1 6 1 0",
+m = "0 4 0 0/a 1.2 2.8 1.2 1.2 180 0;2.4 0/a 3.6 2.8 1.2 1.2 180 0;4.8 0",
+n = "0 4 0 0/a 1.5 2.5 1.5 1.5 180 0;3 0",
+o = "a 1.8 2 1.8 2 0 360",
+p = "0 4 0 -2/a 1.6 2 1.6 2 0 360",
+q = "3.2 4 3.2 -2/a 1.6 2 1.6 2 0 360",
+r = "0 4 0 0/a 1.8 2.2 1.8 1.8 180 50",
+s = "a 1.5 3 1.4 1 30 270;a 1.5 1 1.5 1 90 -150",
+t = "1 5.5 1 1;a 2 1 1 1 180 300/0 4 2.6 4",
+u = "0 4 0 1.5;a 1.5 1.5 1.5 1.5 180 360/3 4 3 0",
+v = "0 4 1.6 0 3.2 4",
+w = "0 4 1.1 0 2.2 3 3.3 0 4.4 4",
+x = "0 0 3 4/0 4 3 0",
+y = "0 4 1.7 0/3.4 4 1 -2",
+z = "0 4 3 4 0 0 3 0",
+}
+MK.CURSIVE = {
+a = "0 1 1.4 3 2.8 3.8 3.4 3.4 2.2 3.9 1.2 2.6 1 1 1.6 0.1 2.6 0.8 3.6 3.6 3.2 1.2 3.6 0.1 4.6 1",
+b = "0 1 1.4 3.5 2.4 5.6 1.9 6 1.2 4.8 1 1.5 1.3 0.2 2.3 0 3 1 3 2.4 2.5 2.4 2.8 1.6 4 1.4",
+c = "0 1 1.6 3.2 2.8 4 3.4 3.4 2.6 3.9 1.4 3 1 1.4 1.6 0.2 2.6 0.1 4 1",
+d = "0 1 1.2 3 2.6 3.8 3.1 3.2 2 3.9 1 2.4 1 0.8 1.7 0.2 2.8 1.4 3.8 6 3 1.8 3.2 0.2 4.6 1",
+e = "0 1 2.2 2.2 2.8 3.4 2.2 4 1.3 3.2 1 1.6 1.4 0.3 2.4 0 3.8 1",
+f = "0 1 1.6 3.6 2.6 5.6 2.2 6 1.6 4.6 1.4 0 1.1 -2 0.6 -2.2 0.7 -1.2 1.6 0.6 3.4 1",
+g = "0 1 1.6 3.4 2.8 4 3.3 3.4 2.2 3.9 1.1 2.4 1.2 0.8 2.2 0.7 3.4 3.8 2.8 -0.8 1.9 -2.3 1 -2 1.6 -0.8 4.4 1",
+h = "0 1 1.4 3.5 2.4 5.6 1.9 6 1.2 4.8 1 0 1.4 2.4 2.4 3.6 3 3.2 2.8 0.8 3.2 0.1 4.4 1",
+i = "0 1 1.4 4 1 1.2 1.5 0.1 2.8 1/a 1.6 5.2 0.3 0.3 90 450",
+j = "0 1 1.8 4 1.5 0 0.9 -2 0.2 -2.3 0.2 -1.5 3 1/a 2 5.2 0.3 0.3 90 450",
+k = "0 1 1.4 3.5 2.4 5.6 1.9 6 1.2 4.8 1 0 1.2 2 2.4 3.4 3.1 3 2.4 2.1 1.4 2 2.5 1.4 3 0.1 4.4 1",
+l = "0 1 1.6 3.6 2.6 5.6 2.1 6 1.5 4.8 1.1 1.2 1.6 0.1 3 1",
+m = "0 1 0.9 3.4 1.5 3.8 1.7 3 1.5 0 1.8 2.4 2.6 3.8 3.2 3.4 3 0 3.3 2.4 4.1 3.8 4.7 3.4 4.6 0.8 5.1 0.1 6 1",
+n = "0 1 0.9 3.4 1.5 3.8 1.7 3 1.5 0 1.8 2.4 2.6 3.8 3.3 3.4 3.1 0.8 3.6 0.1 4.6 1",
+o = "0 1 1.4 3.2 2.3 3.9 1.3 3.2 0.9 1.6 1.4 0.2 2.4 0.2 3.1 1.6 3 3.2 2.3 3.9 2.1 3 2.8 2.6 4 3",
+p = "0 1 1.4 3.9 0.6 -2.3 1.3 2 2.2 3.8 3.2 3.3 3 1.3 2.2 0.2 1.1 0.5 4.2 1",
+q = "0 1 1.6 3.4 2.8 4 3.3 3.4 2.2 3.9 1.1 2.4 1.2 0.8 2.2 0.7 3.4 3.8 2.5 -2.3 3.4 -1.4 4.4 1",
+r = "0 1 1.2 4 1.6 3.4 2.8 3.4 2.6 0.8 3 0.1 4 1",
+s = "0 1 1.4 2.8 2 4 2.2 3.2 3 1.8 2.6 0.3 1.6 0 0.9 0.6 2.6 0.3 4 1",
+t = "0 1 1.4 3.5 2.2 5.8 1.2 1.2 1.6 0.1 3 1/0.6 4 2.8 4",
+u = "0 1 1.2 4 0.9 1.2 1.4 0.1 2.4 0.8 3.2 4 2.9 1 3.3 0.1 4.4 1",
+v = "0 1 0.9 3.4 1.5 3.8 1.7 3 1.6 0.6 2.2 0.1 3.2 1.4 3.2 3.9 3.5 3 4.4 3",
+w = "0 1 1.2 4 0.9 1.2 1.4 0.1 2.3 1 2.9 3.6 2.6 1 3.2 0.1 4.1 1 4.5 3.9 4.9 3 5.8 3",
+x = "0 1 1 3.6 1.8 3.8 2.2 2.8 2.2 1 2.8 0.1 4 1/3.8 3.9 0.6 0",
+y = "0 1 1.2 4 0.9 1.2 1.4 0.1 2.4 0.8 3.2 4 2.4 -1.4 1.4 -2.3 0.8 -1.8 1.6 -0.8 4.2 1",
+z = "0 1 1 3.8 2.6 3.8 2.6 2.8 1.6 2 2.8 1.2 2.4 -1.2 1.4 -2.3 0.8 -1.6 1.8 -0.4 4 1",
+}
+local function styled(points, round)
+local out = {}
+if round then
+-- makes the cursive curvy
+for i = 1, #points - 1 do
+local a, b = points[math.max(i - 1, 1)], points[i]
+local c, d = points[i + 1], points[math.min(i + 2, #points)]
+for k = 0, 3 do
+local t = k / 4
+table.insert(out, (b * 2 + (c - a) * t + (a * 2 - b * 5 + c * 4 - d) * t * t + (b * 3 - a - c * 3 + d) * t * t * t) * 0.5)
 end
-table.insert(dense, p)
 end
-for k, p in ipairs(dense) do
-local x, y = p.X, p.Y
-if f == "Italic" then x += y * 0.35
-elseif f == "Backslant" then x -= y * 0.35
-elseif f == "Wide" then x *= 1.6
-elseif f == "Slim" then x *= 0.6
-elseif f == "Tall" then y *= 1.6
-elseif f == "Wavy" then x += math.sin(y * 2) * 0.45
-elseif f == "Bouncy" then y += (column % 2) * 1.3
-elseif f == "Arch" then y += math.sin(math.clamp(column / 10, 0, 1) * math.pi) * 3
-elseif f == "Digital" then x, y = math.floor(x / 2 + 0.5) * 2, math.floor(y / 3 + 0.5) * 3
-elseif f == "Jagged" then x += (k % 2 == 0) and 0.35 or -0.35
-elseif f == "Spooky" then x += math.sin(k * 7.3) * 0.3 y += math.cos(k * 4.1) * 0.45
+table.insert(out, points[#points])
+else
+out = table.clone(points)
 end
-dense[k] = Vector2.new(x, y)
+if FONTS[fontIndex] == "Cursive" then
+for k, p in out do
+out[k] = Vector2.new(p.X + p.Y * 0.2, p.Y)
 end
-return dense
+end
+return out
 end
 -- letters on a 4 wide, 6 tall grid. plain numbers are straight lines (x y x y),
 -- "a cx cy rx ry from to" is a true curve, ";" continues the same line, "/" starts a new one
@@ -8657,6 +8701,51 @@ Y = "0 6 2 3 4 6/2 3 2 0", Z = "0 6 4 6 0 0 4 0",
 ["!"] = "2 6 2 1.8/a 2 0.3 0.3 0.3 90 450",
 ["?"] = "a 2 4.4 1.8 1.6 160 -60;2 2.2 2 1.6/a 2 0.3 0.3 0.3 90 450",
 ["-"] = "0.6 3 3.4 3", ["."] = "a 2 0.3 0.3 0.3 90 450",
+["+"] = "2 1 2 5/0 3 4 3",
+["×"] = "0.5 1.5 3.5 4.5/0.5 4.5 3.5 1.5",
+["="] = "0.4 4 3.6 4/0.4 2 3.6 2",
+["/"] = "0 0 4 6",
+["_"] = "0 0 4 0",
+["<"] = "3.5 5 0.5 3 3.5 1",
+[">"] = "0.5 5 3.5 3 0.5 1",
+["["] = "3 6 1 6 1 0 3 0",
+["]"] = "1 6 3 6 3 0 1 0",
+["@"] = "a 2 3 0.9 1.1 0 360;2.9 2.2;a 3.45 2.4 0.55 0.5 200 360;4 3;a 2 3 2 3 0 310",
+["#"] = "1.2 0 1.8 6/2.6 0 3.2 6/0.2 4 4 4/0 2 3.8 2",
+["$"] = "a 2 4.3 1.8 1.3 30 270;a 2 1.7 1.9 1.3 90 -150/2 6.6 2 -0.6",
+["^"] = "0.5 3.5 2 6 3.5 3.5",
+["*"] = "2 1.5 2 4.5/0.7 2.2 3.3 3.8/0.7 3.8 3.3 2.2",
+["&"] = "4 0 1.1 3.9 0.9 5.2 1.8 6 2.8 5.3 2.6 4.2 0.4 2.4 0.2 1 1.4 0 2.6 0.2 4 2.2",
+["("] = "a 3 3 2 3.4 110 250",
+[")"] = "a 1 3 2 3.4 70 -70",
+["'"] = "2 6 1.8 4.5",
+["\""] = "1.3 6 1.2 4.5/2.8 6 2.7 4.5",
+[":"] = "a 2 4 0.3 0.3 90 450/a 2 1 0.3 0.3 90 450",
+[";"] = "a 2 4 0.3 0.3 90 450/2.2 1.4 1.5 -0.4",
+[","] = "2.2 0.8 1.5 -0.8",
+["`"] = "1.5 6 2.4 4.8",
+["~"] = "0.2 2.6 1.2 3.6 2.8 2.4 3.8 3.4",
+["\\"] = "0 6 4 0",
+["|"] = "2 6.5 2 -0.5",
+["{"] = "3 6 2.2 5.6 2 3.6 1 3 2 2.4 2.2 0.4 3 0",
+["}"] = "1 6 1.8 5.6 2 3.6 3 3 2 2.4 1.8 0.4 1 0",
+["€"] = "a 2.5 3 2.2 3 45 315/0 3.7 2.8 3.7/0 2.4 2.5 2.4",
+["£"] = "a 2.4 4.6 1.2 1.4 20 180;1.2 1.2 0.3 0 3.8 0/0.3 2.8 3 2.8",
+["¥"] = "0 6 2 3 4 6/2 3 2 0/0.6 3 3.4 3/0.6 1.6 3.4 1.6",
+["₩"] = "0 6 1 0 2 4 3 0 4 6/0 3.6 4 3.6/0 2.5 4 2.5",
+["°"] = "a 2 5 0.9 0.9 90 450",
+["•"] = "a 2 3 0.6 0.6 90 450;a 2 3 0.3 0.3 90 450",
+["○"] = "a 2 3 1.8 1.8 90 450",
+["●"] = "a 2 3 1.8 1.8 90 450;a 2 3 1.2 1.2 90 450;a 2 3 0.6 0.6 90 450",
+["□"] = "0.3 1.3 3.7 1.3 3.7 4.7 0.3 4.7 0.3 1.3",
+["■"] = "0.3 1.3 3.7 1.3 3.7 4.7 0.3 4.7 0.3 1.3;1 2 3 2 3 4 1 4 1 2;1.6 2.6 2.4 2.6 2.4 3.4 1.6 3.4 1.6 2.6",
+["▪"] = "1.3 2.3 2.7 2.3 2.7 3.7 1.3 3.7 1.3 2.3;1.8 2.8 2.2 2.8 2.2 3.2 1.8 3.2",
+["♤"] = "2 5.5 0.3 3;a 1.15 2.6 0.9 1 160 360;2 2.6;a 2.85 2.6 0.9 1 180 380;2 5.5/2 2.5 1.2 0.6 2.8 0.6 2 2.5",
+["♡"] = "2 0.6 0.3 3;a 1.1 4 0.9 1.1 220 0;a 2.9 4 0.9 1.1 180 -40;2 0.6",
+["◇"] = "2 5.5 3.8 3 2 0.5 0.2 3 2 5.5",
+["♧"] = "a 2 4.4 0.9 0.9 270 630/a 1.1 2.5 0.9 0.9 0 360/a 2.9 2.5 0.9 0.9 180 540/2 3.5 2 2.4 1.3 0.6 2.7 0.6 2 2.4",
+["☆"] = "2.0 5.3 1.4 3.8 -0.2 3.7 1.1 2.7 0.6 1.1 2.0 2.0 3.4 1.1 2.9 2.7 4.2 3.7 2.6 3.8 2.0 5.3",
+["¤"] = "a 2 3 1.2 1.2 0 360/0.2 4.8 1.15 3.85/3.8 4.8 2.85 3.85/0.2 1.2 1.15 2.15/3.8 1.2 2.85 2.15",
 }
 local set = { size = 14, gap = 1.5, far = 30, speed = 8, turn = 0, tilt = 0, solid = false, across = true }
 local page_ = scroller(MK.movesFrames.write, UDim2.new(), UDim2.fromScale(1, 1))
@@ -8704,17 +8793,18 @@ end
 local function layout(text)
 local rows, row = {}, ""
 for word in string.gmatch(text, "%S+") do
-while #word > 21 do
+while utf8.len(word) > 21 do
 if row ~= "" then
 table.insert(rows, row)
 row = ""
 end
-table.insert(rows, string.sub(word, 1, 21))
-word = string.sub(word, 22)
+local cut = utf8.offset(word, 22)
+table.insert(rows, string.sub(word, 1, cut - 1))
+word = string.sub(word, cut)
 end
 if row == "" then
 row = word
-elseif #row + 1 + #word <= 21 then
+elseif utf8.len(row) + 1 + utf8.len(word) <= 21 then
 row = row .. " " .. word
 else
 table.insert(rows, row)
@@ -8729,22 +8819,62 @@ local gap = set.gap * 1.5
 for r, line in ipairs(rows) do
 local x, mine = 0, {}
 local up = (#rows - r) * 8
-for i = 1, #line do
-local shape = FONT[string.upper(string.sub(line, i, i))]
+local i = 0
+for _, code in utf8.codes(line) do
+-- emoji style marks arent letters
+if code == 0xFE0E or code == 0xFE0F then continue end
+i += 1
+local ch = utf8.char(code)
+local font = FONTS[fontIndex]
+local low = string.match(ch, "^%l$") ~= nil
+local joined = low and font == "Cursive"
+local shape = joined and MK.CURSIVE[ch] or low and MK.LOWER[ch] or FONT[string.upper(ch)]
 if shape then
 local strokes = {}
 for stroke in string.gmatch(shape, "[^/]+") do
 local points = trace(stroke, 0)
-for k, p in ipairs(styled(points, i - 1)) do
-points[k] = p + Vector2.new(x, 0)
-end
+points = styled(points, joined and #points > 2 and not string.find(stroke, "a", 1, true))
 if #points > 1 then
 local closed = #points > 2 and (points[1] - points[#points]).Magnitude < 0.06
 table.insert(strokes, { points = points, closed = closed })
 end
 end
+local lo, hi = math.huge, -math.huge
+for _, stroke in strokes do
+for _, p in stroke.points do
+lo, hi = math.min(lo, p.X), math.max(hi, p.X)
+end
+end
+if hi >= lo then
+local wide = math.max(hi - lo, 1.2)
+if font == "Typewriter" then
+wide = math.max(wide, 4)
+end
+local move = Vector2.new(x + (wide - (hi - lo)) / 2 - lo, 0)
+for _, stroke in strokes do
+for k, p in stroke.points do
+stroke.points[k] = p + move
+end
+end
+x += wide + (joined and 0 or gap)
+end
+-- little feet for the serif ones
+if (font == "Serif" or font == "Typewriter") and string.match(ch, "^%w$") then
+local feet = {}
+for _, stroke in strokes do
+if not stroke.closed then
+for _, e in { stroke.points[1], stroke.points[#stroke.points] } do
+if math.abs(e.Y) < 0.1 or math.abs(e.Y - (low and 4 or 6)) < 0.1 then
+table.insert(feet, { points = { e - Vector2.new(0.5, 0), e + Vector2.new(0.5, 0) }, closed = false })
+end
+end
+end
+end
+for _, foot in feet do
+table.insert(strokes, foot)
+end
+end
 table.insert(mine, strokes)
-x += 4 * (FONTS[fontIndex] == "Wide" and 1.6 or FONTS[fontIndex] == "Slim" and 0.6 or 1) + gap
 else
 x += 3 + gap
 end
@@ -9176,9 +9306,9 @@ end
 
 local dots, typing = {}, 0
 local function drawPreview()
-local letters, width, height = layout(input.Text:sub(1, 120))
+local letters, width, height = layout(input.Text:sub(1, (utf8.offset(input.Text, 121) or #input.Text + 1) - 1))
 local used = 0
-local scale = math.min(260 / width, 58 / (height * (FONTS[fontIndex] == "Tall" and 1.6 or 1.2)), 9)
+local scale = math.min(260 / width, 58 / (height * 1.2), 9)
 for _, strokes in ipairs(letters) do
 for _, stroke in ipairs(strokes) do
 local path = measure(stroke.points)
@@ -9343,7 +9473,7 @@ end
 local function start()
 if MK.writeBlocked() then return end
 local root = rootOf(me)
-local text = input.Text:sub(1, 120)
+local text = input.Text:sub(1, (utf8.offset(input.Text, 121) or #input.Text + 1) - 1)
 local drawn = MK.drawn
 if (drawn and MK.badShape(drawn)) or (not drawn and MK.badText(text)) then
 MK.drawn, input.Text = nil, ""
@@ -9353,7 +9483,7 @@ return
 end
 local letters = drawn and { drawn } or layout(text)
 if not root or #letters == 0 then
-say("Type letters or numbers first")
+say("Type something first")
 return
 end
 stop(true)
@@ -9558,13 +9688,24 @@ brushBtn.Activated:Connect(function()
 set.across = not set.across
 brushBtn.Text = set.across and "Brush: Turns across the line" or "Brush: Follows the line"
 end)
-local fontBtn = button(page_, "Font: Normal (tap to change)", UDim2.fromOffset(6, 420), UDim2.new(1, -18, 0, 28))
-fontBtn.Activated:Connect(function()
-fontIndex = fontIndex % #FONTS + 1
-fontBtn.Text = "Font: " .. FONTS[fontIndex] .. " (tap to change)"
+local fontBtn = button(page_, "Font: Gotham  (pick)", UDim2.fromOffset(6, 420), UDim2.new(1, -18, 0, 28))
+do -- tap a font in the list
+local menu = make("Frame", { Position = UDim2.fromOffset(6, 420 - #FONTS * 30 - 4), Size = UDim2.new(1, -18, 0, #FONTS * 30), BackgroundColor3 = BG, BorderSizePixel = 0, Visible = false, ZIndex = 20 }, page_)
+for i, name in FONTS do
+local b = button(menu, name, UDim2.fromOffset(0, (i - 1) * 30), UDim2.new(1, 0, 0, 28))
+b.ZIndex = 21
+b.Activated:Connect(function()
+fontIndex = i
+fontBtn.Text = "Font: " .. name .. "  (pick)"
+menu.Visible = false
 MK.drawn = nil
 drawPreview()
 end)
+end
+fontBtn.Activated:Connect(function()
+menu.Visible = not menu.Visible
+end)
+end
 -- DRAW: your lines become the path the items follow
 do
 local drawBtn = button(page_, "✏️ Draw a shape", UDim2.fromOffset(6, 454), UDim2.new(1, -18, 0, 28))
@@ -10998,181 +11139,11 @@ MK.setupCurrent()
 MK.setupWrite()
 MK.setupAvatar()
 MK.setupVR()
--- ===== DUAKNO ADMIN =====
--- fill these in from ur firebase project (the api key is fine to be public)
-MK.API_KEY = "PUT_WEB_API_KEY_HERE"
-;(function()
-local DB = "https://posts-f6f82-default-rtdb.firebaseio.com"
-local SEEN_FILE = "duakno_seen.txt"
-local req = MK.requestFn
-local token
-
-local function call(method, path, data, auth)
-if not req then return false end
-local url = DB .. path .. ".json" .. (auth and token and ("?auth=" .. token) or "")
-local ok, res = pcall(req, { Url = url, Method = method, Headers = { ["Content-Type"] = "application/json" }, Body = data and HttpService:JSONEncode(data) or nil })
-if not ok or not res or res.StatusCode >= 300 then return false end
-local good, body = pcall(HttpService.JSONDecode, HttpService, res.Body)
-return true, good and body or nil
-end
-
-local banner = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 60), Size = UDim2.new(0.7, 0, 0, 70), BackgroundColor3 = BLACK, BackgroundTransparency = 0.15, TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 15, TextWrapped = true, Visible = false, ZIndex = 100 }, gui)
-round(banner, 12)
-local shown = 0
-local function show(title, text)
-shown += 1
-local mine = shown
-banner.Text = title .. "\nDuaKNo: " .. string.sub(tostring(text), 1, 200)
-banner.Visible = true
-task.delay(10, function()
-if mine == shown then banner.Visible = false end
-end)
-end
-
--- sharing is off unless u turn it on
-local seen = isfile and isfile(SEEN_FILE) and readfile(SEEN_FILE) == "1" or false
-local function ping()
-if seen then
-call("PUT", "/online/" .. me.UserId, { name = me.Name, time = os.time(), place = game.PlaceId, job = game.JobId })
-end
-end
-local function label()
-MK.seenBtn.Text = seen and "Show me: ON" or "Show me: OFF"
-end
-label()
-MK.seenBtn.Activated:Connect(function()
-seen = not seen
-label()
-if writefile then writefile(SEEN_FILE, seen and "1" or "0") end
-if seen then
-say("DuaKNo can now see ur name, avatar and server")
-task.spawn(ping)
-else
-say("Hidden")
-task.spawn(call, "DELETE", "/online/" .. me.UserId)
-end
-end)
-
--- check for new stuff every 5 sec
-task.spawn(function()
-local last = {}
-local tick = 0
-while gui.Parent do
-for key, path in { ["FE item giver"] = "/announce", ["FE item giver (private)"] = "/dm/" .. me.UserId } do
-local ok, msg = call("GET", path)
-if ok and type(msg) == "table" and msg.id ~= last[key] then
-last[key] = msg.id
-if os.time() - (tonumber(msg.time) or 0) < 600 then
-show(key, msg.text)
-end
-end
-end
-if tick % 6 == 0 then ping() end
-tick += 1
-task.wait(5)
-end
-end)
-
-if me.Name:lower() ~= "duakno" then return end
-
-local page = MK.adminPage
-local function box(y, hint)
-local b = make("TextBox", { Position = UDim2.fromOffset(6, y), Size = UDim2.new(1, -12, 0, 26), BackgroundColor3 = CELL, BorderSizePixel = 0, Text = "", PlaceholderText = hint, TextColor3 = WHITE, Font = Enum.Font.Gotham, TextSize = 12, ClearTextOnFocus = false }, page)
-round(b, 8)
-return b
-end
-local function half(text, col, y)
-return button(page, text, UDim2.new((col - 1) / 2, 6, 0, y), UDim2.new(0.5, -9, 0, 26), false)
-end
-local email = box(2, "Admin email")
-local pass = box(30, "Password (not saved)")
-local login = half("Log in", 1, 58)
-local refresh = half("Who is on", 2, 58)
-local text = box(90, "Message")
-local name = box(118, "Username (for private)")
-local all = half("Announce to all", 1, 146)
-local one = half("Send private", 2, 146)
-local list = scroller(page, UDim2.fromOffset(6, 178), UDim2.new(1, -12, 1, -180))
-make("UIListLayout", { Padding = UDim.new(0, 4) }, list)
-
--- the box only shows dots on top, real text stays in the box
-pass.TextTransparency = 1
-local dots = make("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, TextColor3 = WHITE, Text = "", TextSize = 14, Font = Enum.Font.Gotham }, pass)
-pass:GetPropertyChangedSignal("Text"):Connect(function()
-dots.Text = string.rep("*", #pass.Text)
-end)
-
-login.Activated:Connect(function()
-if not req then say("Ur executor cant do web requests") return end
-local ok, res = pcall(req, { Url = "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" .. MK.API_KEY, Method = "POST", Headers = { ["Content-Type"] = "application/json" }, Body = HttpService:JSONEncode({ email = email.Text, password = pass.Text, returnSecureToken = true }) })
-pass.Text = ""
-if ok and res and res.StatusCode == 200 then
-token = HttpService:JSONDecode(res.Body).idToken
-say("Logged in")
-else
-say("Login failed")
-end
-end)
-
-local function send(path)
-if not token then say("Log in first") return end
-if text.Text == "" then say("Type a message") return end
-local ok = call("PUT", path, { id = HttpService:GenerateGUID(false), text = string.sub(text.Text, 1, 200), time = os.time() }, true)
-say(ok and "Sent" or "Blocked - log in again")
-end
-all.Activated:Connect(function() send("/announce") end)
-one.Activated:Connect(function()
-local ok, id = pcall(Players.GetUserIdFromNameAsync, Players, name.Text)
-if ok then send("/dm/" .. id) else say("No user with that name") end
-end)
-
-refresh.Activated:Connect(function()
-if not token then say("Log in first") return end
-local ok, users = call("GET", "/online", nil, true)
-if not ok then say("Blocked - log in again") return end
-for _, c in list:GetChildren() do
-if c:IsA("Frame") then c:Destroy() end
-end
-local count = 0
-for key, u in (type(users) == "table" and users or {}) do
-local id = tonumber(key)
-if id and type(u) == "table" and os.time() - (tonumber(u.time) or 0) < 120 then
-count += 1
-local who = string.sub(tostring(u.name), 1, 20)
-local same = u.job == game.JobId
-local row = make("Frame", { Size = UDim2.new(1, -6, 0, 44), BackgroundColor3 = CELL, BorderSizePixel = 0 }, list)
-round(row, 8)
-local face = make("ImageButton", { Position = UDim2.fromOffset(2, 2), Size = UDim2.fromOffset(40, 40), BackgroundTransparency = 1, Image = "rbxthumb://type=Avatar&id=" .. id .. "&w=150&h=150" }, row)
-local info = make("TextLabel", { Position = UDim2.fromOffset(48, 0), Size = UDim2.new(1, -52, 1, 0), BackgroundTransparency = 1, Text = who .. (same and "\nIn ur server" or "\nOther server"), TextColor3 = WHITE, Font = Enum.Font.Gotham, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left }, row)
-local msgBtn = button(row, "Message", UDim2.new(1, -124, 0, 9), UDim2.fromOffset(62, 26), false)
-local joinBtn = button(row, "Join", UDim2.new(1, -58, 0, 9), UDim2.fromOffset(52, 26), false)
-msgBtn.Visible, joinBtn.Visible = false, false
-face.Activated:Connect(function()
-msgBtn.Visible = not msgBtn.Visible
-joinBtn.Visible = msgBtn.Visible
-info.Visible = not msgBtn.Visible
-end)
-msgBtn.Activated:Connect(function()
-name.Text = who
-say("Type it up top, then Send private")
-end)
-joinBtn.Activated:Connect(function()
-if same then say("Already in ur server") return end
-local tp = game:GetService("TeleportService")
-local good = pcall(tp.TeleportToPlaceInstance, tp, tonumber(u.place), tostring(u.job), me)
-if not good then say("Couldnt join") end
-end)
-end
-end
-say(count .. " showing")
-end)
-end)()
-
-local PAGES = { admin = MK.adminPage, items = itemsPage, saved = savedPage, moves = movesPage, held = heldPage, btool = MK.btoolPage, animate = MK.animPage, creators = MK.creatorsPage, share = MK.sharePage, current = MK.currentPage, settings = settingsPage, info = MK.infoPage, avatar = MK.avatarPage }
+local PAGES = { items = itemsPage, saved = savedPage, moves = movesPage, held = heldPage, btool = MK.btoolPage, animate = MK.animPage, creators = MK.creatorsPage, share = MK.sharePage, current = MK.currentPage, settings = settingsPage, info = MK.infoPage, avatar = MK.avatarPage }
 local function showTab(name)
 closePanel()
 CATEGORIES.tab = name
-for _, frame in ipairs({ itemsPage, savedPage, movesPage, heldPage, MK.btoolPage, MK.animPage, MK.creatorsPage, MK.adminPage, MK.sharePage, MK.currentPage, settingsPage, MK.infoPage, MK.avatarPage }) do
+for _, frame in ipairs({ itemsPage, savedPage, movesPage, heldPage, MK.btoolPage, MK.animPage, MK.creatorsPage, MK.sharePage, MK.currentPage, settingsPage, MK.infoPage, MK.avatarPage }) do
 frame.Visible = false
 end
 if PAGES[name] then
