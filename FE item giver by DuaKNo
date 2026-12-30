@@ -2370,8 +2370,13 @@ end
 end
 if rig and orb.wearPart then
 local names = { Head = "Head", Torso = "Torso", UpperTorso = "Torso", ["Right Arm"] = "R Arm", ["Left Arm"] = "L Arm", ["Right Leg"] = "R Leg", ["Left Leg"] = "L Leg" }
-local key = names[orb.wearPart.Name]
-if key and rig.mid[key] then
+local n = orb.wearPart.Name
+local key = names[n] or n
+if not rig.mid[key] then
+local side = n:find("^Left") and "L " or n:find("^Right") and "R " or nil
+key = n == "LowerTorso" and "Torso" or side and (side .. ((n:find("Leg") or n:find("Foot")) and "Leg" or "Arm")) or key
+end
+if rig.mid[key] then
 return Core.world(rig, key, CFrame.new(rig.mid[key]) * orb.wearOffset)
 end
 end
@@ -2587,6 +2592,10 @@ end
 MK.give.nextScan = now + 0.25
 local orb = heldOrb
 local mine = rootOf(me)
+local ctrl = MK.npcHeld and MK.npcHeld()
+local at = ctrl and ctrl.root.Position or MK.vrHand and MK.vrHand.Position
+local reach = at and 10000 or MK.give.range
+at = at or mine and mine.Position
 if not (orb and orb.held and orb.state == "tool" and mine) then
 MK.give.clear()
 return
@@ -2595,7 +2604,7 @@ for _, plr in ipairs(Players:GetPlayers()) do
 if plr ~= me then
 local theirs = rootOf(plr)
 local prompt = MK.give.prompts[plr]
-local near = theirs and (theirs.Position - mine.Position).Magnitude <= MK.give.range
+local near = theirs and (theirs.Position - at).Magnitude <= MK.give.range
 if near and not (prompt and prompt.Parent == theirs) then
 if prompt then
 pcall(prompt.Destroy, prompt)
@@ -2604,7 +2613,7 @@ prompt = Instance.new("ProximityPrompt")
 prompt.Name = "DuaKNoGive"
 prompt.KeyboardKeyCode = Enum.KeyCode.E
 prompt.HoldDuration = 0
-prompt.MaxActivationDistance = MK.give.range
+prompt.MaxActivationDistance = reach
 prompt.RequiresLineOfSight = false
 prompt.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
 prompt.Triggered:Connect(function()
@@ -2618,6 +2627,7 @@ MK.give.prompts[plr] = nil
 prompt = nil
 end
 if prompt and prompt.Parent then
+prompt.MaxActivationDistance = reach
 prompt.ObjectText = plr.DisplayName
 prompt.ActionText = "Put " .. tostring(orb.name) .. " on them"
 end
@@ -2755,7 +2765,11 @@ end
 rayParams.FilterDescendantsInstances = ignore
 end
 local center = root.Position
-motion.anchor = nil
+local ctrl = MK.npcHeld and not followPlayer and MK.npcHeld()
+if ctrl then
+center = ctrl.root.Position
+end
+motion.anchor = ctrl and center or nil
 if MK.anchorMouse then
 local okHit, hit = pcall(function()
 return me:GetMouse().Hit.Position
@@ -6336,7 +6350,7 @@ end))
         for _ = 1, #gun.bullets do
             gun.turn = gun.turn % #gun.bullets + 1
             local bullet = gun.bullets[gun.turn]
-            if not bullet.pos and mine(bullet.orb) then
+            if not bullet.pos and not bullet.load and mine(bullet.orb) then
                 local start = gun.cf * CFrame.new(0, 0, -gun.length)
                 local aim = me:GetMouse().Hit.Position - start.Position
                 local dir = aim.Magnitude > 0.1 and aim.Unit or start.LookVector
@@ -6344,7 +6358,7 @@ end))
                     local a = math.rad(set.spread)
                     dir = (CFrame.lookAt(Vector3.zero, dir) * CFrame.Angles((math.random() * 2 - 1) * a, (math.random() * 2 - 1) * a, 0)).LookVector
                 end
-                bullet.pos, bullet.dir, bullet.die = start.Position, dir, os.clock() + set.time
+                bullet.dir, bullet.load = dir, os.clock() + 0.15
                 gun.ready = os.clock() + set.delay
                 left -= 1
                 if left <= 0 then
@@ -6421,6 +6435,14 @@ end))
         gun = { parts = {}, bullets = {}, ready = 0, turn = 0, length = length, held = false }
         gun.home = CFrame.lookAt(center, center + forward)
         gun.root = gun.home
+local char = me.Character
+local arm = char and (char:FindFirstChild("Right Arm") or char:FindFirstChild("RightHand"))
+if arm then
+local hand = arm.CFrame * CFrame.new(0, arm.Name == "Right Arm" and -1 or -0.15, 0)
+if (hand.Position - center).Magnitude < 5 then
+gun.grip = hand:ToObjectSpace(gun.home)
+end
+end
         for _, orb in ipairs(bodies) do
             orb.rig, orb.rigPart = gun, "Gun"
             orb.rigRel = gun.home:ToObjectSpace(orb.bt.cf)
@@ -6467,7 +6489,9 @@ end))
         if rig then
             holder, hand = { CFrame = rig.root }, Core.hand(rig)
         end
-        if gun.held and hand then
+        if gun.held and hand and gun.grip then
+            gun.cf = hand * gun.grip
+        elseif gun.held and hand then
             -- same grip as a normal Roblox tool: points forward when the arm is raised
             gun.cf = hand * CFrame.Angles(-math.pi / 2, 0, 0) * CFrame.new(0, 0, -0.5)
         else
@@ -6493,7 +6517,13 @@ end))
         end
         for _, bullet in ipairs(gun.bullets) do
             if mine(bullet.orb) then
-                if bullet.pos then
+                if bullet.load then
+                    local muzzle = gun.cf * CFrame.new(0, 0, -gun.length)
+                    placeGun(bullet.orb, muzzle * bullet.rot)
+                    if os.clock() >= bullet.load then
+                        bullet.load, bullet.pos, bullet.die = nil, muzzle.Position, os.clock() + set.time
+                    end
+                elseif bullet.pos then
                     local move = bullet.dir * set.speed * dt
                     local hit = workspace:Raycast(bullet.pos, move, shotParams)
                     bullet.pos = hit and hit.Position or bullet.pos + move
