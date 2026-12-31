@@ -12569,6 +12569,7 @@ folder.Parent = Workspace
 -- walk on peoples accesories
 local plats = {}
 local function platform(handle, used)
+    if not MK.otherHatsOn then return end -- Hats: OFF means no platforms either
     local root = me.Character and me.Character:FindFirstChild("HumanoidRootPart")
     if not root or (handle.Position - root.Position).Magnitude > 60 then return end
     used[handle] = true
@@ -12582,7 +12583,8 @@ local function platform(handle, used)
     end
     p.Size = handle.Size
     p.CFrame = handle.CFrame
-    p.AssemblyLinearVelocity = handle.AssemblyLinearVelocity -- so u ride it
+    local v = handle.AssemblyLinearVelocity
+    p.AssemblyLinearVelocity = v.Magnitude > 30 and Vector3.zero or v -- so u ride it, fast hats cant launch u
     -- not solid while ur inside it or u get flung
     local rel = p.CFrame:PointToObjectSpace(root.Position)
     local half = p.Size / 2
@@ -12657,7 +12659,14 @@ track(RunService.PreSimulation:Connect(function()
                 local h = v:IsA("Accessory") and v:FindFirstChild("Handle")
                 if h then
                     platform(h, used)
-                    if not MK.otherHatsOn and h.CanCollide then h.CanCollide = false end
+                end
+                if not MK.otherHatsOn and v:IsA("Accessory") then
+                    for k, part in v:GetDescendants() do
+                        if part:IsA("BasePart") then
+                            part.CanCollide = false
+                            part.CanTouch = false
+                        end
+                    end
                 end
             end
         end
