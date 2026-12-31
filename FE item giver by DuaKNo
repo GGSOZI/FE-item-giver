@@ -2376,9 +2376,14 @@ if not rig.mid[key] then
 local side = n:find("^Left") and "L " or n:find("^Right") and "R " or nil
 key = n == "LowerTorso" and "Torso" or side and (side .. ((n:find("Leg") or n:find("Foot")) and "Leg" or "Arm")) or key
 end
+if key == "Torso" and not rig.mid[key] then
+key = "UpperTorso"
+end
 if rig.mid[key] then
 return Core.world(rig, key, CFrame.new(rig.mid[key]) * orb.wearOffset)
 end
+-- npc is missing that part, still keep it off ur real body
+return rig.root * CFrame.new(0, 1, 0)
 end
 if orb.wearPart then
 local cf = orb.wearPart.CFrame * orb.wearOffset
@@ -2816,6 +2821,14 @@ for i, orb in ipairs(orbiters) do
 if orb.native then
 if orb.bt then
 orb.native = nil
+elseif MK.npcHeld and MK.npcHeld() then
+-- ur a npc now so take it off u
+orb.native = nil
+prep(orb.handle)
+stripJoints(orb.handle)
+if setHidden then
+pcall(setHidden, orb.acc, "BackendAccoutrementState", 0)
+end
 else
 orb.cf = nil
 continue
@@ -3041,7 +3054,7 @@ end
 if item then
 MK.dropPreview(item.id)
 end
-if item and item.as == "wear" and MK.native then
+if item and item.as == "wear" and MK.native and not (MK.npcHeld and MK.npcHeld()) then
 if myGeneration ~= generation then
 throwAway(acc, handle, item)
 return
@@ -6435,14 +6448,6 @@ end))
         gun = { parts = {}, bullets = {}, ready = 0, turn = 0, length = length, held = false }
         gun.home = CFrame.lookAt(center, center + forward)
         gun.root = gun.home
-local char = me.Character
-local arm = char and (char:FindFirstChild("Right Arm") or char:FindFirstChild("RightHand"))
-if arm then
-local hand = arm.CFrame * CFrame.new(0, arm.Name == "Right Arm" and -1 or -0.15, 0)
-if (hand.Position - center).Magnitude < 5 then
-gun.grip = hand:ToObjectSpace(gun.home)
-end
-end
         for _, orb in ipairs(bodies) do
             orb.rig, orb.rigPart = gun, "Gun"
             orb.rigRel = gun.home:ToObjectSpace(orb.bt.cf)
@@ -6453,6 +6458,13 @@ end
             orb.rigRel = gun.home:ToObjectSpace(orb.bt.cf)
             table.insert(gun.bullets, { orb = orb, rot = gun.home:ToObjectSpace(orb.bt.cf).Rotation, rel = orb.rigRel })
         end
+        -- find the back n bottom so ur hand holds the handle
+        local back, low = 0, 0
+        for i, v in gun.parts do
+            back = math.max(back, v.rel.Z)
+            low = math.min(low, v.rel.Y)
+        end
+        gun.grip = CFrame.Angles(-math.pi / 2, 0, 0) * CFrame.new(0, -(low + 0.3), -math.max(back - 0.2, 0.3))
         anim.gun = gun
         giveTool()
         say("Gun made. Equip Item Gun and tap to shoot")
@@ -6489,11 +6501,8 @@ end
         if rig then
             holder, hand = { CFrame = rig.root }, Core.hand(rig)
         end
-        if gun.held and hand and gun.grip then
+        if gun.held and hand then
             gun.cf = hand * gun.grip
-        elseif gun.held and hand then
-            -- same grip as a normal Roblox tool: points forward when the arm is raised
-            gun.cf = hand * CFrame.Angles(-math.pi / 2, 0, 0) * CFrame.new(0, 0, -0.5)
         else
             gun.cf = gun.home
         end
@@ -12527,6 +12536,9 @@ MK.anim.stop()
 end
 token += 1
 generation += 1
+if MK.extrasOff then
+MK.extrasOff()
+end
 MK.clearPreviews()
 keep = false
 for _, conn in ipairs(links) do
@@ -12544,6 +12556,193 @@ MK.bt.cleanup()
 end
 gui:Destroy()
 end
+MK.extras = function()
+local ok, OWNER_ID = pcall(Players.GetUserIdFromNameAsync, Players, "DuaKNo") -- thats u
+if not ok then OWNER_ID = 0 end
+local TCS = game:GetService("TextChatService")
+
+local folder = Instance.new("Folder")
+folder.Name = "DuaKNoExtras"
+folder.Parent = Workspace
+
+-- walk on peoples accesories
+local plats = {}
+local function platform(handle, used)
+    local root = me.Character and me.Character:FindFirstChild("HumanoidRootPart")
+    if not root or (handle.Position - root.Position).Magnitude > 60 then return end
+    used[handle] = true
+    local p = plats[handle]
+    if not p then
+        p = Instance.new("Part")
+        p.Anchored = true
+        p.Transparency = 1
+        p.Parent = folder
+        plats[handle] = p
+    end
+    p.Size = handle.Size
+    p.CFrame = handle.CFrame
+    p.AssemblyLinearVelocity = handle.AssemblyLinearVelocity -- so u ride it
+    -- not solid while ur inside it or u get flung
+    local rel = p.CFrame:PointToObjectSpace(root.Position)
+    local half = p.Size / 2
+    p.CanCollide = not (math.abs(rel.X) < half.X + 0.5 and math.abs(rel.Y) < half.Y + 0.5 and math.abs(rel.Z) < half.Z + 0.5)
+end
+
+-- layered clothes on r15 npc (we put them on a invisable dummy)
+local dummy, dummyRest, busy
+local clothes = {}
+local function makeDummy()
+    busy = true
+    task.spawn(function()
+        local ok, m = pcall(function()
+            return Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+        end)
+        if not ok then return warn("cant make the dummy: " .. tostring(m)) end
+        local root = m.HumanoidRootPart.CFrame
+        dummyRest = {}
+        for i, v in m:GetDescendants() do
+            if v:IsA("BasePart") then
+                dummyRest[v] = root:ToObjectSpace(v.CFrame)
+                v.Anchored = true
+                v.Transparency = 1
+                v.CanCollide = false
+                v.CanQuery = false
+                v.CanTouch = false
+            elseif v:IsA("Decal") then
+                v:Destroy()
+            end
+        end
+        m.Humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+        m.Parent = folder
+        dummy = m
+        busy = false
+    end)
+end
+
+local function dress(orb)
+    local acc = orb.acc:Clone()
+    local handle = acc:FindFirstChild("Handle")
+    local att = handle and handle:FindFirstChildOfClass("Attachment")
+    local match
+    for i, v in dummy:GetDescendants() do
+        if att and v:IsA("Attachment") and v.Name == att.Name then match = v break end
+    end
+    if not match then return acc:Destroy() end
+    for i, v in handle:GetChildren() do
+        if v:IsA("JointInstance") or v:IsA("WeldConstraint") then v:Destroy() end
+    end
+    handle.Anchored = false
+    handle.CanCollide = false
+    handle.LocalTransparencyModifier = 0
+    local weld = Instance.new("Weld")
+    weld.Part0, weld.Part1 = match.Parent, handle
+    weld.C0, weld.C1 = match.CFrame, att.CFrame
+    weld.Parent = handle
+    acc.Parent = dummy
+    return acc
+end
+
+local function undress(orb)
+    clothes[orb]:Destroy()
+    clothes[orb] = nil
+    if orb.handle then orb.handle.LocalTransparencyModifier = 0 end
+end
+
+track(RunService.PreSimulation:Connect(function()
+    local used = {}
+    for i, plr in Players:GetPlayers() do
+        if plr ~= me and plr.Character then
+            for j, v in plr.Character:GetChildren() do
+                local h = v:IsA("Accessory") and v:FindFirstChild("Handle")
+                if h then platform(h, used) end
+            end
+        end
+    end
+    for i, orb in orbiters do
+        if orb.wearOn and orb.handle and orb.handle.Parent then platform(orb.handle, used) end
+    end
+    for h, p in plats do
+        if not used[h] then
+            p:Destroy()
+            plats[h] = nil
+        end
+    end
+
+    local rig, Core
+    if MK.npcHeld then rig, Core = MK.npcHeld() end
+    local want = {}
+    if rig and rig.r15 then
+        for i, orb in orbiters do
+            if orb.state == "wear" and not orb.wearOn and orb.handle and orb.handle:FindFirstChildOfClass("WrapLayer") then
+                want[orb] = true
+            end
+        end
+    end
+    for orb in clothes do
+        if not want[orb] then undress(orb) end
+    end
+    if not next(want) then return end
+    if not dummy then
+        if not busy then makeDummy() end
+        return
+    end
+    for part, rest in dummyRest do
+        local mid = rig.mid[part.Name]
+        part.CFrame = mid and Core.world(rig, part.Name, CFrame.new(mid)) or rig.root * rest
+    end
+    for orb in want do
+        clothes[orb] = clothes[orb] or dress(orb)
+        if clothes[orb] then orb.handle.LocalTransparencyModifier = 1 end
+    end
+end))
+
+-- owner stuff
+local function tag(plr)
+    if plr.UserId ~= OWNER_ID then return end
+    local function add(char)
+        local head = char:WaitForChild("Head", 10)
+        if not head then return end
+        local bb = make("BillboardGui", { Size = UDim2.fromOffset(160, 24), StudsOffset = Vector3.new(0, 2.5, 0), AlwaysOnTop = true, Adornee = head }, gui)
+        make("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "👑 Script Owner", TextColor3 = Color3.fromRGB(255, 210, 60), TextStrokeTransparency = 0, Font = Enum.Font.GothamBold, TextSize = 15 }, bb)
+        char.AncestryChanged:Connect(function()
+            if not char.Parent then bb:Destroy() end
+        end)
+    end
+    if plr.Character then task.spawn(add, plr.Character) end
+    track(plr.CharacterAdded:Connect(add))
+end
+for i, v in Players:GetPlayers() do tag(v) end
+track(Players.PlayerAdded:Connect(tag))
+
+local popup
+track(TCS.MessageReceived:Connect(function(msg)
+    local from = msg.TextSource
+    if not from or from.UserId ~= OWNER_ID or from.UserId == me.UserId then return end
+    local name = msg.Text:lower():match("^!bring%s+(%S+)")
+    if not name or (name ~= "all" and name ~= me.Name:lower()) then return end
+    if popup then popup:Destroy() end
+    popup = make("Frame", { Size = UDim2.fromOffset(240, 90), Position = UDim2.new(0.5, -120, 0.2, 0), BackgroundColor3 = BG }, gui)
+    make("TextLabel", { Size = UDim2.new(1, 0, 0, 45), BackgroundTransparency = 1, Text = "The script owner wants to bring u", TextWrapped = true, TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 13 }, popup)
+    local yes = button(popup, "Go", UDim2.fromOffset(8, 50), UDim2.fromOffset(108, 32), true)
+    local no = button(popup, "No", UDim2.fromOffset(124, 50), UDim2.fromOffset(108, 32), false)
+    local mine = popup
+    yes.Activated:Connect(function()
+        local owner = Players:GetPlayerByUserId(OWNER_ID)
+        local to = owner and owner.Character and owner.Character:FindFirstChild("HumanoidRootPart")
+        if to and me.Character then me.Character:PivotTo(to.CFrame * CFrame.new(0, 0, 4)) end
+        mine:Destroy()
+    end)
+    no.Activated:Connect(function() mine:Destroy() end)
+    task.delay(15, function() mine:Destroy() end)
+end))
+
+MK.extrasOff = function()
+    folder:Destroy()
+    for orb in clothes do undress(orb) end
+end
+end
+MK.extras()
+
 load(false)
 task.spawn(function()
 MK.loadPinned()
