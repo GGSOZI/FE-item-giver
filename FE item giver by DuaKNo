@@ -1,6 +1,25 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
+
+-- credit message in chat (only in Just a Baseplate, never for DuaKNo)
+task.spawn(function()
+    local me = Players.LocalPlayer
+    if me.Name:lower() == "duakno" then return end
+    local ok, info = pcall(function()
+        return game:GetService("MarketplaceService"):GetProductInfo(game.PlaceId)
+    end)
+    if not (ok and info.Name:lower():find("just a baseplate", 1, true)) then return end
+    local msg = "FE item giver by DuaKNo"
+    pcall(function()
+        local tcs = game:GetService("TextChatService")
+        if tcs.ChatVersion == Enum.ChatVersion.TextChatService then
+            tcs.TextChannels.RBXGeneral:SendAsync(msg)
+        else
+            game:GetService("ReplicatedStorage").DefaultChatSystemChatEvents.SayMessageRequest:FireServer(msg, "All")
+        end
+    end)
+end)
 local Workspace = game:GetService("Workspace")
 local function announce()
 local icon = ""
