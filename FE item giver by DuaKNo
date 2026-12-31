@@ -649,7 +649,7 @@ local minBtn = button(header, "-", UDim2.new(1, -72, 0, 8), UDim2.fromOffset(28,
 MK.closeBtn = button(header, "X", UDim2.new(1, -38, 0, 8), UDim2.fromOffset(28, 28))
 MK.resetBtn = button(header, "Respawn", UDim2.new(1, -148, 0, 8), UDim2.fromOffset(70, 28))
 MK.netBtn = button(header, "-net", UDim2.new(1, -362, 0, 8), UDim2.fromOffset(38, 28))
-MK.solidBtn = button(header, "Solid: ON", UDim2.new(1, -426, 0, 8), UDim2.fromOffset(60, 28))
+MK.hatsBtn = button(header, "Hats: OFF", UDim2.new(1, -426, 0, 8), UDim2.fromOffset(60, 28))
 MK.clearHatsBtn = button(header, "Clear hats", UDim2.new(1, -236, 0, 8), UDim2.fromOffset(82, 28), true)
 MK.reanimBtn = button(header, "Reanimate", UDim2.new(1, -320, 0, 8), UDim2.fromOffset(78, 28))
 MK.sidebar = make("ScrollingFrame", { Position = UDim2.fromOffset(0, 44), Size = UDim2.new(0, SIDE, 1, -44), BackgroundColor3 = Color3.fromRGB(18, 18, 18), BorderSizePixel = 0, ScrollBarThickness = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y }, main)
@@ -12381,7 +12381,7 @@ main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.
 end
 end))
 local mini = false
-MK.topControls = { title, MK.subtitle, MK.clearHatsBtn, MK.resetBtn, MK.closeBtn, MK.reanimBtn, MK.netBtn, MK.solidBtn }
+MK.topControls = { title, MK.subtitle, MK.clearHatsBtn, MK.resetBtn, MK.closeBtn, MK.reanimBtn, MK.netBtn, MK.hatsBtn }
 -- CLOSE: ask first, then shut the script down
 MK.confirm = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, BorderSizePixel = 0, Visible = false, Active = true, ZIndex = 50 }, main)
 local confirmBox = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(230, 96), BackgroundColor3 = BG, BorderSizePixel = 0, ZIndex = 51 }, MK.confirm)
@@ -12424,10 +12424,11 @@ minBtn.Size = mini and UDim2.fromScale(1, 1) or UDim2.fromOffset(28, 28)
 minBtn.Position = mini and UDim2.new() or UDim2.new(1, -72, 0, 8)
 minBtn.Text = mini and "IS" or "-"
 end)
-MK.solidBtn.Activated:Connect(function()
-MK.solidOn = MK.solidOn == false
-MK.solidBtn.Text = MK.solidOn and "Solid: ON" or "Solid: OFF"
-say(MK.solidOn and "Hat collision on" or "Hat collision off (drop again to update)")
+MK.otherHatsOn = false -- other ppls hats start non solid so they cant fling u
+MK.hatsBtn.Activated:Connect(function()
+MK.otherHatsOn = not MK.otherHatsOn
+MK.hatsBtn.Text = MK.otherHatsOn and "Hats: ON" or "Hats: OFF"
+say(MK.otherHatsOn and "other ppls hats can hit u again" or "other ppls hats cant hit or fling u")
 end)
 MK.netBtn.Activated:Connect(function()
 say(fireCommand("-net") and "Sent: -net" or "This game has no 01_server remote")
@@ -12654,7 +12655,10 @@ track(RunService.PreSimulation:Connect(function()
         if plr ~= me and plr.Character then
             for j, v in plr.Character:GetChildren() do
                 local h = v:IsA("Accessory") and v:FindFirstChild("Handle")
-                if h then platform(h, used) end
+                if h then
+                    platform(h, used)
+                    if not MK.otherHatsOn and h.CanCollide then h.CanCollide = false end
+                end
             end
         end
     end
@@ -12724,9 +12728,9 @@ local function matches(name)
 end
 
 local ACTIONS = {
-    bring = { ask = "The script owner wants to bring u", go = "Go" },
-    kick = { ask = "The script owner wants to kick u from this server", go = "Leave" },
-    rs = { ask = "The script owner wants to reset u", go = "Reset" },
+    bring = true,
+    kick = true,
+    rs = true,
 }
 local function doAction(kind)
     if kind == "bring" then
@@ -12741,43 +12745,40 @@ local function doAction(kind)
     end
 end
 
+local function highlight(plr)
+    local char = plr.Character
+    if not char then return end
+    local h = make("Highlight", { FillColor = Color3.fromRGB(60, 255, 90), OutlineColor = Color3.fromRGB(60, 255, 90), FillTransparency = 0.4 }, char)
+    task.delay(5, function() h:Destroy() end)
+end
+
 track(TCS.MessageReceived:Connect(function(msg)
     local from = msg.TextSource
-    if not from or from.UserId ~= OWNER_ID or from.UserId == me.UserId then return end
+    if not from then return end
     local text = msg.Text:lower()
+    -- a reply from someone elses copy of the script, saying they got the !test
+    if text == "!testack" then
+        if me.UserId == OWNER_ID and from.UserId ~= me.UserId then
+            local plr = Players:GetPlayerByUserId(from.UserId)
+            if plr then highlight(plr) end
+        end
+        return
+    end
+    if from.UserId ~= OWNER_ID or from.UserId == me.UserId then return end
     if text == "!test" then
-        -- pings the owner so they can see who has the script, nothing happens to u
-        local root = rootOf(me)
-        if root then root:SetAttribute("DuaKNoPing", os.clock()) end
+        -- replies back so the owner sees u, nothing happens to u
+        local ch = msg.TextChannel
+        if ch then pcall(function() ch:SendAsync("!testack") end) end
         return
     end
     for kind in ACTIONS do
         local name = text:match("^!" .. kind .. "%s+(%S+)")
         if name and matches(name) then
-            -- Execute owner commands immediately without showing a confirmation popup.
             doAction(kind)
             return
         end
     end
 end))
-
--- only the owner's own game sees the green highlight from !test
-if me.UserId == OWNER_ID then
-    local function watch(plr)
-        local function onChar(char)
-            local root = char:WaitForChild("HumanoidRootPart", 10)
-            if not root then return end
-            track(root:GetAttributeChangedSignal("DuaKNoPing"):Connect(function()
-                local h = make("Highlight", { FillColor = Color3.fromRGB(60, 255, 90), OutlineColor = Color3.fromRGB(60, 255, 90), FillTransparency = 0.4 }, char)
-                task.delay(5, function() h:Destroy() end)
-            end))
-        end
-        if plr.Character then task.spawn(onChar, plr.Character) end
-        track(plr.CharacterAdded:Connect(onChar))
-    end
-    for i, v in Players:GetPlayers() do watch(v) end
-    track(Players.PlayerAdded:Connect(watch))
-end
 
 MK.extrasOff = function()
     folder:Destroy()
