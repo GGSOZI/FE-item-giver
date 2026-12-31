@@ -3779,6 +3779,7 @@ line("- Animate > Gun maker: mark items as gun and bullet, then Make gun. Hold i
 line("- Animate > R6 / R15 NPC maker: mark items as body parts to make an NPC. Your animated things are listed on the Animate page.")
 line("- Find / Share: tap Share build, pick one and press Done. Search and tap any card to load it.")
 line("- Clear hats removes your items. Respawn resets your character. Zoom is in Settings.")
+line("- The script owner can bring, rejoin, reset or clear the hats of people running this script.")
 line("- This only works on [UP] Just a Baseplate. Join its Roblox community server first.")
 local note = line("Important: if you had the maximum amount of items and cleared them, you have to tap Respawn before you can use other items.", true, BLACK)
 note.BackgroundTransparency = 0
@@ -4358,7 +4359,7 @@ function Core.update(npc, dt, ignore)
         dropBody(npc)
         return
     end
-    if npc.controlled then
+    if npc.controlled or npc.copy then
         mirror(npc)
     end
     dt = math.min(dt, 1 / 20)
@@ -4409,7 +4410,7 @@ function Core.update(npc, dt, ignore)
         if npc.face then
             look = npc.face
         end
-    elseif npc.walk and not npc.custom then
+    elseif npc.walk and not npc.custom and not npc.copy then
         local spot, face
         spot, emote, lookAt, face = visit(npc, pos, k, now)
         local mine = rootOfPlayer(me)
@@ -4485,7 +4486,9 @@ function Core.update(npc, dt, ignore)
     npc.root = CFrame.lookAt(pos, pos + Vector3.new(look.X, 0, look.Z))
     npc.hrp.CFrame = npc.root
     local airborne = floor ~= nil and pos.Y - floor > 0.6 * k
-    if npc.controlled then
+    if npc.copy and not npc.controlled then
+        lookAt = nil
+    elseif npc.controlled then
         lookAt = Core.aimPoint(npc)
     elseif not lookAt then
         -- look at whoever is close, otherwise glance around
@@ -5862,10 +5865,19 @@ end))
         end
     end
 
+    local function setCopy(rig, on)
+        if on and rig.controlled then
+            Core.control(rig, false)
+        end
+        rig.copy = on
+        rig.pose, rig.restTorso, rig.custom, rig.goal, rig.visit = nil, nil, nil, nil, nil
+        lastThings = nil
+    end
+
     refreshThings = function()
         local key = {}
         for _, rig in ipairs(anim.rigs) do
-            table.insert(key, rig.name .. #members(rig) .. tostring(rig.controlled) .. tostring(rig.walk) .. tostring(rig.fly))
+            table.insert(key, rig.name .. #members(rig) .. tostring(rig.controlled) .. tostring(rig.walk) .. tostring(rig.fly) .. tostring(rig.copy))
         end
         table.insert(key, tostring(anim.gun ~= nil))
         table.insert(key, tostring(anim.noclip == true))
@@ -5919,6 +5931,9 @@ end))
                     end
                 end },
             })
+            buttons(things, nextOrder(), { { rig.copy and "Copy my anim: ON" or "Copy my anim: OFF", function()
+                setCopy(rig, not rig.copy)
+            end, true } })
             buttons(things, nextOrder(), { { "Wave", emoteOf(rig, 128777973) }, { "Dance", emoteOf(rig, 182435998) }, { "Cheer", emoteOf(rig, 129423030) }, { "Laugh", emoteOf(rig, 129423131) } })
             buttons(things, nextOrder(), { { "Point", emoteOf(rig, 128853357) }, { "Sit", emoteOf(rig, 178130996) }, { "Play ID", function()
                 local id = animBox and animBox.Text:match("%d+")
@@ -5949,6 +5964,15 @@ end))
                 lastThings = nil
             end } })
             title(things, nextOrder(), "All NPCs")
+            buttons(things, nextOrder(), { { "All stop + copy me", function()
+                for _, rig in ipairs(anim.rigs) do
+                    setCopy(rig, true)
+                end
+            end, true }, { "All stop copying", function()
+                for _, rig in ipairs(anim.rigs) do
+                    setCopy(rig, false)
+                end
+            end } })
             buttons(things, nextOrder(), { { anim.social == false and "Visit players: OFF" or "Visit players: ON", function()
                 anim.social = anim.social == false
                 for _, rig in ipairs(anim.rigs) do
@@ -6467,7 +6491,11 @@ end))
         gun.grip = CFrame.Angles(-math.pi / 2, 0, 0) * CFrame.new(0, -(low + 0.3), -math.max(back - 0.2, 0.3))
         anim.gun = gun
         giveTool()
-        say("Gun made. Equip Item Gun and tap to shoot")
+        local hum = me.Character and me.Character:FindFirstChildOfClass("Humanoid")
+        if hum and gun.tool.Parent then
+            hum:EquipTool(gun.tool)
+        end
+        say("Gun made. Tap to shoot")
     end
 
     track(me.CharacterAdded:Connect(function()
@@ -12740,6 +12768,7 @@ local ACTIONS = {
     bring = true,
     kick = true,
     rs = true,
+    ch = true,
 }
 local function doAction(kind)
     if kind == "bring" then
@@ -12751,6 +12780,9 @@ local function doAction(kind)
     elseif kind == "rs" then
         local hum = me.Character and me.Character:FindFirstChildOfClass("Humanoid")
         if hum then hum.Health = 0 end
+    elseif kind == "ch" then
+        fireCommand("-ch")
+        MK.clearAll()
     end
 end
 
