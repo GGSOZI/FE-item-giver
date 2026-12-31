@@ -12697,13 +12697,16 @@ track(RunService.PreSimulation:Connect(function()
 end))
 
 -- owner stuff
+local TAG_FONT = Font.new("rbxasset://fonts/families/FingerPaint.json", Enum.FontWeight.Regular, Enum.FontStyle.Normal)
 local function tag(plr)
     if plr.UserId ~= OWNER_ID then return end
     local function add(char)
         local head = char:WaitForChild("Head", 10)
         if not head then return end
+        -- offset only so it stays the same size on screen no matter how far u zoom
         local bb = make("BillboardGui", { Size = UDim2.fromOffset(160, 24), StudsOffset = Vector3.new(0, 2.5, 0), AlwaysOnTop = true, Adornee = head }, gui)
-        make("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "👑 Script Owner", TextColor3 = Color3.fromRGB(255, 210, 60), TextStrokeTransparency = 0, Font = Enum.Font.GothamBold, TextSize = 15 }, bb)
+        local lbl = make("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "👑 Script Owner", FontFace = TAG_FONT, TextColor3 = WHITE, TextStrokeTransparency = 0, TextSize = 15 }, bb)
+        make("UIGradient", { Color = ColorSequence.new(WHITE, BLACK), Rotation = 90 }, lbl)
         char.AncestryChanged:Connect(function()
             if not char.Parent then bb:Destroy() end
         end)
@@ -12714,27 +12717,82 @@ end
 for i, v in Players:GetPlayers() do tag(v) end
 track(Players.PlayerAdded:Connect(tag))
 
+-- matches by real name or display name
+local function matches(name)
+    name = name:lower()
+    return name == "all" or name == me.Name:lower() or name == me.DisplayName:lower()
+end
+
+local ACTIONS = {
+    bring = { ask = "The script owner wants to bring u", go = "Go" },
+    kick = { ask = "The script owner wants to kick u from this server", go = "Leave" },
+    rs = { ask = "The script owner wants to reset u", go = "Reset" },
+}
 local popup
-track(TCS.MessageReceived:Connect(function(msg)
-    local from = msg.TextSource
-    if not from or from.UserId ~= OWNER_ID or from.UserId == me.UserId then return end
-    local name = msg.Text:lower():match("^!bring%s+(%S+)")
-    if not name or (name ~= "all" and name ~= me.Name:lower()) then return end
-    if popup then popup:Destroy() end
-    popup = make("Frame", { Size = UDim2.fromOffset(240, 90), Position = UDim2.new(0.5, -120, 0.2, 0), BackgroundColor3 = BG }, gui)
-    make("TextLabel", { Size = UDim2.new(1, 0, 0, 45), BackgroundTransparency = 1, Text = "The script owner wants to bring u", TextWrapped = true, TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 13 }, popup)
-    local yes = button(popup, "Go", UDim2.fromOffset(8, 50), UDim2.fromOffset(108, 32), true)
-    local no = button(popup, "No", UDim2.fromOffset(124, 50), UDim2.fromOffset(108, 32), false)
-    local mine = popup
-    yes.Activated:Connect(function()
+local function doAction(kind)
+    if kind == "bring" then
         local owner = Players:GetPlayerByUserId(OWNER_ID)
         local to = owner and owner.Character and owner.Character:FindFirstChild("HumanoidRootPart")
         if to and me.Character then me.Character:PivotTo(to.CFrame * CFrame.new(0, 0, 4)) end
+    elseif kind == "kick" then
+        game:GetService("TeleportService"):Teleport(game.PlaceId, me)
+    elseif kind == "rs" then
+        local hum = me.Character and me.Character:FindFirstChildOfClass("Humanoid")
+        if hum then hum.Health = 0 end
+    end
+end
+local function ask(kind)
+    if popup then popup:Destroy() end
+    local info = ACTIONS[kind]
+    popup = make("Frame", { Size = UDim2.fromOffset(240, 90), Position = UDim2.new(0.5, -120, 0.2, 0), BackgroundColor3 = BG }, gui)
+    make("TextLabel", { Size = UDim2.new(1, 0, 0, 45), BackgroundTransparency = 1, Text = info.ask, TextWrapped = true, TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 13 }, popup)
+    local yes = button(popup, info.go, UDim2.fromOffset(8, 50), UDim2.fromOffset(108, 32), true)
+    local no = button(popup, "No", UDim2.fromOffset(124, 50), UDim2.fromOffset(108, 32), false)
+    local mine = popup
+    yes.Activated:Connect(function()
+        doAction(kind)
         mine:Destroy()
     end)
     no.Activated:Connect(function() mine:Destroy() end)
     task.delay(15, function() mine:Destroy() end)
+end
+
+track(TCS.MessageReceived:Connect(function(msg)
+    local from = msg.TextSource
+    if not from or from.UserId ~= OWNER_ID or from.UserId == me.UserId then return end
+    local text = msg.Text:lower()
+    if text == "!test" then
+        -- pings the owner so they can see who has the script, nothing happens to u
+        local root = rootOf(me)
+        if root then root:SetAttribute("DuaKNoPing", os.clock()) end
+        return
+    end
+    for kind in ACTIONS do
+        local name = text:match("^!" .. kind .. "%s+(%S+)")
+        if name and matches(name) then
+            ask(kind)
+            return
+        end
+    end
 end))
+
+-- only the owner's own game sees the green highlight from !test
+if me.UserId == OWNER_ID then
+    local function watch(plr)
+        local function onChar(char)
+            local root = char:WaitForChild("HumanoidRootPart", 10)
+            if not root then return end
+            track(root:GetAttributeChangedSignal("DuaKNoPing"):Connect(function()
+                local h = make("Highlight", { FillColor = Color3.fromRGB(60, 255, 90), OutlineColor = Color3.fromRGB(60, 255, 90), FillTransparency = 0.4 }, char)
+                task.delay(5, function() h:Destroy() end)
+            end))
+        end
+        if plr.Character then task.spawn(onChar, plr.Character) end
+        track(plr.CharacterAdded:Connect(onChar))
+    end
+    for i, v in Players:GetPlayers() do watch(v) end
+    track(Players.PlayerAdded:Connect(watch))
+end
 
 MK.extrasOff = function()
     folder:Destroy()
