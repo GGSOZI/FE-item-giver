@@ -4456,7 +4456,14 @@ function Core.update(npc, dt, ignore)
             pos += dir * speed * dt * (npc.gorilla and npc.surge or 1)
         end
     end
-    local hit = workspace:Raycast(pos + Vector3.new(0, 0.5, 0), Vector3.new(0, -500, 0), params)
+    -- worn items r never the floor, or the npc climbs on its own hat forever
+    local hit
+    for _ = 1, 8 do
+        hit = workspace:Raycast(pos + Vector3.new(0, 0.5, 0), Vector3.new(0, -500, 0), params)
+        if not (hit and hit.Instance:FindFirstAncestorOfClass("Accessory")) then break end
+        table.insert(skip, hit.Instance)
+        params.FilterDescendantsInstances = skip
+    end
     local floor = hit and hit.Position.Y + npc.foot - (emote == EMOTE.sit and 1.5 * k or 0)
     npc.vy = npc.vy or 0
     local grounded = floor ~= nil and pos.Y - floor < 0.3 * k and npc.vy <= 0
@@ -6433,8 +6440,39 @@ end))
         gun.tool = tool
     end
 
+    -- on screen ammo: gun icon + the bullet items, faded while flying
+    local ammo = make("Frame", { Size = UDim2.fromOffset(300, 34), Position = UDim2.new(0.5, -150, 1, -190), BackgroundColor3 = BG, BackgroundTransparency = 0.25, BorderSizePixel = 0, Visible = false }, gui)
+    round(ammo, 8)
+    make("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromOffset(34, 34), Text = "🔫", TextSize = 22 }, ammo)
+    local count = make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(1, -54, 0, 0), Size = UDim2.fromOffset(50, 34), Text = "", TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 12 }, ammo)
+    local icons = {}
+    for i = 1, 8 do
+        icons[i] = make("ImageLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(38 + (i - 1) * 26, 5), Size = UDim2.fromOffset(24, 24), Visible = false }, ammo)
+    end
+    track(RunService.Heartbeat:Connect(function()
+        ammo.Visible = gun ~= nil and gun.held == true
+        if not ammo.Visible then return end
+        local ready, total = {}, 0
+        for _, bullet in ipairs(gun.bullets) do
+            if mine(bullet.orb) then
+                total += 1
+                if not bullet.pos and not bullet.load then table.insert(ready, bullet) end
+            end
+        end
+        for i, icon in ipairs(icons) do
+            local bullet = gun.bullets[i]
+            icon.Visible = bullet ~= nil and mine(bullet.orb)
+            if icon.Visible then
+                local id = bullet.orb.item and bullet.orb.item.id or 0
+                icon.Image = string.format("rbxthumb://type=Asset&id=%.0f&w=150&h=150", id)
+                icon.ImageTransparency = (bullet.pos or bullet.load) and 0.75 or 0
+            end
+        end
+        count.Text = #ready .. "/" .. total
+    end))
+
     makeGun.Activated:Connect(function()
-        bt.select(nil)
+    bt.select(nil)
         local bodies, shots = {}, {}
         for _, orb in ipairs(orbiters) do
             if alive(orb) and not orb.rig then
@@ -10856,13 +10894,25 @@ end))
 
 local headSpring = {}
 local arms, armRange = {}, 0
+-- drag can move the hands, turn em, or twist em
+local dragModes, dragMode = { "Move", "Rotate", "Twist" }, 1
+local modeBtn = button(hud, "Drag: Move", UDim2.new(0.5, -105, 0, 46), UDim2.fromOffset(100, 32))
+local resetBtn = button(hud, "Reset hands", UDim2.new(0.5, 5, 0, 46), UDim2.fromOffset(100, 32))
+modeBtn.ZIndex, resetBtn.ZIndex = 5, 5
+table.insert(v.conns, modeBtn.Activated:Connect(function()
+    dragMode = dragMode % #dragModes + 1
+    modeBtn.Text = "Drag: " .. dragModes[dragMode]
+end))
+table.insert(v.conns, resetBtn.Activated:Connect(function()
+    for _, arm in pairs(arms) do arm.wrist = CFrame.identity end
+end))
 v.reach = function()
 armRange = math.clamp(centre("right").Magnitude + unit * 3, 5, 40) * 0.8 * range
 end
 v.reach()
 for key in pairs(SIDE) do
 local middle = centre(key)
-arms[key] = { shoulder = Vector3.new(middle.X, middle.Y, 0), cf = CFrame.identity }
+arms[key] = { shoulder = Vector3.new(middle.X, middle.Y, 0), cf = CFrame.identity, wrist = CFrame.identity }
 end
 table.insert(v.conns, RunService.RenderStepped:Connect(function(dt)
 local cam = Workspace.CurrentCamera
@@ -10894,14 +10944,25 @@ local m = state.held and state.value or pad[key]
 if m.Magnitude > 1 then
 m = m.Unit
 end
+local turning = dragMode ~= 1
+if turning and m.Magnitude > 0.1 then
+    local speed = dt * 3
+    if dragMode == 2 then
+        arm.wrist = CFrame.Angles(-m.Y * speed, -m.X * speed, 0) * arm.wrist
+    else
+        arm.wrist = CFrame.Angles(0, 0, -m.X * speed) * arm.wrist
+    end
+end
 local x, y = m.X, -m.Y
+if turning then x, y = 0, 0 end
 local swing = math.sin(v.stride) * SIDE[key] * 0.5 * v.walk
 local t = (os.clock() - state.punch) / 0.35
 local punch = t < 1 and math.sin(t * math.pi) or 0
 local shift = Vector3.new(x * armRange * 0.5, swing, -(y + punch) * armRange * 0.6)
 local goal = CFrame.new(arm.shoulder + shift) * CFrame.Angles(y * 0.4, -x * 1.4, x * 0.6) * CFrame.new(-arm.shoulder)
-arm.cf = arm.cf:Lerp(goal, ease)
-local hand = turn * CFrame.Angles(pitch, 0, 0) * arm.cf * CFrame.new(centre(key))
+-- while turning, the hand stays where it is
+if not turning then arm.cf = arm.cf:Lerp(goal, ease) end
+local hand = turn * CFrame.Angles(pitch, 0, 0) * arm.cf * CFrame.new(centre(key)) * arm.wrist
 carry(v, key, hand.Position, state.held or m.Magnitude > 0.2, unit * 1.5 + 2, dt)
 real[key] = hand
 end
@@ -10913,7 +10974,8 @@ local cf
 if part.key == "head" then
 cf = head * part.rel
 else
-local want = CFrame.Angles(pitch, 0, 0) * arms[part.key].cf * part.rel
+local c = centre(part.key)
+local want = CFrame.Angles(pitch, 0, 0) * arms[part.key].cf * CFrame.new(c) * arms[part.key].wrist * CFrame.new(-c) * part.rel
 local step = math.min(dt, 1 / 30)
 if not part.pos or (want.Position - part.pos).Magnitude > 30 then
 part.pos, part.vel = want.Position, Vector3.zero
@@ -12827,6 +12889,17 @@ MK.extrasOff = function()
 end
 end
 MK.extras()
+
+-- worn items must never be solid, or they push u up
+track(RunService.PreSimulation:Connect(function()
+    for _, orb in orbiters do
+        local h = orb.handle
+        if h and orb.state == "wear" and not orb.native and not orb.bt then
+            h.CanCollide = false
+            h.CanTouch = false
+        end
+    end
+end))
 
 load(false)
 task.spawn(function()
